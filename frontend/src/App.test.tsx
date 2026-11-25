@@ -2482,6 +2482,28 @@ test("account page shows one card per currency whose actions open that currency"
   expect(within(withdraw).getByText("Available EUR 7.420,00")).toBeInTheDocument();
 });
 
+test("the Declarations tab shows numbered questions and, after saving, the saved answers (preview)", () => {
+  renderApp("/settings/declarations");
+  const form = screen.getByRole("form", { name: "Declarations" });
+  // Choice cards are real radio buttons and checkboxes with their own names.
+  const owner = within(form).getByRole("group", { name: /Are you the beneficial owner/ });
+  fireEvent.click(within(owner).getByRole("radio", { name: "No" }));
+  expect(within(owner).getByRole("textbox", { name: "Name of the beneficial owner" })).toBeInTheDocument();
+  fireEvent.click(within(owner).getByRole("radio", { name: "Yes" }));
+  fireEvent.click(within(form).getByRole("checkbox", { name: "Salary" }));
+  fireEvent.click(within(form).getByRole("radio", { name: "Not sure" }));
+  fireEvent.change(within(form).getByRole("combobox", { name: "Expected yearly investment volume" }), { target: { value: "10k_50k" } });
+  fireEvent.click(within(form).getByRole("button", { name: "Save declarations" }));
+
+  expect(screen.getByText("Your declarations are saved.")).toBeInTheDocument();
+  const summary = screen.getByRole("region", { name: "Your declarations" });
+  expect(within(summary).getByText("Sources of funds").nextElementSibling).toHaveTextContent("Salary");
+  expect(within(summary).getByText(/^Version 1 · /)).toBeInTheDocument();
+  fireEvent.click(within(summary).getByRole("button", { name: "Update declarations" }));
+  expect(screen.getByRole("form", { name: "Declarations" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+});
+
 test("profile and settings keep every section reachable from its tabs and the account menu", () => {
   renderApp();
 
