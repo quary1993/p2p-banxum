@@ -74,6 +74,7 @@ import {
   type BorrowerFinancialYear,
   type LoanCreditCheck,
   getV1LoansAdminLoansSecuritiesRetrieveQueryKey,
+  getV1LoansAdminLoansSecurityProofsListQueryKey,
   useV1LoansAdminLoansSecuritiesCreate,
   useV1LoansAdminLoansSecuritiesDestroy,
   useV1LoansAdminLoansSecuritiesRetrieve,
@@ -3876,7 +3877,7 @@ function OriginatorLoanManageModal({
 }) {
   const businessDate = useAdminBusinessDate();
   const [action, setAction] = useState<
-    "menu" | "edit" | "publish" | "close_round" | "cancel" | "hold" | "resume" | "repayment" | "note" | "offer_failed" | "coming_soon"
+    "menu" | "edit" | "securities" | "publish" | "close_round" | "cancel" | "hold" | "resume" | "repayment" | "note" | "offer_failed" | "coming_soon"
   >("menu");
   const [resumeReason, setResumeReason] = useState("");
   const [asOfDate, setAsOfDate] = useState(businessDate);
@@ -4040,6 +4041,8 @@ function OriginatorLoanManageModal({
         <div className="admin-action-choice-grid">
           {loan.opportunity_status === "draft" ? <button disabled={!detail} onClick={() => setAction("edit")} type="button"><strong>Edit draft and replace import</strong><span>Correct loan, private borrower, component participation, collateral, boundary terms, or CSV data by creating a new immutable draft revision.</span></button> : null}
           {loan.opportunity_status === "draft" && isParSubscription ? <button onClick={() => setAction("coming_soon")} type="button"><strong>{loan.coming_soon_at ? "Coming soon: change or withdraw" : "Show as Coming soon"}</strong><span>Q17: investors see the offer with its planned opening date and can ask for an email at the real opening (publication). Nothing can be reserved before.</span></button> : null}
+          {/* Regression S10: a claim needs its securities proven and verified before publication (Q13), as a direct loan. */}
+          <button onClick={() => setAction("securities")} type="button"><strong>Securities and proof</strong><span>Each security of the claim on its own, the proof files (upload and check), the links to the securities and the verification by a security verifier. Publication needs a verification of every security that is not released (Q13).</span></button>
           {loan.opportunity_status === "draft" ? <button disabled={!detail} onClick={() => setAction("publish")} type="button"><strong>Publish funding round</strong><span>Revalidate the active originator, imported schedule, finite deadline, boundary installment and post-payment principal before accepting reservations.</span></button> : null}
           {loan.opportunity_status === "open" && isParSubscription && paused ? <button onClick={() => setAction("resume")} type="button"><strong>Resume subscription</strong><span>End the pause. Before the deadline the round is public again. After the deadline the daily job closes it at its published result.</span></button> : null}
           {loan.opportunity_status === "open" && isParSubscription && (paused ? deadlineReached : !held || failedClose) ? <button onClick={() => setAction("close_round")} type="button"><strong>{paused ? "Close paused round" : failedClose ? "Retry funding close" : "Close funding round"}</strong><span>{paused ? "End the pause and close the round now at the subscribed amount. Holdings activate and the funding escrow becomes payable to the LO." : failedClose ? "Retry the deterministic close after resolving the reported cause. Existing reservations have remained locked and unchanged." : "Close a fully subscribed round now, or a partially subscribed round after its deadline. Holdings activate and the funding escrow becomes payable to the LO."}</span></button> : null}
@@ -4052,6 +4055,12 @@ function OriginatorLoanManageModal({
         </div>
       ) : null}
       {action === "note" ? <LoanNoteForm loan={loan} onDone={onChanged} /> : null}
+      {action === "securities" ? (
+        <>
+          <LoanSecuritiesForm loan={loan} onDone={onChanged} />
+          <SecurityProofsPanel currency={loan.currency} loanId={loan.id} />
+        </>
+      ) : null}
       {action === "coming_soon" ? <LoanComingSoonForm loan={loan} onDone={onChanged} /> : null}
       {action === "resume" ? (
         <div className="admin-form-panel">
@@ -6125,7 +6134,7 @@ function ManageLoanModal({
             {action === "coming_soon" ? <LoanComingSoonForm loan={loan} onDone={onChanged} /> : null}
 
             {action === "securities" ? <LoanSecuritiesForm loan={loan} onDone={onChanged} /> : null}
-            {action === "securities" ? <SecurityProofsPanel loanId={loan.id} /> : null}
+            {action === "securities" ? <SecurityProofsPanel currency={loan.currency} loanId={loan.id} /> : null}
 
             {action === "status_days" ? <LoanStatusDaysForm loan={loan} onDone={onChanged} /> : null}
 
@@ -6618,6 +6627,8 @@ function LoanSecuritiesForm({ loan, onDone }: { loan: Loan; onDone: () => void }
   const [success, setSuccess] = useState<string | undefined>();
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: getV1LoansAdminLoansSecuritiesRetrieveQueryKey(loan.id) });
+    // The Proof of securities list shows the linked documents and the details of each security.
+    void queryClient.invalidateQueries({ queryKey: getV1LoansAdminLoansSecurityProofsListQueryKey(loan.id) });
     onDone();
   };
   const create = useV1LoansAdminLoansSecuritiesCreate({ mutation: { onSuccess: () => { setSuccess("Security added."); setDraft(null); refresh(); } } });
@@ -6729,6 +6740,11 @@ function LoanSecuritiesForm({ loan, onDone }: { loan: Loan; onDone: () => void }
             </tbody>
           </table>
         </div>
+      ) : query.error ? (
+        // Regression S09: a failed load is not "no security".
+        <Banner tone="bad" title="Could not load the securities">
+          {errorMessage(query.error)} <Button onClick={() => void query.refetch()} size="sm">Retry</Button>
+        </Banner>
       ) : (
         <p className="muted">{query.isLoading ? "Loading the securities..." : "No security is recorded yet. The loan's collateral fields create the first one."}</p>
       )}
@@ -6777,7 +6793,11 @@ function LoanSecuritiesForm({ loan, onDone }: { loan: Loan; onDone: () => void }
             </FieldGrid>
           )}
           <fieldset className="col gap-8 admin-security-documents">
-            <legend>Documents of the borrower that show this security</legend>
+            <legend>Documents that show this security</legend>
+            <p className="muted small">
+              The files uploaded to this loan under Proof of securities and the borrower&apos;s Credit file documents. Only a checked
+              file can serve as proof for the verification.
+            </p>
             {borrowerDocuments.length ? (
               borrowerDocuments.map((document) => (
                 <label className="admin-checkbox-line" key={document.id}>
@@ -6789,10 +6809,13 @@ function LoanSecuritiesForm({ loan, onDone }: { loan: Loan; onDone: () => void }
                     type="checkbox"
                   />
                   {document.display_name || "Document"}
+                  <small className="muted">
+                    {" "}· {document.source === "loan" ? "uploaded to this loan" : "borrower's Credit file"} · {document.checked ? "checked" : "waits for its check"}
+                  </small>
                 </label>
               ))
             ) : (
-              <p className="muted">The borrower has no documents yet. Add them in the borrower&apos;s Credit file.</p>
+              <p className="muted">No document yet. Upload the proof files under Proof of securities (below), confirm their check, then link them here.</p>
             )}
           </fieldset>
           {draftError ? <Banner tone="bad" title="Check the security">{draftError}</Banner> : null}

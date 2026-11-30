@@ -39,7 +39,10 @@ class Command(BaseCommand):
         parser.add_argument(
             "--regression-accounts",
             default="",
-            help="Private JSON mapping: admin, user1, user2, user3 emails. Staging/local only.",
+            help=(
+                "Private JSON mapping: admin, user1, user2, user3 emails, and optionally "
+                "investor_password (the sign-in password of user1-3). Staging/local only."
+            ),
         )
         parser.add_argument(
             "--create-missing-investors",
@@ -49,17 +52,22 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):  # type: ignore[no-untyped-def]
         accounts = None
+        investor_password = ""
         try:
             if options["regression_accounts"]:
                 data = json.loads(Path(options["regression_accounts"]).read_text())
+                roles = {"admin", "user1", "user2", "user3"}
                 if (
                     not isinstance(data, dict)
-                    or set(data) != {"admin", "user1", "user2", "user3"}
+                    or not roles <= set(data) <= roles | {"investor_password"}
                     or not all(isinstance(value, str) for value in data.values())
                 ):
                     raise ValueError(
-                        "Account mapping must contain only admin/user1/user2/user3 email strings."
+                        "Account mapping must contain admin/user1/user2/user3 email strings "
+                        "and optionally an investor_password string."
                     )
+                # The password is never printed; the preview only says whether it is set.
+                investor_password = data.pop("investor_password", "")
                 accounts = RegressionAccounts(**data)
             plan = qa_reset_plan(
                 regression_accounts=accounts,
@@ -67,6 +75,8 @@ class Command(BaseCommand):
             )
         except (ValueError, OSError) as exc:
             raise CommandError(str(exc)) from exc
+        if accounts is not None:
+            plan["regression_investor_password"] = "set" if investor_password else "not set"
         if not options["execute"]:
             result = plan
             if options["run_id"]:
@@ -101,6 +111,7 @@ class Command(BaseCommand):
                     allow_production=options["allow_production"],
                     regression_accounts=accounts,
                     create_missing_investors=options["create_missing_investors"],
+                    regression_investor_password=investor_password,
                     verified_backup_path=(
                         Path(options["verified_backup_path"])
                         if options["verified_backup_path"]

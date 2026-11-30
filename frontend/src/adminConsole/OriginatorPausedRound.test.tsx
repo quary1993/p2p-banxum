@@ -157,3 +157,88 @@ test("the LO Manage screen sends a loan note to the current lenders", async () =
   });
   expect(await screen.findByText("Update email queued for 2 current lenders.")).toBeInTheDocument();
 }, 30_000);
+
+test("regression S10: the LO Manage screen has the securities and their proof before publication", async () => {
+  server.use(
+    http.get("*/api/v1/auth/me/", () => HttpResponse.json(adminMe())),
+    http.get("*/api/v1/loans/admin/loans/", () => HttpResponse.json([loLoan("draft", "draft")])),
+    http.get("*/api/v1/originator-claims/admin/loans/:loanId/", () => HttpResponse.json(loDetail(false))),
+    http.get("*/api/v1/loans/admin/loans/:loanId/securities/", () =>
+      HttpResponse.json({
+        securities: [
+          {
+            id: "s1",
+            position: 0,
+            security_type: "equipment",
+            is_guarantee: false,
+            description: "CNC machines",
+            public_name: "",
+            holder_name: "Final Borrower AG",
+            rank: 1,
+            status: "in_place",
+            value_minor: 2_000_000,
+            valuation_date: null,
+            valuation_source: "",
+            appraiser: "",
+            prior_ranking_debt_minor: null,
+            insurance: "",
+            undertaking_scope: "",
+            undertaking_limit_minor: null,
+            is_main: true,
+            counts_in_ltv: true,
+            asset_reference: "SN-42",
+            valuation_currency: "",
+            valuation_amount_minor: null,
+            valuation_fx_rate: null,
+            valuation_fx_rate_date: null,
+            documents: []
+          }
+        ],
+        borrower_documents: [{ id: "d1", display_name: "Pledge agreement", source: "loan", checked: true }]
+      })
+    ),
+    http.get("*/api/v1/loans/admin/loans/:loanId/security-proofs/", () =>
+      HttpResponse.json([
+        {
+          security_id: "s1",
+          security_type: "equipment",
+          security_type_label: "Equipment",
+          is_main: true,
+          description: "CNC machines",
+          public_name: "",
+          holder_name: "Final Borrower AG",
+          value_minor: 2_000_000,
+          undertaking_limit_minor: null,
+          asset_reference: "SN-42",
+          released: false,
+          required_proofs: [{ key: "pledge_agreement", label: "Pledge or security transfer agreement" }],
+          configuration_error: "",
+          document_ids: [],
+          documents: [],
+          verified: false,
+          verified_by: "",
+          verified_at: null,
+          proofs: {},
+          needs_new_verification: false,
+          problem: "",
+          history: []
+        }
+      ])
+    ),
+    http.get("*/api/v1/loans/admin/loans/:loanId/documents/", () => HttpResponse.json([]))
+  );
+  renderManage();
+
+  fireEvent.click(await screen.findByRole("button", { name: /Securities and proof/ }, { timeout: 10_000 }));
+  // The securities of the claim, with the files uploaded to the loan to link.
+  expect(await screen.findByRole("button", { name: "Add a security" })).toBeInTheDocument();
+  const table = (await screen.findByRole("columnheader", { name: "Security" })).closest("table") as HTMLElement;
+  expect(within(table).getByText(/^Equipment/)).toBeInTheDocument();
+  // The proof list names the security (type, main, description, holder, value, reference).
+  const proofs = screen.getByRole("region", { name: "Proof of securities" });
+  expect(await within(proofs).findByText("Equipment")).toBeInTheDocument();
+  expect(within(proofs).getByText(/CNC machines · Final Borrower AG · EUR 20[.,'’]000[.,]00 · ref\. SN-42/)).toBeInTheDocument();
+  expect(within(proofs).getByRole("form", { name: "Upload a loan document" })).toBeInTheDocument();
+  fireEvent.click(within(table).getByRole("button", { name: "Edit" }));
+  expect(await screen.findByRole("checkbox", { name: /^Pledge agreement · uploaded to this loan · checked/ })).toBeInTheDocument();
+}, 30_000);

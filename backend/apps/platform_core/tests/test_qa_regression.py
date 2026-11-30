@@ -233,6 +233,51 @@ def test_baseline_snapshot_restores_balances_and_empty_account(
     cache.clear()
 
 
+def test_optional_investor_password_signs_in_user1_to_3_and_survives_restore(
+    regression: Any,
+) -> None:
+    # First reset without a password: the created investors have no usable password.
+    reset_qa_dataset(regression)
+    user1 = get_user_model().objects.get(email=regression.regression_accounts.user1)
+    assert not user1.has_usable_password()
+    admin = get_user_model().objects.get(email=regression.regression_accounts.admin)
+    admin_hash = admin.password
+    # A later reset with the password: the existing accounts get it, the admin does not.
+    command = replace(
+        regression, reset_id=uuid4(), regression_investor_password="chosen-by-testers"
+    )
+    assert "chosen-by-testers" not in repr(command)
+    summary = reset_qa_dataset(command)
+    assert "chosen-by-testers" not in str(summary)
+    for role in ("user1", "user2", "user3"):
+        user = get_user_model().objects.get(email=getattr(regression.regression_accounts, role))
+        assert user.check_password("chosen-by-testers"), role
+    admin.refresh_from_db()
+    assert admin.password == admin_hash
+    audit = apps.get_model("platform_core", "AuditEvent").objects.get(
+        action="qa.regression_investor_passwords_set"
+    )
+    assert "chosen-by-testers" not in str(audit.metadata)
+    assert len(audit.metadata["user_ids"]) == 3
+    # Restore seed (revert to the seed snapshot) keeps the password.
+    revert_qa_dev_mode(RevertQaDevModeCommand(actor=regression.actor, confirmation="REVERT QA DB"))
+    user = get_user_model().objects.get(email=regression.regression_accounts.user2)
+    assert user.check_password("chosen-by-testers")
+    cache.clear()
+
+
+def test_investor_password_needs_the_account_mapping(regression: Any) -> None:
+    with pytest.raises(ValueError, match="needs the regression account mapping"):
+        reset_qa_dataset(
+            replace(
+                regression,
+                regression_accounts=None,
+                create_missing_investors=False,
+                regression_investor_password="x",
+            )
+        )
+
+
 @pytest.mark.parametrize("amount", [0, -1, 1.5, True])
 def test_opening_balance_rejects_invalid_amount(regression: Any, amount: Any) -> None:
     with pytest.raises(ValueError, match="positive integer"):

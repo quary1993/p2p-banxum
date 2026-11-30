@@ -240,10 +240,14 @@ const security = (id: string, type: string, documents: Array<{ id: string; displ
   documents
 });
 
-test("a draft's securities move up or down and show the borrower documents they rely on", async () => {
+test("a draft's securities move up or down and show the documents they rely on", async () => {
   const moves: Array<{ id: string; body: unknown }> = [];
   const saves: Array<Record<string, unknown>> = [];
-  const documents = [{ id: "d1", display_name: "Land register extract" }, { id: "d2", display_name: "Valuation report" }];
+  // Regression S09: the linkable documents include the files uploaded to the loan, with their check.
+  const documents = [
+    { id: "d1", display_name: "Land register extract", source: "loan", checked: true },
+    { id: "d2", display_name: "Valuation report", source: "borrower", checked: false }
+  ];
   server.use(
     http.get("*/api/v1/loans/admin/loans/", () => HttpResponse.json([{ ...adminLoan, status: "draft" }])),
     http.get("*/api/v1/loans/admin/loans/:loanId/", () => HttpResponse.json({ ...adminLoan, status: "draft" })),
@@ -271,8 +275,8 @@ test("a draft's securities move up or down and show the borrower documents they 
   await waitFor(() => expect(moves).toEqual([{ id: "s2", body: { direction: "up" } }]));
 
   fireEvent.click(within(securitiesTable).getAllByRole("button", { name: "Edit" })[0]);
-  const valuation = await screen.findByRole("checkbox", { name: "Valuation report" });
-  expect(screen.getByRole("checkbox", { name: "Land register extract" })).toBeChecked();
+  const valuation = await screen.findByRole("checkbox", { name: /^Valuation report · borrower's Credit file · waits for its check/ });
+  expect(screen.getByRole("checkbox", { name: /^Land register extract · uploaded to this loan · checked/ })).toBeChecked();
   fireEvent.click(valuation);
   // F16: the value counts in the loan-to-value; excluding it is not a release.
   const counts = screen.getByRole("checkbox", { name: /Counts in the loan-to-value/ });
@@ -281,6 +285,20 @@ test("a draft's securities move up or down and show the borrower documents they 
   fireEvent.click(screen.getByRole("button", { name: "Save security" }));
   await waitFor(() => expect(saves[0]?.document_ids).toEqual(["d1", "d2"]));
   expect(saves[0]).toMatchObject({ counts_in_ltv: false, status: "in_place", valuation_currency: "", asset_reference: "" });
+}, 20_000);
+
+test("regression S09: a failed securities load says so instead of 'No security is recorded yet'", async () => {
+  server.use(
+    http.get("*/api/v1/loans/admin/loans/", () => HttpResponse.json([{ ...adminLoan, status: "draft" }])),
+    http.get("*/api/v1/loans/admin/loans/:loanId/", () => HttpResponse.json({ ...adminLoan, status: "draft" })),
+    http.get("*/api/v1/loans/admin/loans/:loanId/securities/", () => HttpResponse.json({ detail: "Server error." }, { status: 500 })),
+    ...adminHandlers()
+  );
+  renderAdmin(`/admin/loans/${adminLoanId}/manage/securities`);
+
+  expect(await screen.findByText("Could not load the securities", undefined, { timeout: 10_000 })).toBeInTheDocument();
+  expect(screen.queryByText(/No security is recorded yet/)).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
 }, 20_000);
 
 test("C06: the main security is chosen explicitly and a valuation in another currency is converted", async () => {

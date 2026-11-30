@@ -469,8 +469,20 @@ For the three-account regression guide in `QA/`, use the following opt-in profil
 catalogue, but gives User 1 and User 2 CHF/EUR 5,000,000 each and User 3 zero. Other
 investors retain the generic CHF/EUR 500,000 default. No admin receives a wallet.
 
-Create a private 0600 JSON file outside the release/Git with exactly four string keys:
+Create a private 0600 JSON file outside the release/Git with the four string keys
 `admin`, `user1`, `user2`, `user3`, containing the controlled test email addresses.
+Optionally add `investor_password`: the reset then gives User 1, User 2 and User 3 this
+sign-in password (existing and created accounts; the admin is not changed). It is set after
+the protected-account check and before the seed snapshot, so **Restore seed** keeps it. The
+value stays in this private file (and in the encrypted workflow payload); it is never printed,
+logged or stored in the reset summary, and the audit event names only the user IDs. The
+platform's password rules are not applied to it.
+
+```json
+{"admin": "admin@example.test", "user1": "tester+1@example.test",
+ "user2": "tester+2@example.test", "user3": "tester+3@example.test",
+ "investor_password": "a password the testers chose"}
+```
 The named admin must already be an active regular admin; the execution actor is the
 separate existing superadmin. `--create-missing-investors` explicitly creates missing
 synthetic active, phone-verified, manually KYC-approved staging test investors with

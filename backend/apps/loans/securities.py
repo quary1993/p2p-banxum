@@ -37,6 +37,7 @@ from backend.apps.loans.models import (
     LoanStatus,
 )
 from backend.apps.platform_core.domain.access import actor_ref_for_user, is_admin_actor
+from backend.apps.platform_core.models.files import FileScanStatus
 from backend.apps.platform_core.services.audit import AuditCommand, record_audit_event
 
 
@@ -183,13 +184,50 @@ def _borrower_documents(loan: Loan) -> dict[str, str]:
     return documents
 
 
-def borrower_documents_for_securities(*, actor: Model, loan_id: str) -> list[dict[str, str]]:
-    """The borrower's documents an admin can attach to a security (id and name)."""
+def borrower_documents_for_securities(*, actor: Model, loan_id: str) -> list[dict[str, Any]]:
+    """The documents an admin can attach to a security: the borrower's Credit file documents and
+    the documents uploaded to the loan (Proof of securities), with their source and whether the
+    file passed its check (only a checked file can serve as proof).
+
+    A plain read without a row lock: the list (GET) runs outside a transaction, and PostgreSQL
+    refuses SELECT ... FOR UPDATE there (regression S09 of 2026-11-27: the Securities list failed
+    and showed "No security is recorded yet")."""
     _require_admin(actor)
-    return [
-        {"id": document_id, "display_name": name}
-        for document_id, name in _borrower_documents(_loan(loan_id)).items()
-    ]
+    loan = Loan.objects.filter(id=loan_id).first()
+    if loan is None:
+        raise LoanSecurityValidationError("Loan does not exist.")
+    documents: list[dict[str, Any]] = []
+    if loan.borrower_id is not None:
+        document_model = apps.get_model("entities", "BorrowerDocument")
+        documents.extend(
+            {
+                "id": str(document.id),
+                "display_name": str(getattr(document, "display_name", "") or ""),
+                "source": "borrower",
+                "checked": _file_checked(document),
+            }
+            for document in document_model.objects.select_related("stored_file").filter(
+                borrower_id=loan.borrower_id
+            )
+        )
+    documents.extend(
+        {
+            "id": str(document.id),
+            "display_name": str(document.display_name),
+            "source": "loan",
+            "checked": _file_checked(document),
+        }
+        for document in LoanDocument.objects.select_related("stored_file")
+        .filter(loan_id=loan.pk)
+        .order_by("created_at")
+    )
+    return documents
+
+
+def _file_checked(document: Any) -> bool:
+    """G-1 (as security_proofs._checked): the file passed its scan or its audited manual check."""
+    stored = getattr(document, "stored_file", None)
+    return stored is not None and str(stored.scan_status) == FileScanStatus.CLEAN
 
 
 def list_loan_securities(*, actor: Model, loan_id: str) -> list[dict[str, Any]]:

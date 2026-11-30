@@ -17741,6 +17741,33 @@ components:
       required:
       - display_name
       - id
+    LoanSecurityLinkableDocument:
+      type: object
+      description: 'A document a security can link: from the borrower''s Credit file
+        or uploaded to the loan.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+        source:
+          $ref: '#/components/schemas/LoanSecurityLinkableDocumentSourceEnum'
+        checked:
+          type: boolean
+      required:
+      - checked
+      - display_name
+      - id
+      - source
+    LoanSecurityLinkableDocumentSourceEnum:
+      enum:
+      - borrower
+      - loan
+      type: string
+      description: |-
+        * `borrower` - borrower
+        * `loan` - loan
     LoanSecurityList:
       type: object
       properties:
@@ -17751,7 +17778,7 @@ components:
         borrower_documents:
           type: array
           items:
-            $ref: '#/components/schemas/LoanSecurityDocument'
+            $ref: '#/components/schemas/LoanSecurityLinkableDocument'
       required:
       - borrower_documents
       - securities
@@ -24866,6 +24893,24 @@ components:
           format: uuid
         security_type:
           type: string
+        security_type_label:
+          type: string
+        is_main:
+          type: boolean
+        description:
+          type: string
+        public_name:
+          type: string
+        holder_name:
+          type: string
+        value_minor:
+          type: integer
+          nullable: true
+        undertaking_limit_minor:
+          type: integer
+          nullable: true
+        asset_reference:
+          type: string
         released:
           type: boolean
         required_proofs:
@@ -24903,17 +24948,25 @@ components:
           items:
             $ref: '#/components/schemas/VerificationHistory'
       required:
+      - asset_reference
       - configuration_error
+      - description
       - document_ids
       - documents
       - history
+      - holder_name
+      - is_main
       - needs_new_verification
       - problem
       - proofs
+      - public_name
       - released
       - required_proofs
       - security_id
       - security_type
+      - security_type_label
+      - undertaking_limit_minor
+      - value_minor
       - verified
       - verified_at
       - verified_by

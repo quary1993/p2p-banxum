@@ -76,8 +76,12 @@ jobs:
           required = {"admin", "user1", "user2", "user3"}
           if not isinstance(actor_email, str) or "@" not in actor_email:
               raise SystemExit("Invalid QA reset actor.")
-          if not isinstance(values, dict) or set(values) != required or not all(
-              isinstance(value, str) and "@" in value for value in values.values()
+          # Optional "investor_password": the sign-in password of user1-3.
+          if (
+              not isinstance(values, dict)
+              or not required <= set(values) <= required | {"investor_password"}
+              or not all(isinstance(values[key], str) and "@" in values[key] for key in required)
+              or not isinstance(values.get("investor_password", ""), str)
           ):
               raise SystemExit("Invalid QA regression account mapping.")
           Path(sys.argv[2]).write_text(f"{actor_email}\n", encoding="utf-8")

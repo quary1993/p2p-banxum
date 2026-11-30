@@ -72,6 +72,14 @@ test("S7-8: the proof panel names the documents, opens one and shows the history
   const status: SecurityProofStatus = {
     security_id: SECURITY_ID,
     security_type: "real_estate",
+    security_type_label: "Real estate",
+    is_main: true,
+    description: "Residential building",
+    public_name: "",
+    holder_name: "Muster AG",
+    value_minor: 2_000_000,
+    undertaking_limit_minor: null,
+    asset_reference: "BE-1234",
     released: false,
     required_proofs: [
       { key: "land_register_extract", label: "Land register extract" },

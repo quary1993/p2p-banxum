@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 from dataclasses import asdict, dataclass, replace
+from dataclasses import field as dataclass_field
 from datetime import timedelta
 from importlib import import_module
 from pathlib import Path
@@ -43,6 +44,7 @@ from backend.apps.platform_core.services.qa_regression import (
     RegressionAccounts,
     create_missing_regression_investors,
     regression_accounts_plan,
+    set_regression_investor_passwords,
 )
 
 LENDER_TYPES = ("natural_person_lender", "legal_entity_lender_representative")
@@ -77,6 +79,8 @@ class ResetQaDatasetCommand:
     create_missing_investors: bool = False
     verified_backup_path: Path | None = None
     verified_backup_sha256: str = ""
+    # Optional sign-in password for User 1-3 (private mapping key "investor_password").
+    regression_investor_password: str = dataclass_field(default="", repr=False)
 
 
 def reset_confirmation() -> str:
@@ -151,6 +155,8 @@ def _validate(command: ResetQaDatasetCommand) -> None:
         raise ValueError(
             "Stop the serving backend and all workers before acknowledging maintenance."
         )
+    if command.regression_investor_password and command.regression_accounts is None:
+        raise ValueError("A regression investor password needs the regression account mapping.")
     if bool(command.verified_backup_path) != bool(command.verified_backup_sha256):
         raise ValueError("Provide both the verified backup path and checksum, or neither.")
     if command.verified_backup_path:
@@ -458,6 +464,23 @@ def reset_qa_dataset(command: ResetQaDatasetCommand) -> dict[str, Any]:
                     metadata=summary,
                 )
             )
+            if command.regression_accounts and command.regression_investor_password:
+                # After the protected-account check above and before the seed snapshot below,
+                # so Restore seed keeps the password too. The audit names users, not the value.
+                user_ids_with_password = set_regression_investor_passwords(
+                    actor=command.actor,
+                    accounts=command.regression_accounts,
+                    password=command.regression_investor_password,
+                )
+                record_audit_event(
+                    AuditCommand(
+                        actor=actor_ref_for_user(command.actor),
+                        action="qa.regression_investor_passwords_set",
+                        target_type="QaDatasetReset",
+                        target_id=str(command.reset_id),
+                        metadata={"user_ids": user_ids_with_password},
+                    )
+                )
             if command.regression_accounts:
                 enable_qa_dev_mode(
                     EnableQaDevModeCommand(

@@ -479,7 +479,14 @@ class LoanComingSoonRequestSerializer(serializers.Serializer[Any]):
 
 class LoanSecurityDocumentSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
-    display_name = serializers.CharField()
+    display_name = serializers.CharField(allow_blank=True)
+
+
+class LoanSecurityLinkableDocumentSerializer(LoanSecurityDocumentSerializer):
+    """A document a security can link: from the borrower's Credit file or uploaded to the loan."""
+
+    source = serializers.ChoiceField(choices=["borrower", "loan"])  # type: ignore[assignment]
+    checked = serializers.BooleanField()
 
 
 class LoanSecuritySerializer(serializers.Serializer[Any]):
@@ -523,8 +530,8 @@ class LoanSecuritySerializer(serializers.Serializer[Any]):
 
 class LoanSecurityListSerializer(serializers.Serializer[Any]):
     securities = LoanSecuritySerializer(many=True)
-    # The borrower's documents that can be attached to a security.
-    borrower_documents = LoanSecurityDocumentSerializer(many=True)
+    # The documents a security can link: the borrower's and the loan's (Proof of securities).
+    borrower_documents = LoanSecurityLinkableDocumentSerializer(many=True)
 
 
 class LoanSecurityMoveRequestSerializer(serializers.Serializer[Any]):
