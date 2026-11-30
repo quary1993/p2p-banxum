@@ -17,6 +17,7 @@ from backend.apps.loans.models import LoanDocument
 from backend.apps.loans.services import create_loan
 from backend.apps.loans.tests.test_loans import _borrower, _loan_command, admin_user
 from backend.apps.platform_core.models import StoredFile
+from backend.apps.platform_core.services.currencies import seed_launch_currencies
 
 __all__ = ["admin_user"]
 
@@ -28,6 +29,7 @@ def test_the_securities_list_loads_outside_a_transaction_with_the_loan_documents
 ) -> None:
     if connection.vendor != "postgresql":
         pytest.skip("Only PostgreSQL enforces row locks; SQLite cannot flush append-only rows.")
+    seed_launch_currencies()
     loan = create_loan(_loan_command(admin_user, _borrower(admin_user)))
     content = b"%PDF-1.4 land register"
     stored = StoredFile.objects.create(
