@@ -82,7 +82,13 @@ services:
       args:
         VITE_PLATFORM_BRAND_NAME: ${PLATFORM_BRAND_NAME:-BANXUM}
         VITE_LEGAL_OPERATOR_NAME: ${LEGAL_OPERATOR_NAME:-Garanta Finanzgruppe AG}
-        VITE_SUPPORT_EMAIL: ${SUPPORT_EMAIL:-support@banxum.com}
+        # Contact addresses by category (frontend/src/contactEmails.ts); empty: CONTACT_EMAIL_DEFAULT.
+        VITE_EMAIL_DEFAULT: ${CONTACT_EMAIL_DEFAULT:-hq@banxum.com}
+        VITE_EMAIL_SUPPORT: ${SUPPORT_EMAIL:-}
+        VITE_EMAIL_INVESTORS: ${INVESTORS_EMAIL:-}
+        VITE_EMAIL_BUSINESS: ${BUSINESS_EMAIL:-}
+        VITE_EMAIL_PRIVACY: ${PRIVACY_EMAIL:-}
+        VITE_EMAIL_COMPLAINTS: ${COMPLAINTS_EMAIL:-}
     restart: unless-stopped
     ports:
       - "${PUBLIC_BIND_ADDRESS:-127.0.0.1}:${PUBLIC_HTTP_PORT}:80"

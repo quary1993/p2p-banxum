@@ -396,7 +396,7 @@ def _one_click_unsubscribe_url(token: str) -> str:
 
 
 def _support_email() -> str:
-    return str(getattr(settings, "SUPPORT_EMAIL", "") or "support@banxum.com")
+    return str(getattr(settings, "SUPPORT_EMAIL", "") or "hq@banxum.com")
 
 
 def _newsletter_footer(unsubscribe_url: str) -> tuple[str, tuple[tuple[str, str], ...]]:

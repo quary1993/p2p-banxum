@@ -18,7 +18,7 @@ import { formatMoneyMinor, formatRateBps } from "./investorPortal/format";
 import { enterPin } from "./test/pin";
 
 /** The U33 home page's heading. */
-const HOME_HEADING = "Invest in business loans. Secured by collateral or guarantees.";
+const HOME_HEADING = "Invest in business loans. Secured by real assets.";
 
 /** jsdom has no matchMedia: the public site's layout below 1120 px (its mobile edition). */
 function emulateNarrowLayout() {
@@ -92,21 +92,54 @@ function setUxState(value: string) {
   fireEvent.change(screen.getByLabelText("UX state"), { target: { value } });
 }
 
-test("renders the public site shell on the projects page", () => {
-  renderApp("/projects");
+test("/opportunities and the hidden /projects open the home page at the opportunities", () => {
+  for (const address of ["/opportunities", "/projects"]) {
+    const view = renderApp(address);
+    // The design's opportunities.html leads to index.html#opportunities; All projects is hidden (siteFlags.ts).
+    expect(window.location.pathname).toBe("/");
+    expect(window.location.hash).toBe("#opportunities");
+    expect(screen.getByRole("heading", { level: 1, name: HOME_HEADING })).toBeInTheDocument();
+    const header = screen.getByRole("banner");
+    expect(within(header).getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login");
+    const footer = screen.getByRole("contentinfo");
+    expect(within(footer).getByText(/^Banxum is a brand of Garanta Finanzgruppe AG, Schauplatzgasse 26/)).toBeInTheDocument();
+    expect(within(footer).queryByRole("link", { name: "All projects" })).not.toBeInTheDocument();
+    // The U33 public skin, never the October skin.
+    expect(document.documentElement).toHaveClass("bxp", "bxp-home");
+    expect(document.documentElement).not.toHaveClass("bxs");
+    expect(document.documentElement).not.toHaveClass("bxm");
+    view.unmount();
+  }
+});
 
-  // Q24, D-10: All projects is in the U33 public shell (the October shell is retired).
-  const header = screen.getByRole("banner");
-  expect(within(header).getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login");
-  const footer = screen.getByRole("contentinfo");
-  expect(within(footer).getByText(/^Banxum is a brand of Garanta Finanzgruppe AG, Schauplatzgasse 26/)).toBeInTheDocument();
-  expect(within(footer).getByRole("link", { name: "All projects" })).toHaveAttribute("href", "/projects");
-  expect(screen.getByRole("heading", { level: 1, name: "All projects" })).toBeInTheDocument();
-  // The U33 public skin with the home page's rules (loan cards, calculator), never the October skin.
-  expect(document.documentElement).toHaveClass("bxp", "bxp-home");
-  expect(document.documentElement).not.toHaveClass("bxs");
-  expect(document.documentElement).not.toHaveClass("bxm");
-  expect(document.body).toHaveClass("home-preview");
+test("one footer on every public page: the design's columns, the kept pages and the legal row", () => {
+  for (const address of ["/", "/about", "/help", "/companies", "/contact", "/legal/terms"]) {
+    const view = renderApp(address);
+    const footer = screen.getByRole("contentinfo");
+    const links = within(footer)
+      .getAllByRole("link")
+      .map((link) => link.textContent?.trim());
+    expect(links).toEqual([
+      "",
+      "Opportunities",
+      "How it works",
+      "Security & collateral",
+      "Statistics",
+      "About Banxum",
+      "Contact",
+      "Help",
+      "Guides",
+      "For borrowers",
+      "For loan originators",
+      "Risk information",
+      "Terms & conditions",
+      "Privacy policy",
+      "Imprint",
+      "Cookie settings"
+    ]);
+    expect(footer).not.toHaveAttribute("data-section-divider");
+    view.unmount();
+  }
 });
 
 test("public project URLs open the project, and the crumbs lead back to the opportunities", () => {
@@ -128,9 +161,9 @@ test("public project URLs open the project, and the crumbs lead back to the oppo
 });
 
 test("page titles follow public routes and reset after sign out", () => {
-  const projects = renderApp("/projects");
-  expect(document.title).toBe("All projects · Banxum");
-  projects.unmount();
+  const about = renderApp("/about");
+  expect(document.title).toBe("About Banxum · Banxum");
+  about.unmount();
 
   renderApp("/smart-invest");
   expect(document.title).toBe("Smart Invest · BANXUM");
@@ -139,14 +172,15 @@ test("page titles follow public routes and reset after sign out", () => {
   expect(document.title).toBe("Banxum · Lend to real companies");
 });
 
-test("public home page shows three open projects, the calculator and links to all projects", () => {
+test("public home page shows three open projects, the calculator and the link to the opportunities", () => {
   renderApp();
 
   expect(screen.getByRole("heading", { level: 1, name: HOME_HEADING })).toBeInTheDocument();
-  // U33-DEC-38: no "real assets" claim and no "Your investment is protected".
-  expect(screen.queryByText(/real assets/i)).not.toBeInTheDocument();
-  expect(screen.queryByText(/investment is protected/i)).not.toBeInTheDocument();
-  expect(screen.getByText("Every loan is secured by collateral or guarantees.")).toBeInTheDocument();
+  // The design's security texts (U33-DEC-38 changed on 30/11/2026).
+  expect(screen.getByText("Every loan is secured.")).toBeInTheDocument();
+  expect(screen.getByText("Your investment is protected.")).toBeInTheDocument();
+  expect(screen.getByText("Business loans in EUR and CHF, secured by real assets.")).toBeInTheDocument();
+  expect(screen.getByText("Conservative loan-to-value.")).toBeInTheDocument();
   // The hero rate is the highest rate of the open projects.
   expect(screen.getByLabelText("Annual interest up to 10.5 percent")).toBeInTheDocument();
 
@@ -174,18 +208,63 @@ test("public home page shows three open projects, the calculator and links to al
   fireEvent.change(amount, { target: { value: "50,000" } });
   expect(within(opportunities).getByText("CHF 50,000.00")).toBeInTheDocument();
 
-  // How it works: confirmation with the PIN (U33-DEC-01), no authenticator code.
-  expect(screen.getByText("Confirm with your PIN")).toBeInTheDocument();
-  expect(screen.queryByText(/authenticator/i)).not.toBeInTheDocument();
+  // How it works: confirmation with the PIN or the authenticator code.
+  expect(screen.getByText("Confirm PIN/auth code")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "View the investment opportunities" })).toHaveAttribute("href", "/#opportunities");
+  // The payment schedule: monthly or at the end are examples; quarterly and other schedules exist.
+  expect(
+    screen.getByText(
+      "Payments go to your Banxum account on the loan’s schedule, for example monthly or at the end of the loan. The schedule distinguishes interest from repayment of the money you invested."
+    )
+  ).toBeInTheDocument();
   expect(screen.getByText("What can I review before investing?").closest("details")).toHaveAttribute("open");
   expect(screen.getByText("What fees will I pay?").closest("details")).not.toHaveAttribute("open");
   expect(within(screen.getByRole("contentinfo")).getByText(/^Banxum is a brand of Garanta Finanzgruppe AG, Schauplatzgasse 26/)).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole("link", { name: "All projects, including funded and repaid loans" }));
-  expect(window.location.pathname).toBe("/projects");
-  expect(screen.getByRole("heading", { level: 1, name: "All projects" })).toBeInTheDocument();
-  expect(document.documentElement).toHaveClass("bxp");
-  expect(document.documentElement).not.toHaveClass("bxs");
+  // The note under the calculator: live data, so no "Illustrative examples" sentence.
+  expect(screen.getByText(/^Projections are before tax and assume repayment as agreed\./)).toBeInTheDocument();
+  expect(screen.queryByText(/Illustrative examples/)).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /All projects/ })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("link", { name: "All opportunities" }));
+  expect(window.location.pathname).toBe("/");
+  expect(window.location.hash).toBe("#opportunities");
+});
+
+test("About follows the design source: four steps across the loan and the planned co-investment", () => {
+  renderApp("/about");
+
+  expect(screen.getByText("Connecting investors with business loans", { exact: false })).toHaveTextContent(
+    "Connecting investors with business loans backed by real assets."
+  );
+  expect(screen.getByRole("heading", { level: 2, name: "You choose the investment. We manage the loan." })).toBeInTheDocument();
+  expect(screen.getByText("YOUR DECISION")).toBeInTheDocument();
+  expect(screen.getByText("Across the life of your loan")).toBeInTheDocument();
+  const steps = within(document.querySelector(".management-stages") as HTMLElement).getAllByRole("listitem");
+  expect(steps.map((step) => step.querySelector(".stage-node")?.textContent)).toEqual(["01", "02", "03", "04"]);
+  expect(steps[0]).toHaveTextContent("Before you invest");
+  expect(steps[3]).toHaveTextContent("RecoveryProceedings and collateral enforcement.When needed");
+  // U33-DEC-15: "plans to invest", no amount or proportion and no "every opportunity".
+  expect(screen.getByRole("heading", { level: 3, name: "Co-investment" })).toBeInTheDocument();
+  expect(screen.getByText(/Banxum plans to invest its own capital/)).toHaveTextContent("Banxum plans to invest its own capital in the loans offered.");
+  expect(screen.getByText("Planned")).toBeInTheDocument();
+  expect(screen.queryByText(/every opportunity/)).not.toBeInTheDocument();
+});
+
+test("business pages and Contact use the design texts, the contact settings and a sent note", () => {
+  const borrowers = renderApp("/companies");
+  expect(screen.getByText("Loans secured by real assets")).toBeInTheDocument();
+  expect(screen.getByPlaceholderText("Briefly describe the real assets available to secure the loan.")).toBeInTheDocument();
+  borrowers.unmount();
+
+  const originators = renderApp("/originators");
+  expect(screen.getByText("Access investor capital for asset-backed business loans.")).toBeInTheDocument();
+  originators.unmount();
+
+  renderApp("/contact");
+  // The "investors" address of src/contactEmails.ts (today hq@banxum.com), not the design's investors@banxum.ch.
+  expect(screen.getByRole("link", { name: "hq@banxum.com" })).toHaveAttribute("href", "mailto:hq@banxum.com");
+  expect(screen.queryByText(/Preview only/)).not.toBeInTheDocument();
+  expect(screen.getByText("Sent to the Banxum team. We will get in touch.")).toBeInTheDocument();
 });
 
 test("the old FAQ address opens Help for logged-out visitors", () => {
@@ -308,9 +387,9 @@ test("the language menu announces German and French with a toast (kept for 18.13
   expect(toggle).toHaveAttribute("aria-expanded", "false");
 });
 
-test("the projects page newsletter checks the address and shows the double opt-in note", async () => {
-  // The U33 home page has no newsletter block; the sign-up is on All projects and Guides (Q24, Q14).
-  renderApp("/projects");
+test("the Guides newsletter checks the address and shows the double opt-in note", async () => {
+  // The U33 home page has no newsletter block; the sign-up is on Guides (and on All projects, hidden now).
+  renderApp("/guides");
   const input = screen.getByLabelText("Email address");
   const submit = screen.getByRole("button", { name: "Get new projects" });
 
@@ -845,19 +924,19 @@ test("a restricted account is told why its data is unavailable", () => {
   expect(screen.getByText("Your account is restricted")).toBeInTheDocument();
   expect(screen.getByText(/You cannot view or move money while your account is restricted/)).toBeInTheDocument();
   // The remedy: an email to support, with the investor reference so the team finds the account.
-  expect(screen.getByRole("link", { name: "Contact support" }).getAttribute("href")).toMatch(/^mailto:support@banxum\.com\?subject=Account%20access&body=Investor%20reference/);
+  expect(screen.getByRole("link", { name: "Contact support" }).getAttribute("href")).toMatch(/^mailto:hq@banxum\.com\?subject=Account%20access&body=Investor%20reference/);
 
   clickNav("My investments");
   expect(screen.getByText("Your account is restricted")).toBeInTheDocument();
 });
 
 test("logos on public, sign-in and registration screens lead back to the home page", () => {
-  const projects = renderApp("/projects");
+  const about = renderApp("/about");
   fireEvent.click(within(screen.getByRole("banner")).getByRole("link", { name: "Banxum home" }));
   expect(window.location.pathname).toBe("/");
   expect(screen.getByRole("heading", { level: 1, name: HOME_HEADING })).toBeInTheDocument();
   expect(within(screen.getByRole("contentinfo")).getByRole("link", { name: "Banxum home" })).toHaveAttribute("href", "/");
-  projects.unmount();
+  about.unmount();
 
   // The U33 sign-in layout has one logo in its header (design: create-account module).
   const login = renderApp("/login");
@@ -2416,7 +2495,7 @@ test("profile and settings keep every section reachable from its tabs and the ac
   // Verified data is read-only; changes go through support (U33-DEC-26).
   expect(screen.getByText("Lukas Brunner", { selector: "dd" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /^Edit/ })).not.toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Contact support to change" }).getAttribute("href")).toMatch(/^mailto:support@banxum\.com\?subject=/);
+  expect(screen.getByRole("link", { name: "Contact support to change" }).getAttribute("href")).toMatch(/^mailto:hq@banxum\.com\?subject=/);
   expect(screen.getByText("Verification details")).toBeInTheDocument();
   // Design: "Accepted agreements" is one row to the platform documents (#/documents/legal).
   expect(screen.getByRole("link", { name: /Accepted agreements/ })).toHaveAttribute("href", "/documents/legal");

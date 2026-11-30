@@ -600,7 +600,7 @@ def _highlight_html(highlight: tuple[str, str] | None) -> str:
 def _render_banxum_email_html(content: EmailTemplateContent) -> str:
     platform = html.escape(str(settings.PLATFORM_BRAND_NAME))
     operator = html.escape(str(settings.LEGAL_OPERATOR_NAME))
-    configured_support_email = str(getattr(settings, "SUPPORT_EMAIL", "") or "support@banxum.com")
+    configured_support_email = str(getattr(settings, "SUPPORT_EMAIL", "") or "hq@banxum.com")
     support_email = html.escape(configured_support_email)
     base_url = _base_url()
     portal_url = _escape_attr(base_url)
@@ -788,7 +788,7 @@ def _html_from_text(body_text: str) -> str:
             ),
             fine_print=(
                 "This is an automated transactional account notice. "
-                f"If you need help, contact {getattr(settings, 'SUPPORT_EMAIL', '') or 'support@banxum.com'}."
+                f"If you need help, contact {getattr(settings, 'SUPPORT_EMAIL', '') or 'hq@banxum.com'}."
             ),
         )
     )
@@ -1244,7 +1244,7 @@ def _render_payload_email(message: OutboxMessage, *, redact: bool = False) -> Re
                         "fine_print",
                         (
                             "This is an automated transactional account notice. "
-                            f"If you need help, contact {getattr(settings, 'SUPPORT_EMAIL', '') or 'support@banxum.com'}."
+                            f"If you need help, contact {getattr(settings, 'SUPPORT_EMAIL', '') or 'hq@banxum.com'}."
                         ),
                     )
                 ),

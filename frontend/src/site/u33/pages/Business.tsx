@@ -5,8 +5,9 @@
  * "company" / "originator"; one email to the team, see backend communications public_forms).
  *
  * Differences with the design: the forms are sent for real (with the consent the endpoint
- * requires and a "sent" state with the reference); "real assets" reads "collateral or
- * guarantees" (U33-DEC-38); no promise of a reply time (U33-DEC-35).
+ * requires and a "sent" state with the reference); no promise of a reply time (U33-DEC-35).
+ * The security texts are the design's ("real assets", "asset-backed"; U33-DEC-38 changed on
+ * 30/11/2026).
  */
 import { useEffect, useState } from "react";
 
@@ -89,7 +90,7 @@ export function Companies() {
           </div>
           <div className="project-panel-foot">
             <span aria-hidden="true" className="asset-marker" />
-            {t("Loans secured by collateral or guarantees")}
+            {t("Loans secured by real assets")}
           </div>
         </aside>
       </section>
@@ -219,7 +220,7 @@ function CompanyForm({ onSent, purpose }: { onSent: (sent: EnquirySent) => void;
             form={form}
             id="company-collateral"
             maxLength={4000}
-            placeholder={t("Briefly describe the collateral or guarantees available to secure the loan.")}
+            placeholder={t("Briefly describe the real assets available to secure the loan.")}
             rows={2}
           />
         </Field>
@@ -269,7 +270,7 @@ export function Originators() {
             <br />{" "}
             <span>{t("Refinance existing ones.")}</span>
           </h1>
-          <p className="hero-copy">{t("Access investor capital for business loans secured by collateral or guarantees.")}</p>
+          <p className="hero-copy">{t("Access investor capital for asset-backed business loans.")}</p>
         </div>
         <div className="originator-hero-actions">
           <InPageLink className="button-primary" section="partnership">

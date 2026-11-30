@@ -121,7 +121,7 @@ test("terms and /legal/registration show the published Terms and Conditions temp
   expect(screen.getByRole("link", { name: "Print" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Download PDF" })).toBeInTheDocument();
   // Variables: the known ones filled in, the others in brackets; text, lists and tables.
-  expect(screen.getByText(/These terms bind BANXUM lenders and Garanta Finanzgruppe AG\. Questions: support@banxum\.com\. Your reference: \[lender\.reference\]\./)).toBeInTheDocument();
+  expect(screen.getByText(/These terms bind BANXUM lenders and Garanta Finanzgruppe AG\. Questions: hq@banxum\.com\. Your reference: \[lender\.reference\]\./)).toBeInTheDocument();
   expect(screen.getByRole("heading", { level: 3, name: "Fees" })).toBeInTheDocument();
   expect(screen.getByText("1% for a secondary-market sale").tagName).toBe("LI");
   expect(screen.getByRole("table")).toHaveClass("site-table");
@@ -211,7 +211,7 @@ test("an unsubscribe link answers once, idempotent for the visitor", async () =>
 test("an invalid or expired newsletter link offers to subscribe again", async () => {
   const confirm = renderSite("/newsletter/confirm?token=bad");
   expect(await screen.findByRole("heading", { name: "This link is not valid or has expired." })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Subscribe again" })).toHaveAttribute("href", "/projects#newsletter");
+  expect(screen.getByRole("link", { name: "Subscribe again" })).toHaveAttribute("href", "/guides");
   confirm.unmount();
 
   renderSite("/newsletter/unsubscribe");

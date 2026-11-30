@@ -1496,3 +1496,47 @@ html.bxp .bxp-notice {
     border-radius: 20px;
   }
 }
+
+/* ---------------------------------------------------------------------------------------------
+ * About (30/11/2026): the design source's four steps (about.html of site/src/public), with the
+ * role label, "Across the life of your loan", the step timings and the planned co-investment.
+ * public.css has the final design's three steps plus a recovery column (about-roles.css); these
+ * rules give the list back its four columns and add the parts that the final CSS does not have.
+ */
+html.bxp:where(.bxp-about) .role-label { font-size: 9px; line-height: 1.5; font-weight: 500; letter-spacing: 1.1px; color: #738089; margin: 0 0 14px; }
+html.bxp:where(.bxp-about) .stage-timing { font-size: 9px; line-height: 1.5; color: #849099; display: block; margin-top: 15px; }
+html.bxp:where(.bxp-about) .capital-sources > span.planned-source { border-style: dashed; background: transparent; }
+html.bxp:where(.bxp-about) .planned-source small { font-size: 8px; font-weight: 400; color: #79858e; line-height: 1.5; }
+html.bxp:where(.bxp-about) .about-v01 .management-stages.four-stages { grid-template-columns: 1fr 1.16fr 1.1fr 1fr; gap: 17px; }
+html.bxp:where(.bxp-about) .about-v01 .management-stages.four-stages::before { right: calc(25% - 11px); }
+@media (max-width: 1119px) {
+  html.bxp:where(.bxp-about) .about-v01 .management-stages.four-stages { grid-template-columns: 1fr 1fr; gap: 22px; }
+  html.bxp:where(.bxp-about) .stage-timing { font-size: 11px; margin-top: 9px; }
+  html.bxp:where(.bxp-about) .planned-source small { font-size: 9px; }
+}
+@media (max-width: 767px) {
+  html.bxp:where(.bxp-about) .about-v01 .management-stages.four-stages { grid-template-columns: 1fr; gap: 0; }
+  html.bxp:where(.bxp-about) .about-v01 .management-stages.four-stages::before { right: auto; }
+  html.bxp:where(.bxp-about) .about-v01 .investor-choice .role-label { grid-column: 2; grid-row: 1; align-self: center; justify-self: end; font-size: 10px; letter-spacing: .7px; margin: 0; }
+  html.bxp:where(.bxp-about) .about-v01 .management-stages .stage-timing { grid-column: 2; font-size: 12px; line-height: 1.4; margin-top: 6px; color: #65717b; }
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * One footer (30/11/2026). The page bundles gave the closing footer different spacing: no line on
+ * the home page, a line elsewhere, and 0, 32, 46 or 52 px above it. Every page now has the same
+ * footer: the line, the same space above and the same padding (the design's legal-page values).
+ */
+/* :root and the doubled class lift these rules (0,4,3) above the page rules of public.css, whose
+   strongest is html.bxp .complete-preview.home-preview .closing-footer (0,4,1). */
+html.bxp:root body footer.closing-footer.closing-footer { position: relative; margin-top: 52px; padding-top: 44px; border-top: 0; }
+/* The line spans the footer's content (inside its side padding), like the lines of the pages. */
+html.bxp:root body footer.closing-footer.closing-footer::before { content: ""; position: absolute; top: 0; left: 64px; right: 64px; height: 1px; background: #e3e6e8; }
+@media (max-width: 1119px) {
+  html.bxp:root body footer.closing-footer.closing-footer { margin-top: 40px; padding-top: 34px; }
+  html.bxp:root body footer.closing-footer.closing-footer::before { left: 28px; right: 28px; }
+}
+@media (max-width: 767px) {
+  html.bxp:root body footer.closing-footer.closing-footer::before { left: 20px; right: 20px; }
+}
+/* About: the conversation band ended with its own line, 52 px above the footer line. One line is enough. */
+html.bxp:where(.bxp-about) .conversation { border-bottom: 0; padding-bottom: 8px; }

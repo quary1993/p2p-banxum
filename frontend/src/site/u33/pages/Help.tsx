@@ -156,7 +156,7 @@ function HelpPage() {
                 <PublicLink href="/guides">{t("Guides")}</PublicLink>
               </li>
               <li>
-                <PublicLink href="/projects">{t("All projects")}</PublicLink>
+                <PublicLink href="/opportunities">{t("Opportunities")}</PublicLink>
               </li>
               <li>
                 <PublicLink href="/statistics">{t("Statistics")}</PublicLink>

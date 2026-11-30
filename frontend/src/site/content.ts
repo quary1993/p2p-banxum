@@ -9,6 +9,8 @@
  * them in the app. Placeholders stay as in the design until the owner provides the values.
  */
 
+import { contactEmails } from "../contactEmails";
+
 export type SiteCompany = {
   name: string;
   brand: string;
@@ -61,8 +63,9 @@ export const siteCompany: SiteCompany = {
     EUR: "CH84 0020 6206 9567 6660 L",
     swift: "UBSWCHZH80A"
   },
-  email: "support@banxum.com",
-  partners: "partners@banxum.com",
+  // The addresses come from the settings of src/contactEmails.ts (today all hq@banxum.com).
+  email: contactEmails.support,
+  partners: contactEmails.business,
   phone: "+41 31 000 00 00 (sample)",
   capital: "CHF 1,100,000.00",
   vqf: "Member number to be added",
@@ -365,7 +368,7 @@ export const siteLegal: SiteLegalDoc[] = [
     date: "2026-11-20",
     body: `<p>This notice tells you which personal data Banxum uses, why, who receives it, how long we keep it and what your rights are. It follows the Swiss Federal Act on Data Protection (FADP) and, for people in the European Economic Area, the EU General Data Protection Regulation (GDPR). [Draft of 20 November 2026: the points marked "to confirm" are completed before launch.]</p>
         <h2>Who is responsible</h2>
-        <p>Banxum is a brand of Garanta Finanzgruppe AG, Schauplatzgasse 26, CH-3011 Bern, Switzerland (UID CHE-302.757.239). Garanta is responsible for your data. For every question about your data, write to <a href="mailto:support@banxum.com">support@banxum.com</a> or by post to the address above.</p>
+        <p>Banxum is a brand of Garanta Finanzgruppe AG, Schauplatzgasse 26, CH-3011 Bern, Switzerland (UID CHE-302.757.239). Garanta is responsible for your data. For every question about your data, write to <a href="mailto:${contactEmails.privacy}">${contactEmails.privacy}</a> or by post to the address above.</p>
         <h2>Which data we use</h2>
         <ul>
           <li><strong>Account:</strong> name, email address, phone number, password (stored only as a hash), your PIN or authenticator app (stored only as a hash or an encrypted secret), recovery codes (hashed), language, number format and your choice about news emails.</li>
@@ -413,7 +416,7 @@ export const siteLegal: SiteLegalDoc[] = [
         </ul>
         <p>[To confirm: the detailed retention schedule per type of record, with the periods after which data is deleted or anonymised, and the exceptions for legal holds. It will replace this section before launch.]</p>
         <h2>Your rights</h2>
-        <p>You can ask for a copy of your data, its correction, its deletion (where no legal duty requires us to keep it), a copy in a common electronic format, and you can object to processing based on our legitimate interest. You can withdraw a consent at any time, without effect on processing done before. Write to <a href="mailto:support@banxum.com">support@banxum.com</a>; we check your identity before we answer.</p>
+        <p>You can ask for a copy of your data, its correction, its deletion (where no legal duty requires us to keep it), a copy in a common electronic format, and you can object to processing based on our legitimate interest. You can withdraw a consent at any time, without effect on processing done before. Write to <a href="mailto:${contactEmails.privacy}">${contactEmails.privacy}</a>; we check your identity before we answer.</p>
         <p>You can complain to the Federal Data Protection and Information Commissioner (FDPIC, www.edoeb.admin.ch) or, in the European Economic Area, to the data protection authority of your country.</p>
         <h2>Security</h2>
         <p>We protect your data with technical and organisational measures: encrypted connections, sign-in with a password and a second factor, confirmation of sensitive operations, access only for authorised staff, and logs of important actions.</p>
@@ -469,7 +472,7 @@ export const siteLegal: SiteLegalDoc[] = [
     date: "2026-09-01",
     body: `<p>If something went wrong, tell us. We answer every complaint in writing.</p>
         <h2>How to complain</h2>
-        <p>Write to <a href="mailto:support@banxum.com">support@banxum.com</a> or by post to Garanta Finanzgruppe AG, Complaints, Schauplatzgasse 26, CH-3011 Bern, Switzerland. Tell us your investor number, what happened and what you expect.</p>
+        <p>Write to <a href="mailto:${contactEmails.complaints}">${contactEmails.complaints}</a> or by post to Garanta Finanzgruppe AG, Complaints, Schauplatzgasse 26, CH-3011 Bern, Switzerland. Tell us your investor number, what happened and what you expect.</p>
         <h2>What happens next</h2>
         <p>We confirm receipt within two business days and answer within fourteen days. If we need longer, we tell you why and when you will hear from us.</p>
         <h2>If you are not satisfied</h2>
