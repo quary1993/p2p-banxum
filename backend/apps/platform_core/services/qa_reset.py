@@ -43,6 +43,7 @@ from backend.apps.platform_core.services.qa_regression import (
     REGRESSION_BALANCES,
     RegressionAccounts,
     create_missing_regression_investors,
+    ensure_regression_admin_roles,
     regression_accounts_plan,
     set_regression_investor_passwords,
 )
@@ -482,6 +483,10 @@ def reset_qa_dataset(command: ResetQaDatasetCommand) -> dict[str, Any]:
                     )
                 )
             if command.regression_accounts:
+                admin_row = next(
+                    row for row in plan["regression"]["accounts"] if row["role"] == "admin"
+                )
+                ensure_regression_admin_roles(actor=command.actor, admin_id=admin_row["account_id"])
                 enable_qa_dev_mode(
                     EnableQaDevModeCommand(
                         actor=command.actor,

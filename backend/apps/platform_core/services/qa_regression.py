@@ -13,11 +13,14 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from django.db import transaction
 
 from backend.apps.platform_core.domain.access import is_superadmin_actor
+from backend.apps.platform_core.domain.declarations import ROLE_COMPLIANCE, ROLE_SECURITY_VERIFIER
 from backend.apps.platform_core.domain.time import now_utc
 
 REGRESSION_PROFILE = "manual-regression-v1"
+REGRESSION_ADMIN_ROLES = (ROLE_COMPLIANCE, ROLE_SECURITY_VERIFIER)
 REGRESSION_BALANCES = {"user1": 500_000_000, "user2": 500_000_000, "user3": 0}
 # Known PIN of the synthetic regression investors this module creates (ACC-DEC-009).
 # Existing accounts keep their own PIN.
@@ -70,7 +73,14 @@ def regression_accounts_plan(
                     f"Missing {role} account. Create it first or allow missing investors."
                 )
         elif role == "admin":
-            if user.account_type != "admin" or not user.is_active or user.status != "active":
+            if (
+                user.account_type != "admin"
+                or not user.is_staff
+                or user.is_superuser
+                or user.is_env_managed_superadmin
+                or not user.is_active
+                or user.status != "active"
+            ):
                 raise ValueError("The regression admin must be an existing active regular admin.")
         else:
             approved = (
@@ -103,8 +113,48 @@ def regression_accounts_plan(
     return {
         "profile": REGRESSION_PROFILE,
         "accounts_fingerprint": accounts.fingerprint(),
+        "required_admin_staff_roles": list(REGRESSION_ADMIN_ROLES),
         "accounts": rows,
     }
+
+
+@transaction.atomic
+def ensure_regression_admin_roles(*, actor: Any, admin_id: str) -> bool:
+    """Add only the QA permissions. Use the normal superadmin grant and its audit record."""
+    if (
+        settings.IS_PRODUCTION
+        or settings.ENVIRONMENT not in {"staging", "local", "test"}
+        or not settings.QA_DEV_MODE_ALLOWED
+        or not is_superadmin_actor(actor)
+    ):
+        raise ValueError("QA staff roles require an active superadmin in a QA environment.")
+    admin = (
+        get_user_model()
+        .objects.select_for_update()
+        .filter(
+            pk=admin_id,
+            account_type="admin",
+            status="active",
+            is_active=True,
+            is_staff=True,
+            is_superuser=False,
+            is_env_managed_superadmin=False,
+        )
+        .first()
+    )
+    if admin is None:
+        raise ValueError("The mapped QA account must be an active regular admin.")
+    current = set(admin.staff_roles)
+    wanted = current.union(REGRESSION_ADMIN_ROLES)
+    if current == wanted:
+        return False
+    compliance = import_module("backend.apps.kyc_compliance.declarations")
+    compliance.set_staff_roles(
+        compliance.SetStaffRolesCommand(
+            actor=actor, user_id=str(admin.pk), roles=tuple(sorted(wanted))
+        )
+    )
+    return True
 
 
 def create_missing_regression_investors(*, actor: Any, accounts: RegressionAccounts) -> None:

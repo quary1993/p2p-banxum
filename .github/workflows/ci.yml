@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -71,10 +75,8 @@ jobs:
         run: npm ci
 
       - name: Agent handoff checks
+        # DATABASE_URL points at PostgreSQL, so this also runs test_postgres_hardening.py.
         run: make agent-check
-
-      - name: Postgres hardening tests
-        run: make test-postgres-hardening
 
       - name: Backend dependency audit
         run: |
