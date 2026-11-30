@@ -139,3 +139,33 @@ def create_missing_regression_investors(*, actor: Any, accounts: RegressionAccou
                     evidence_summary=REGRESSION_PROFILE,
                 )
             )
+
+
+def set_regression_investor_passwords(
+    *, actor: Any, accounts: RegressionAccounts, password: str
+) -> list[str]:
+    """Opt-in (staging/local): give User 1, User 2 and User 3 of the private mapping a known
+    sign-in password, so a tester can sign in after every reset and every Restore seed.
+
+    The password comes only from the private mapping file (key "investor_password"), never from
+    the repository, and it is never logged or stored in a summary. The reset runs this after its
+    protected-account check and before it captures the seed snapshot. The admin account is not
+    changed. The platform's password rules are not applied: the testers chose this value."""
+    if not settings.QA_DATA_RESET_ALLOWED or not is_superadmin_actor(actor):
+        raise ValueError("Regression passwords require the offline reset and a superadmin.")
+    if not password:
+        raise ValueError("The regression investor password is empty.")
+    regression_accounts_plan(accounts, create_missing=False)
+    changed: list[str] = []
+    for role, email in accounts.emails().items():
+        if role == "admin":
+            continue
+        user = get_user_model().objects.filter(email__iexact=email).first()
+        if user is None:
+            raise ValueError(
+                f"Create {role} before setting its password (--create-missing-investors)."
+            )
+        user.set_password(password)
+        user.save(update_fields=["password"])
+        changed.append(str(user.pk))
+    return changed

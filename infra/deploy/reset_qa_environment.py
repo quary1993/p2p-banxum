@@ -84,7 +84,10 @@ def main() -> None:
     parser.add_argument(
         "--regression-accounts",
         type=Path,
-        help="Private host JSON mapping of admin/user1/user2/user3 emails.",
+        help=(
+            "Private host JSON mapping of admin/user1/user2/user3 emails, optionally with "
+            "investor_password (sign-in password of user1-3)."
+        ),
     )
     parser.add_argument("--create-missing-investors", action="store_true")
     args = parser.parse_args()

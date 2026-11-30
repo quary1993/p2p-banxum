@@ -29,7 +29,7 @@ import {
   type SecurityProofStatus
 } from "../api/generated/banxumApi";
 import { isFixturePreview } from "../investorPortal/data";
-import { formatDate, formatDateTime } from "../investorPortal/format";
+import { formatDate, formatDateTime, formatMoneyMinor } from "../investorPortal/format";
 import { Banner, Button, Card, Chip, Empty, Field } from "../investorPortal/ui";
 
 function errorMessage(error: unknown) {
@@ -303,7 +303,7 @@ export function StaffRolesCard() {
   );
 }
 
-export function SecurityProofsPanel({ loanId }: { loanId: string }) {
+export function SecurityProofsPanel({ loanId, currency = "" }: { loanId: string; currency?: string }) {
   const query = useV1LoansAdminLoansSecurityProofsList(loanId, { query: { enabled: !isFixturePreview, retry: false } });
   if (isFixturePreview) return <Banner tone="info" title="Proof of securities">Shown with live data only.</Banner>;
   const securities = query.data ?? [];
@@ -314,7 +314,7 @@ export function SecurityProofsPanel({ loanId }: { loanId: string }) {
       {query.error ? <Banner tone="bad" title="Could not load the proofs">{errorMessage(query.error)}</Banner> : null}
       <LoanDocumentsSection loanId={loanId} />
       {securities.map((security) => (
-        <SecurityProofRow key={security.security_id} security={security} />
+        <SecurityProofRow currency={currency} key={security.security_id} security={security} />
       ))}
     </section>
   );
@@ -456,7 +456,19 @@ async function openDocument(securityId: string, documentId: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-function SecurityProofRow({ security }: { security: SecurityProofStatus }) {
+/** Regression S09: what tells two securities of the same type apart (type, main, name, holder,
+ * value or limit, asset reference). */
+function securityDetails(security: SecurityProofStatus, currency: string) {
+  const amount = security.value_minor ?? security.undertaking_limit_minor;
+  return [
+    security.public_name || security.description,
+    security.holder_name,
+    amount !== null && currency ? `${security.undertaking_limit_minor !== null && security.value_minor === null ? "limit " : ""}${currency} ${formatMoneyMinor(amount, currency)}` : "",
+    security.asset_reference ? `ref. ${security.asset_reference}` : ""
+  ].filter(Boolean);
+}
+
+function SecurityProofRow({ security, currency }: { security: SecurityProofStatus; currency: string }) {
   const queryClient = useQueryClient();
   const [proofs, setProofs] = useState<Record<string, string>>({});
   const [note, setNote] = useState("");
@@ -470,7 +482,11 @@ function SecurityProofRow({ security }: { security: SecurityProofStatus }) {
   return (
     <div className="admin-review-list" style={{ marginTop: 12 }}>
       <div className="admin-review-row">
-        <span>{security.security_type.replace("_", " ")}</span>
+        <span>
+          <strong>{security.security_type_label || security.security_type.replace("_", " ")}</strong>
+          {security.is_main ? <> <Chip tone="info">Main</Chip></> : null}
+          {securityDetails(security, currency).length ? <span className="muted"> · {securityDetails(security, currency).join(" · ")}</span> : null}
+        </span>
         <strong>
           {security.released ? <Chip tone="info">Released</Chip> : security.verified ? <Chip tone="ok">Verified by {security.verified_by} · {security.verified_at ? formatDate(security.verified_at) : ""}</Chip> : <Chip tone="warn">{security.needs_new_verification ? "Changed: verify again" : "Not verified"}</Chip>}
         </strong>

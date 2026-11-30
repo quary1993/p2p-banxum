@@ -182,6 +182,15 @@ def security_proof_status(security: LoanSecurity) -> dict[str, Any]:
     return {
         "security_id": str(security.id),
         "security_type": str(security.security_type),
+        # Regression S09: what tells two securities of the same type apart in the proof list.
+        "security_type_label": str(security.get_security_type_display()),
+        "is_main": bool(security.is_main),
+        "description": str(security.description or ""),
+        "public_name": str(security.public_name or ""),
+        "holder_name": str(security.holder_name or ""),
+        "value_minor": security.value_minor,
+        "undertaking_limit_minor": security.undertaking_limit_minor,
+        "asset_reference": str(security.asset_reference or ""),
         "released": released,
         "required_proofs": [
             {"key": key, "label": rules.PROOF_LABELS.get(key, key)} for key in required

@@ -111,10 +111,12 @@ def encrypt_command(args: argparse.Namespace) -> None:
     accounts_path = private_file(args.regression_accounts, "Regression account mapping")
     accounts = json.loads(accounts_path.read_text(encoding="utf-8"))
     required = {"admin", "user1", "user2", "user3"}
+    # Optional: "investor_password", the sign-in password of user1-3 (encrypted with the rest).
     if (
         not isinstance(accounts, dict)
-        or set(accounts) != required
-        or not all(isinstance(value, str) and "@" in value for value in accounts.values())
+        or not required <= set(accounts) <= required | {"investor_password"}
+        or not all(isinstance(accounts[key], str) and "@" in accounts[key] for key in required)
+        or not isinstance(accounts.get("investor_password", ""), str)
     ):
         raise RuntimeError("Invalid QA regression account mapping.")
     payload = json.dumps(
