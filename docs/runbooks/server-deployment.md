@@ -488,7 +488,12 @@ separate existing superadmin. `--create-missing-investors` explicitly creates mi
 synthetic active, phone-verified, manually KYC-approved staging test investors with
 unusable passwords. These are labelled synthetic decisions, not provider verification.
 It does not fabricate legal acceptances, phone numbers, payout IBANs or send seed emails.
-Existing identities must already be suitable; their roles and checks are not overwritten.
+The staging regression seed adds **Compliance** and **Security verifier** to the named admin.
+It keeps that admin's other roles, password and authenticator. It does not change any other
+admin. The grant is audited. **Restore seed** restores the roles saved in that seed;
+a snapshot made before this change keeps its original roles. To grant the roles on a running
+staging site without a reset, a superadmin can use **Compliance > Staff roles**.
+The production seed does not grant these roles.
 
 ```bash
 python3 infra/deploy/reset_qa_environment.py --environment staging \

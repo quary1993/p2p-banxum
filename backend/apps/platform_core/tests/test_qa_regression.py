@@ -21,8 +21,10 @@ from backend.apps.platform_core.services.qa_dev_mode import (
     revert_qa_dev_mode,
 )
 from backend.apps.platform_core.services.qa_regression import (
+    REGRESSION_ADMIN_ROLES,
     REGRESSION_INVESTOR_PIN,
     RegressionAccounts,
+    ensure_regression_admin_roles,
 )
 from backend.apps.platform_core.services.qa_reset import (
     _reset_models,
@@ -59,11 +61,17 @@ def regression(setup_reset: Any, settings: Any, tmp_path: Path) -> Any:  # noqa:
 
 
 def test_regression_balances_identities_capacity_and_idempotence(regression: Any) -> None:
+    admin = get_user_model().objects.get(email=regression.regression_accounts.admin)
+    admin.staff_roles = ["compliance_deputy"]
+    admin.save(update_fields=["staff_roles"])
     before = list(get_user_model().objects.values())
     result = reset_qa_dataset(regression)
     assert result["investors_credited"] == 3  # original seed investor plus two regression investors
     for row in before:
-        assert get_user_model().objects.filter(pk=row["id"]).values().get() == row
+        expected = dict(row)
+        if row["id"] == admin.pk:
+            expected["staff_roles"] = ["compliance", "compliance_deputy", "security_verifier"]
+        assert get_user_model().objects.filter(pk=row["id"]).values().get() == expected
     loans = apps.get_model("loans", "Loan")
     # Five million per currency covers even the entire seeded catalogue at face value.
     for currency in ("CHF", "EUR"):
@@ -111,8 +119,30 @@ def test_regression_balances_identities_capacity_and_idempotence(regression: Any
         .exists()
     )
     assert reset_qa_dataset(regression)["already_completed"] is True
+    assert not ensure_regression_admin_roles(actor=regression.actor, admin_id=str(admin.pk))
+    assert (
+        apps.get_model("platform_core", "AuditEvent")
+        .objects.filter(action="account.staff_roles_changed", target_id=str(admin.pk))
+        .count()
+        == 1
+    )
     with pytest.raises(ValueError, match="another account profile"):
         reset_qa_dataset(replace(regression, regression_accounts=None))
+
+
+def test_regression_admin_grant_requires_qa_and_a_superadmin(
+    regression: Any, settings: Any
+) -> None:
+    admin = get_user_model().objects.get(email=regression.regression_accounts.admin)
+    with pytest.raises(ValueError, match="active superadmin"):
+        ensure_regression_admin_roles(actor=admin, admin_id=str(admin.pk))
+    with pytest.raises(ValueError, match="regular admin"):
+        ensure_regression_admin_roles(actor=regression.actor, admin_id=str(regression.actor.pk))
+    settings.IS_PRODUCTION = True
+    with pytest.raises(ValueError, match="QA environment"):
+        ensure_regression_admin_roles(actor=regression.actor, admin_id=str(admin.pk))
+    admin.refresh_from_db()
+    assert not admin.staff_roles
 
 
 def test_profile_preview_is_read_only(regression: Any) -> None:
@@ -121,6 +151,8 @@ def test_profile_preview_is_read_only(regression: Any) -> None:
         regression_accounts=regression.regression_accounts, create_missing_investors=True
     )
     assert get_user_model().objects.count() == before
+    assert plan["regression"]["required_admin_staff_roles"] == list(REGRESSION_ADMIN_ROLES)
+    assert not get_user_model().objects.get(email=regression.regression_accounts.admin).staff_roles
     assert sum(row["create_synthetic_investor"] for row in plan["regression"]["accounts"]) == 3
     assert plan["regression"]["accounts"][-1]["opening_balance_minor"] == {"CHF": 0, "EUR": 0}
 
@@ -189,6 +221,9 @@ def test_baseline_snapshot_restores_balances_and_empty_account(
         EnableQaDevModeCommand(actor=regression.actor, note="Regression initial baseline")
     )
     empty = get_user_model().objects.get(email=regression.regression_accounts.user3)
+    admin = get_user_model().objects.get(email=regression.regression_accounts.admin)
+    admin.staff_roles = []
+    admin.save(update_fields=["staff_roles"])
     initial_time = apps.get_model("platform_core", "QaDevModeState").objects.get().current_time
     advance_qa_dev_mode_time(AdvanceQaDevModeTimeCommand(actor=regression.actor, days=1))
     create_qa_opening_balance(
@@ -199,6 +234,8 @@ def test_baseline_snapshot_restores_balances_and_empty_account(
         amount_minor=12345,
     )
     revert_qa_dev_mode(RevertQaDevModeCommand(actor=regression.actor, confirmation="REVERT QA DB"))
+    admin.refresh_from_db()
+    assert admin.staff_roles == list(REGRESSION_ADMIN_ROLES)
     assert (
         not apps.get_model("ledger", "InvestorBalanceLot")
         .objects.filter(investor_user_id=empty.pk)
