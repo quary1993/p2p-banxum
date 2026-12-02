@@ -34,6 +34,7 @@ from backend.apps.admin_ops.api.serializers import (
     ReconciliationBreakTaskSyncResponseSerializer,
     serialize_admin_task,
     serialize_admin_task_event,
+    serialize_admin_tasks,
     serialize_audit_event,
 )
 from backend.apps.admin_ops.models import TERMINAL_ADMIN_TASK_STATUSES, AdminTask
@@ -122,7 +123,7 @@ class AdminTaskListCreateView(APIView):
         data: dict[str, Any] = serializer.validated_data
         queryset = _task_queryset_from_query(data)
         return Response(
-            [serialize_admin_task(task) for task in queryset[: data["limit"]]],
+            serialize_admin_tasks(queryset[: data["limit"]]),
             status=status.HTTP_200_OK,
         )
 
@@ -509,7 +510,7 @@ class ReconciliationBreakTaskSyncView(APIView):
                 "created_count": result["created_count"],
                 "existing_count": result["existing_count"],
                 "skipped_count": result["skipped_count"],
-                "tasks": [serialize_admin_task(task) for task in result["tasks"]],
+                "tasks": serialize_admin_tasks(result["tasks"]),
             },
             status=status.HTTP_200_OK,
         )

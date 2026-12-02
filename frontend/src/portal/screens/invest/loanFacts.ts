@@ -164,6 +164,9 @@ export function borrowerName(loan: MarketplaceLoanPreview | MarketplaceLoanDetai
 }
 
 /** "Switzerland" for "CH"; other values are shown as they are. */
+/** Design "Borrower country": the countries the design lists (ISO codes); the filters add any other. */
+export const DESIGN_COUNTRIES = ["AT", "FR", "IT", "RO", "CH"];
+
 export function countryName(code: string | null | undefined) {
   return t(countryLabel(code));
 }
@@ -175,14 +178,16 @@ export function placeName(city: string | null | undefined, country: string | nul
 
 // ---- U33 vocabulary ---------------------------------------------------------------------------
 
-// Backend loans.CollateralType values with the design's security names and icons. Unknown values
-// (older loans, free text) are shown as they are, with a neutral icon.
+// Backend loans.CollateralType values with the design's security names and icons. U33-DEC-21
+// (2026-12-02): new loans use only the design's seven types (DESIGN_SECURITY_GROUPS); the other
+// values stay here so that older records show their own name. Unknown values (free text) are shown
+// as they are, with a neutral icon.
 const collateralNames: Record<string, { label: string; icon: string; group: SecurityGroup }> = {
   real_estate: { label: "Property mortgage", icon: "building", group: "physical" },
   equipment: { label: "Equipment pledge", icon: "package", group: "physical" },
   inventory: { label: "Inventory pledge", icon: "package", group: "physical" },
   // Q15: vehicles have their own type.
-  vehicle: { label: "Vehicle pledge", icon: "truck", group: "physical" },
+  vehicle: { label: "Vehicle mortgage", icon: "truck", group: "physical" },
   asset_backed: { label: "Asset-backed", icon: "package", group: "physical" },
   receivables: { label: "Rights to payments", icon: "file-text", group: "rights" },
   invoices: { label: "Invoices", icon: "file-text", group: "rights" },
@@ -205,6 +210,32 @@ export const securityGroupLabels: Record<SecurityGroup, string> = {
   guarantees: "Guarantees",
   other: "Other"
 };
+
+/**
+ * U33-DEC-21 (2026-12-02): the design's seven security types by group, in the design's order. The
+ * investor filters, Smart Invest and the admin forms offer only these.
+ */
+export const DESIGN_SECURITY_GROUPS: Array<{ group: Exclude<SecurityGroup, "other">; types: string[] }> = [
+  { group: "physical", types: ["real_estate", "equipment", "vehicle"] },
+  { group: "rights", types: ["receivables", "share_pledge"] },
+  { group: "guarantees", types: ["personal_guarantee", "corporate_guarantee"] }
+];
+
+export const DESIGN_SECURITY_TYPES = DESIGN_SECURITY_GROUPS.flatMap((item) => item.types);
+
+/** Design vocabulary of the two security options with an "i" (receivables, corporate). */
+export function securityOptionHelp(type: string): { title: string; text: string } | null {
+  if (type === "receivables") {
+    return { title: t("Rights to payments"), text: t("Rights to specified payments used as security, such as lease payments or invoices.") };
+  }
+  if (type === "corporate_guarantee") {
+    return {
+      title: t("Company guarantee"),
+      text: t("A commitment by a company to meet the covered obligations if the borrower does not. Its value depends on the terms of the guarantee and the guarantor’s ability to pay.")
+    };
+  }
+  return null;
+}
 
 function humanize(value: string) {
   const text = value.replace(/_/g, " ").trim();
@@ -235,6 +266,24 @@ export function securityHelpText(type: string) {
 /** Design general explanation of Security (vocabulary security). */
 export function securityVocabText() {
   return t("Assets or rights provided to support repayment if the borrower defaults. Depending on the opportunity, these may include real estate, rights to payments (receivables), or a guarantee. A corporate guarantee is a commitment by a company to meet the covered obligations if the borrower does not. The Credit file explains the specific security and its limitations. Security does not guarantee recovery.");
+}
+
+/** Design explanation of the maximum loan-to-value filter (two paragraphs, as in the design dialog). */
+export function ltvVocabParagraphs() {
+  return [
+    t("Loan amount as a percentage of collateral value. A 70% limit means the loan is no more than 70% of that value."),
+    t("Only opportunities with a stated loan-to-value are shown. Guarantees alone do not establish this ratio.")
+  ];
+}
+
+/** Design "Originator" explanation (vocabulary originator). */
+export function originatorVocabText() {
+  return t("The company that originally provided or arranged the financing. Its role and the rights transferred are explained in the Credit file.");
+}
+
+/** Design "Repayment structure" explanation (vocabulary repayment). */
+export function repaymentVocabText() {
+  return t("Periodic means payments are scheduled at regular intervals, such as monthly, quarterly, half-yearly or annually. The exact frequency is shown for each opportunity.");
 }
 
 /** Design "Existing claim" explanation (vocabulary existingClaim). */

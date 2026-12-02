@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any
 
 from drf_spectacular.utils import extend_schema_field
@@ -12,10 +13,7 @@ from backend.apps.admin_ops.models import (
     AdminTaskStatus,
     AdminTaskType,
 )
-from backend.apps.admin_ops.services import (
-    ACCOUNT_CLOSURE_REQUEST_RELATED_OBJECT_TYPE,
-    closure_request_investor_ids,
-)
+from backend.apps.admin_ops.services import task_subject_user_ids
 from backend.apps.platform_core.models import AuditEvent
 
 
@@ -36,15 +34,16 @@ class AdminTaskSerializer(serializers.Serializer[Any]):
     is_terminal = serializers.BooleanField()
     created_at = serializers.DateTimeField()
     updated_at = serializers.DateTimeField()
-    # The investor a task is about, when the related object names one (closure requests).
+    # The account a task is about, when the related object names one (closure requests,
+    # declaration reviews, KYC cases, payout IBANs, failed returns, withdrawals).
     subject_user_id = serializers.SerializerMethodField()
 
     @extend_schema_field(serializers.CharField(allow_null=True))
     def get_subject_user_id(self, obj: AdminTask) -> str | None:
-        if obj.related_object_type != ACCOUNT_CLOSURE_REQUEST_RELATED_OBJECT_TYPE:
-            return None
-        ids = closure_request_investor_ids([str(obj.related_object_id)])
-        return ids.get(str(obj.related_object_id))
+        # A list resolves all its tasks once (serialize_admin_tasks).
+        known = self.context.get("subject_user_ids")
+        ids = known if known is not None else task_subject_user_ids([obj])
+        return ids.get(str(obj.id))
 
 
 class AdminTaskEventSerializer(serializers.Serializer[Any]):
@@ -313,8 +312,18 @@ class AdminOperationsDashboardSerializer(serializers.Serializer[Any]):
     queues = AdminDashboardQueuesSerializer()
 
 
-def serialize_admin_task(task: AdminTask) -> dict[str, Any]:
-    return dict(AdminTaskSerializer(task).data)
+def serialize_admin_task(
+    task: AdminTask, *, subject_user_ids: dict[str, str] | None = None
+) -> dict[str, Any]:
+    context = {} if subject_user_ids is None else {"subject_user_ids": subject_user_ids}
+    return dict(AdminTaskSerializer(task, context=context).data)
+
+
+def serialize_admin_tasks(tasks: Iterable[AdminTask]) -> list[dict[str, Any]]:
+    """A task list, with the account of each task found in one query per object type."""
+    rows = list(tasks)
+    subject_user_ids = task_subject_user_ids(rows)
+    return [serialize_admin_task(task, subject_user_ids=subject_user_ids) for task in rows]
 
 
 def serialize_admin_task_event(event: AdminTaskEvent) -> dict[str, Any]:

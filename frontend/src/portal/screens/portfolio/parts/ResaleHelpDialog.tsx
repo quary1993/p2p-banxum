@@ -1,8 +1,8 @@
 // IP of Webby-Soft SRL.
 // "How resale works" (design dialog .p99-help-modal with the price example). U33-DEC-06/07: the whole
 // position, payments up to date, a discount or a premium of at most 2%, the seller fee of 2% of the price
-// capped at 2% of the remaining investment value, shown before confirming and charged only on a sale,
-// and no fee on accrued interest. The design's 1% values are 2% by decision.
+// capped at 2% of the remaining investment value, and no fee on accrued interest. Buyers pay no fee (the
+// backend charges none). The Trading details use the design's wording; its 1% values are 2% by decision.
 import { useId, useState } from "react";
 
 import { useT } from "../../../../i18n";
@@ -12,7 +12,16 @@ import { Dialog, NiIcon } from "../../../components";
 const EXAMPLE_VALUE_MINOR = 100_000; // EUR 1.000, an illustration only
 const MAX_PREMIUM = 2; // U33-DEC-06: a premium of at most 2%
 
-export function ResaleHelpDialog({ onClose, buyerFeeFree }: { onClose: () => void; buyerFeeFree: boolean | null }) {
+/** One sentence per line, as the design shows its explanations (u104-explanation). */
+function Sentences({ texts }: { texts: string[] }) {
+  return (
+    <span className="u104-explanation">
+      {texts.map((text) => <span className="u104-sentence" key={text}>{text}</span>)}
+    </span>
+  );
+}
+
+export function ResaleHelpDialog({ onClose }: { onClose: () => void }) {
   const t = useT();
   useNumberFormat();
   const numberId = useId();
@@ -35,7 +44,7 @@ export function ResaleHelpDialog({ onClose, buyerFeeFree }: { onClose: () => voi
   };
   return (
     <Dialog bodyClassName="p99-help-body" className="p99-help-modal p99-simulator-modal" onClose={onClose} title={t("How resale works")}>
-      <p className="p99-help-intro">
+      <p className="p99-help-intro u104-explanation">
         <span className="u104-sentence">{t("Buy an existing investment from another investor.")}</span>{" "}
         <span className="u104-sentence">{t("Future loan payments go to your Banxum account.")}</span>
       </p>
@@ -108,15 +117,11 @@ export function ResaleHelpDialog({ onClose, buyerFeeFree }: { onClose: () => voi
         <ul>
           <li>{t("You buy or sell the entire listed investment.")}</li>
           <li>{t("Only investments with payments up to date can be listed.")}</li>
-          <li>{t("The seller pays 2% of the selling price, capped at 2% of the remaining investment value. The exact fee is shown before the listing is confirmed and is charged only when the investment is sold.")}</li>
-          <li>
-            {buyerFeeFree === true
-              ? t("Accrued interest is excluded from the fee. Buyers pay no fee.")
-              : t("Accrued interest is excluded from the fee. Any buyer fee is shown before you confirm a purchase.")}
-          </li>
+          <li>{t("The seller pays 2% of the selling price, capped at 2% of the remaining investment value.")}</li>
+          <li><Sentences texts={[t("Accrued interest is excluded."), t("Buyers pay no fee.")]} /></li>
           <li>{t("New listings can have a premium of up to 2%.")}</li>
-          <li>{t("Paying less increases your projected return. Paying more reduces it. The loan's interest rate stays the same.")}</li>
-          <li>{t("A listing is not a completed sale. A buyer must purchase the investment.")}</li>
+          <li><Sentences texts={[t("Paying less increases your projected return."), t("Paying more reduces it."), t("The loan’s interest rate stays the same.")]} /></li>
+          <li><Sentences texts={[t("A listing is not a completed sale."), t("A buyer must accept the offer.")]} /></li>
         </ul>
       </details>
     </Dialog>

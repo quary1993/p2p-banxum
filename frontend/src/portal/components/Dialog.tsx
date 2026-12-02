@@ -91,8 +91,11 @@ export function Dialog({
   );
 }
 
-/** The "i" explanation button (design: .bxm-vocab-info) opening a short dialog (.bxm-vocab-dialog). */
-export function InfoTip({ label, title, children }: { label: string; title: ReactNode; children: ReactNode }) {
+/**
+ * The "i" explanation button (design: .bxm-vocab-info) opening a short dialog (.bxm-vocab-dialog).
+ * ``paragraphs`` puts each text on its own line; ``children`` is one paragraph.
+ */
+export function InfoTip({ label, title, children, paragraphs }: { label: string; title: ReactNode; children?: ReactNode; paragraphs?: ReactNode[] }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   return (
@@ -102,7 +105,7 @@ export function InfoTip({ label, title, children }: { label: string; title: Reac
       </button>
       {open ? (
         <Dialog bodyClassName="bxm-vocab-dialog" onClose={() => setOpen(false)} title={title}>
-          <p>{children}</p>
+          {paragraphs ? paragraphs.map((text, index) => <p key={index}>{text}</p>) : <p>{children}</p>}
         </Dialog>
       ) : null}
     </>

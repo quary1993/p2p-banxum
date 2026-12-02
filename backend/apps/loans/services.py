@@ -45,6 +45,7 @@ from backend.apps.platform_core.domain.funding import (
 )
 from backend.apps.platform_core.domain.money import Money, normalize_currency
 from backend.apps.platform_core.domain.payment_waterfall import PAYMENT_WATERFALL_VERSION
+from backend.apps.platform_core.domain.security_types import closed_type_message
 from backend.apps.platform_core.domain.time import business_date, now_utc
 from backend.apps.platform_core.models import Currency
 from backend.apps.platform_core.services.audit import AuditCommand, record_audit_event
@@ -224,16 +225,14 @@ UNSECURED_LOAN_MESSAGE = (
 
 
 def _eligible_collateral_type(value: str, *, current: str | None = None) -> CollateralType:
-    """U33-DEC-38: no unsecured exception for a new loan or a draft. Q15: no new "Invoices"
-    security (a record that has it keeps it)."""
+    """U33-DEC-38: no unsecured exception for a new loan or a draft. U33-DEC-21 (2026-12-02):
+    only the design's seven security types for a new value (a record that has another keeps it)."""
     collateral_type = _collateral_type(value)
     if collateral_type == CollateralType.UNSECURED_EXCEPTION:
         raise LoanValidationError(UNSECURED_LOAN_MESSAGE)
-    if collateral_type == CollateralType.INVOICES and current != CollateralType.INVOICES:
-        raise LoanValidationError(
-            "Invoices are closed for new securities: record the pledged claim as Receivables "
-            "and attach the invoice as a document."
-        )
+    closed = closed_type_message(collateral_type, current=current)
+    if closed:
+        raise LoanValidationError(closed)
     return collateral_type
 
 

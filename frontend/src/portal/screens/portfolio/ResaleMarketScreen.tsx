@@ -84,7 +84,6 @@ function ResaleList({
   const currencyParam = params.get("cur");
   const currency = currencyParam && currencies.includes(currencyParam) ? currencyParam : null;
   const rows = sortListings(available.filter((listing) => currency === null || listing.currency === currency), sort);
-  const buyerFeeFree = listings.length > 0 ? listings.every((listing) => listing.taker_fee_bps === 0 && listing.taker_fee_minor === 0) : null;
   const loading = tab === "buy" ? listingsQuery.isPending && !listingsQuery.data : portfolioQuery.isPending && !portfolioQuery.data;
   const failed = tab === "buy" ? listingsQuery.isError && !listingsQuery.data : portfolioQuery.isError && !portfolioQuery.data;
 
@@ -160,7 +159,7 @@ function ResaleList({
           t={t}
         />
       )}
-      {helpOpen ? <ResaleHelpDialog buyerFeeFree={buyerFeeFree} onClose={() => setHelpOpen(false)} /> : null}
+      {helpOpen ? <ResaleHelpDialog onClose={() => setHelpOpen(false)} /> : null}
     </main>
   );
 }

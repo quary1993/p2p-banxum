@@ -119,7 +119,10 @@ def test_several_securities_each_with_the_fields_that_apply(admin_user: Model) -
     [
         ({"security_type": "personal_guarantee", "value_minor": 100_00}, "not an asset value"),
         ({"security_type": "equipment", "undertaking_limit_minor": 100_00}, "guarantee only"),
-        ({"security_type": "other"}, "Describe a security"),
+        ({"security_type": "other", "description": "Art collection"}, "closed for new"),
+        ({"security_type": "inventory"}, "closed for new"),
+        ({"security_type": "cash_collateral"}, "closed for new"),
+        ({"security_type": "securities_pledge"}, "closed for new"),
         ({"security_type": "mixed_collateral"}, "on its own"),
         ({"security_type": "asset_backed"}, "on its own"),
         ({"security_type": "unsecured_exception"}, "not a security"),
@@ -353,11 +356,36 @@ def test_ltv_assets_follow_the_type_the_flag_and_the_release(admin_user: Model) 
     assert "another main security" in release_main.json()["detail"]
     invoices = _add(admin_user, loan, security_type="invoices", value_minor=100_00)
     assert invoices.status_code == 400
-    assert "Receivables" in invoices.json()["detail"]
+    assert "Rights to payments" in invoices.json()["detail"]
     with pytest.raises(LoanValidationError, match="several securities"):
         update_loan(
             UpdateLoanCommand(actor=admin_user, loan_id=str(loan.pk), collateral_value_minor=1_00)
         )
+
+
+def test_a_security_of_a_closed_type_keeps_its_type(admin_user: Model) -> None:
+    """U33-DEC-21 (2026-12-02): only the design's seven types are open for new values. A record
+    that already has another type keeps it and can still be edited."""
+    from dataclasses import replace
+
+    command = _loan_command(admin_user, _borrower(admin_user))
+    with pytest.raises(LoanValidationError, match="closed for new securities"):
+        create_loan(replace(command, collateral_type="inventory"))
+    loan = create_loan(command)
+    [first] = LoanSecurity.objects.filter(loan=loan)
+    LoanSecurity.objects.filter(pk=first.pk).update(security_type="inventory")
+    Loan.objects.filter(pk=loan.pk).update(collateral_type="inventory")
+
+    kept = _client(admin_user).put(
+        _url(loan, str(first.pk)),
+        data={"security_type": "inventory", "value_minor": 2400_00},
+        content_type="application/json",
+    )
+    assert kept.status_code == 200, kept.content
+    assert kept.json()["security_type"] == "inventory"
+    update_loan(UpdateLoanCommand(actor=admin_user, loan_id=str(loan.pk), title="Kept type"))
+    loan.refresh_from_db()
+    assert loan.collateral_type == "inventory"
 
 
 def test_equal_principal_is_closed_for_new_direct_loans(admin_user: Model) -> None:

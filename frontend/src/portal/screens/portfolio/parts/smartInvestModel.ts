@@ -14,6 +14,7 @@ import {
   type SmartInvestRule,
   type SmartInvestRuleSaveRequest
 } from "../../../../api/generated/banxumApi";
+import { countryKey } from "../../../../investorPortal/countries";
 import { ALL_SECURED_TYPES } from "./labels";
 
 export const SMART_CURRENCIES = ["EUR", "CHF"] as const;
@@ -34,7 +35,7 @@ export type SmartPreferences = {
   maxLtv: number | null;
   /** Originator sources (BANXUM_SOURCE or Loan Originator ids); empty = no preference. */
   originators: string[];
-  /** Borrower countries as the opportunities carry them; empty = no preference. */
+  /** Borrower countries (ISO code or the name as an opportunity carries it); empty = no preference. */
   countries: string[];
   /** Usual amount per investment in each selected currency (major units); null = choose each time. */
   preferredAmount: number | null;
@@ -167,8 +168,9 @@ export function matchesPreferences(opportunity: Matchable, preferences: SmartPre
   if (preferences.maxLtv !== null && (opportunity.ltv_bps === null || opportunity.ltv_bps > Math.round(preferences.maxLtv * 100))) return false;
   if (preferences.currencies.length > 0 && !preferences.currencies.includes(opportunity.currency)) return false;
   if (preferences.countries.length > 0) {
-    const country = (opportunity.borrower_country ?? "").toLowerCase();
-    if (!preferences.countries.some((value) => value.toLowerCase() === country)) return false;
+    // Every spelling of a country counts the same ("Switzerland", "CH"), as in the backend.
+    const country = countryKey(opportunity.borrower_country);
+    if (!preferences.countries.some((value) => countryKey(value) === country)) return false;
   }
   if (restrictsRepayment(preferences.repayment)) {
     const option = repaymentOption(opportunity);

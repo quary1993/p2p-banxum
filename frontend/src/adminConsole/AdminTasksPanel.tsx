@@ -36,8 +36,8 @@ import {
 } from "../investorPortal/ui";
 import { adminTaskEventsFixture, adminTasksFixture } from "./adminFixtures";
 import { useAdminBusinessDate } from "./adminBusinessDate";
-import { PayoutInstructionTaskBlock } from "./PayoutIbans";
-import { adminHref, navigateAdmin, useAdminParam, useAdminSegments } from "./adminRoute";
+import { TaskAccountLinks, TaskActionBlock } from "./TaskActions";
+import { useAdminParam, useAdminSegments } from "./adminRoute";
 import {
   useAdminBorrowerLookupData,
   useAdminDocumentTemplateVersionLookupData,
@@ -718,10 +718,6 @@ export function TaskDetailDrawer({
   const [pendingResolve, setPendingResolve] = useState<Partial<TaskDraft> | null>(null);
   const [edits, setDraft] = useState<Partial<TaskDraft>>({});
   const draft = { ...taskDraft(task), ...edits };
-  const isPayoutIbanTask =
-    task.task_type === "payout_instruction_verification" &&
-    task.related_object_type === "InvestorPayoutInstruction" &&
-    Boolean(task.related_object_id);
 
   function submitUpdate(event?: FormEvent, override?: Partial<TaskDraft>, resolveConfirmed = false) {
     event?.preventDefault();
@@ -748,7 +744,14 @@ export function TaskDetailDrawer({
           )));
           refetchTasks();
           refetchEvents();
-        }
+        },
+        // A refused status (a task that closes with its record) is not left in the form.
+        onError: () =>
+          setDraft((current) => {
+            const kept = { ...current };
+            delete kept.status;
+            return kept;
+          })
       }
     );
   }
@@ -766,34 +769,53 @@ export function TaskDetailDrawer({
   }
 
   return (
-    <Modal drawer title={task.title} onClose={onClose}>
-      {/* The IBAN action block has forms of its own, so the task form starts below it:
+    // A wide drawer with two columns: the work of the task (left) and the task record (right).
+    <Modal drawer xwide title={task.title} onClose={onClose}>
+      <div className="admin-task-view">
+      {/* The action blocks have forms of their own, so they are outside the task form:
           a form inside a form is invalid HTML and the browser drops its submit. */}
-      <div className="admin-drawer-body">
+      <div className="admin-drawer-body admin-task-main">
         <div className="row gap-8 wrap">
           <Chip status={task.status} tone={statusTone(task.status)}>{labelize(task.status)}</Chip>
           <Chip dot={false} tone={priorityTone(task.priority)}>{labelize(task.priority)}</Chip>
           <Chip dot={false} tone={task.is_terminal ? "neutral" : "info"}>
             {task.is_terminal ? "Terminal" : "Open"}
           </Chip>
+          <Chip dot={false} tone="neutral">{taskTypeLabel(task.task_type)}</Chip>
         </div>
 
+        {task.notes.trim() ? (
+          <div className="admin-task-about">
+            <h4>About this task</h4>
+            <p>{task.notes}</p>
+          </div>
+        ) : null}
+
+        {/* The work of the task: the controls of its record, or a link to the screen of the record. */}
+        <TaskActionBlock
+          onChanged={() => {
+            refetchTasks();
+            refetchEvents();
+          }}
+          task={task}
+        />
+
+        {task.subject_user_id ? (
+          // U33-DEC-28: a task about an account leads to that account, its messages and its file.
+          <div className="admin-task-account">
+            <h4>Account of this task</h4>
+            <TaskAccountLinks userId={task.subject_user_id} />
+          </div>
+        ) : null}
+      </div>
+
+      <div className="admin-drawer-body admin-task-side">
         <div className="admin-detail-grid">
           <ReviewRow label="Task ID" value={task.id} />
           <ReviewRow label="Created" value={formatDateTime(task.created_at)} />
           <ReviewRow label="Updated" value={formatDateTime(task.updated_at)} />
           <ReviewRow label="Related object" value={task.related_object_type ? `${objectTypeLabel(task.related_object_type)} / ${task.related_object_id}` : "-"} />
         </div>
-
-        {isPayoutIbanTask ? <PayoutInstructionTaskBlock instructionId={task.related_object_id} /> : null}
-
-        {task.subject_user_id ? (
-          // U33-DEC-28: a closure request leads to the investor's account and messages.
-          <div className="row gap-8 wrap admin-task-links">
-            <Button onClick={() => navigateAdmin(adminHref("users", [task.subject_user_id as string, "access"]))} size="sm">Open account access</Button>
-            <Button onClick={() => navigateAdmin(adminHref("users", [task.subject_user_id as string, "messages"]))} size="sm" variant="ghost">Help messages of the investor</Button>
-          </div>
-        ) : null}
 
         <form className="admin-drawer-body" onSubmit={submitUpdate}>
           <Field label="Title">
@@ -866,8 +888,9 @@ export function TaskDetailDrawer({
                 <Banner tone="warn" title="This only marks the task as done">
                   Resolving records that the task was checked and closes it. It does not do the work
                   itself: it will not verify an IBAN, execute a payment or change any other record.
-                  Complete that action in its own screen first (for example Finance ops &rsaquo; IBAN
-                  verification).
+                  Do the work first, with the action in this task. A task of an IBAN request, a
+                  declaration review, a settlement calendar or a failed return closes by itself when
+                  that work is done; the server refuses to close it before.
                 </Banner>
                 <div className="modal-foot inline-foot">
                   <Button onClick={() => setPendingResolve(null)}>Back</Button>
@@ -921,6 +944,7 @@ export function TaskDetailDrawer({
             </Empty>
           )}
         </div>
+      </div>
       </div>
     </Modal>
   );

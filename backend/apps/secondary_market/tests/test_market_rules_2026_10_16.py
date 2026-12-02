@@ -171,6 +171,32 @@ def test_new_listing_and_purchase_show_a_two_percent_seller_fee_and_no_buyer_fee
 
 
 @pytest.mark.django_db
+def test_buyers_pay_no_fee_whatever_the_old_buyer_fee_settings_hold(
+    ops_admin: Model,
+    seller: Model,
+    buyer: Model,
+) -> None:
+    """Design resale mechanism (2026-12-02): the buyer-fee settings have no effect."""
+    _approve_financial_access(seller)
+    _approve_financial_access(buyer)
+    loan = _create_funded_loan(ops_admin)
+    holding = _create_holding(ops_admin, seller, loan)
+    _set_fee_rows(200, 75)
+    PlatformSetting.objects.update_or_create(
+        key="secondary_market.minimum_taker_fee_minor_by_currency",
+        defaults={"value": {"CHF": 500, "EUR": 500}, "value_type": "json"},
+    )
+
+    listing = _list_holding_for_sale(seller, holding, price_bps=10_000, key="rules-no-buyer-fee")
+    assert (listing.taker_fee_bps, listing.taker_fee_minor) == (0, 0)
+    detail = get_active_secondary_market_listing_detail(actor=buyer, listing_id=str(listing.id))
+    assert (detail["taker_fee_bps"], detail["taker_fee_minor"]) == (0, 0)
+    assert detail["buyer_total_cost_minor"] == (
+        detail["transfer_price_minor"] + detail["accrued_interest_minor"]
+    )
+
+
+@pytest.mark.django_db
 def test_open_listing_keeps_its_seller_fee_until_a_refresh_recomputes_it(
     ops_admin: Model,
     seller: Model,

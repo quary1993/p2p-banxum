@@ -1,7 +1,9 @@
 // IP of Webby-Soft SRL.
 // Sidebar of the U33 shell (design: .nk-sidebar.r75-sidebar): logo, collapse toggle, grouped menu with
 // counts, identity block (U33-DEC-34) and Help. On phones it is the off-canvas menu (html.mobile-menu-open).
-import { forwardRef } from "react";
+// Collapsed on desktop, each icon shows its label in a tooltip on the right, as in the design.
+import { forwardRef, useState, type FocusEvent, type MouseEvent } from "react";
+import { createPortal } from "react-dom";
 
 import { useT } from "../../i18n";
 import type { RouteName } from "../../investorPortal/types";
@@ -27,13 +29,20 @@ export type SidebarProps = {
   onNavigate: () => void;
 };
 
-function MenuLink({ item, active, count, marker, onNavigate }: { item: NavItem; active: boolean; count?: number; marker?: NavMarker; onNavigate: () => void }) {
+/** The label tooltip of a collapsed menu entry (design: Bootstrap tooltip, placement right). */
+type MenuTip = { label: string; top: number; left: number };
+type TipHandler = (label: string, target: HTMLElement | null) => void;
+
+function MenuLink({ item, active, count, marker, onNavigate, onTip }: { item: NavItem; active: boolean; count?: number; marker?: NavMarker; onNavigate: () => void; onTip?: TipHandler }) {
   const t = useT();
+  const label = t(item.label);
+  const show = (event: MouseEvent<HTMLElement> | FocusEvent<HTMLElement>) => onTip?.(label, event.currentTarget);
+  const hide = () => onTip?.(label, null);
   return (
-    <li className={`nk-menu-item ${active ? "active current-page" : ""}`.trim()} data-section={item.section}>
-      <PortalLink aria-current={active ? "page" : undefined} className="nk-menu-link" onNavigate={onNavigate} to={item.route}>
+    <li className={`nk-menu-item ${active ? "active current-page" : ""}`.trim()} data-section={item.section} onBlur={hide} onFocus={show} onMouseEnter={show} onMouseLeave={hide}>
+      <PortalLink aria-current={active ? "page" : undefined} aria-label={onTip ? [label, count ? String(count) : "", marker?.label ?? ""].filter(Boolean).join(", ") : undefined} className="nk-menu-link" onNavigate={onNavigate} to={item.route}>
         <span className="nk-menu-icon"><NiIcon name={item.icon} /></span>
-        <span className="nk-menu-text">{t(item.label)}</span>
+        <span className="nk-menu-text">{label}</span>
         {count ? <span className="nk-menu-badge">{count}</span> : null}
         {marker ? <span aria-label={marker.label} className="nk-menu-badge u33-menu-alert" role="img">{marker.text}</span> : null}
       </PortalLink>
@@ -47,6 +56,18 @@ export const Sidebar = forwardRef<HTMLDivElement, SidebarProps>(function Sidebar
 ) {
   const t = useT();
   const brand = brandDisplayName();
+  const [tip, setTip] = useState<MenuTip | null>(null);
+  const tips = compact && !mobile;
+  const onTip: TipHandler | undefined = tips
+    ? (label, target) => {
+        if (!target) {
+          setTip(null);
+          return;
+        }
+        const box = target.getBoundingClientRect();
+        setTip({ label, top: box.top + box.height / 2, left: box.right + 8 });
+      }
+    : undefined;
   return (
     <div
       className={`nk-sidebar nk-sidebar-fixed r75-sidebar ${compact && !mobile ? "is-compact" : ""} ${mobile ? "nk-sidebar-mobile" : ""}`.replace(/\s+/g, " ").trim()}
@@ -96,7 +117,7 @@ export const Sidebar = forwardRef<HTMLDivElement, SidebarProps>(function Sidebar
             <nav aria-label={t("Investor portal navigation")} className="nk-sidebar-menu">
               <ul className="nk-menu" id="bxm-menu">
                 {NAV_GROUPS.map((group) => (
-                  <MenuGroup activeRoute={activeRoute} counts={counts} extra={extraItems?.[group.label] ?? []} items={group.items} key={group.label} label={group.label} markers={markers} onNavigate={onNavigate} />
+                  <MenuGroup activeRoute={activeRoute} counts={counts} extra={extraItems?.[group.label] ?? []} items={group.items} key={group.label} label={group.label} markers={markers} onNavigate={onNavigate} onTip={onTip} />
                 ))}
               </ul>
             </nav>
@@ -107,20 +128,29 @@ export const Sidebar = forwardRef<HTMLDivElement, SidebarProps>(function Sidebar
         {/* U33-DEC-34: the brand plus a discreet operator line; address/UID stay in the legal area. */}
         <div className="refined-operator"><strong>{brand}</strong><span>{t("A brand of {operator}", { operator: operatorName })}</span></div>
         <ul className="nk-menu nk-menu-footer">
-          <MenuLink active={activeRoute === HELP_NAV_ITEM.route} item={HELP_NAV_ITEM} onNavigate={onNavigate} />
+          <MenuLink active={activeRoute === HELP_NAV_ITEM.route} item={HELP_NAV_ITEM} onNavigate={onNavigate} onTip={onTip} />
         </ul>
       </div>
+      {tips && tip
+        ? createPortal(
+            <div className="tooltip bs-tooltip-end show u33-menu-tip" role="tooltip" style={{ position: "fixed", top: tip.top, left: tip.left, transform: "translateY(-50%)", pointerEvents: "none" }}>
+              <div className="tooltip-arrow" style={{ position: "absolute", top: "50%", transform: "translateY(-50%)" }} />
+              <div className="tooltip-inner">{tip.label}</div>
+            </div>,
+            document.body
+          )
+        : null}
     </div>
   );
 });
 
-function MenuGroup({ label, items, extra, activeRoute, counts, markers, onNavigate }: { label: string; items: NavItem[]; extra: NavItem[]; activeRoute: RouteName; counts: Partial<Record<NavCount, number>>; markers?: Partial<Record<RouteName, NavMarker>>; onNavigate: () => void }) {
+function MenuGroup({ label, items, extra, activeRoute, counts, markers, onNavigate, onTip }: { label: string; items: NavItem[]; extra: NavItem[]; activeRoute: RouteName; counts: Partial<Record<NavCount, number>>; markers?: Partial<Record<RouteName, NavMarker>>; onNavigate: () => void; onTip?: TipHandler }) {
   const t = useT();
   return (
     <>
       <li className="nk-menu-heading"><h6 className="overline-title text-primary-alt">{t(label)}</h6></li>
       {[...items, ...extra].map((item) => (
-        <MenuLink active={activeRoute === item.route} count={item.count ? counts[item.count] : undefined} item={item} key={item.route} marker={markers?.[item.route]} onNavigate={onNavigate} />
+        <MenuLink active={activeRoute === item.route} count={item.count ? counts[item.count] : undefined} item={item} key={item.route} marker={markers?.[item.route]} onNavigate={onNavigate} onTip={onTip} />
       ))}
     </>
   );

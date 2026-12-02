@@ -165,7 +165,7 @@ DEMO_ORIGINATOR_LOAN_SPECS = (
         originator_key="rhine-commercial",
         title="Demo LO - Logistics fleet bridge",
         borrower_display_name="Central European logistics operator",
-        borrower_country="Germany",
+        borrower_country="Austria",
         industry_activity="Road freight and logistics",
         investor_summary=(
             "Performing short-duration claim with periodic coupon and bullet principal. "
@@ -183,9 +183,9 @@ DEMO_ORIGINATOR_LOAN_SPECS = (
         term_months=9,
         repayment_type="bullet_periodic_interest",
         interest_only_months=0,
-        collateral_type="equipment",
+        collateral_type="vehicle",
         collateral_value_minor=33_000_000,
-        collateral_description="Illustrative pledge over commercial vehicles.",
+        collateral_description="Illustrative mortgage over commercial vehicles.",
         risk_rating="BB+",
     ),
     DemoOriginatorLoanSpec(
@@ -219,12 +219,12 @@ DEMO_ORIGINATOR_LOAN_SPECS = (
     DemoOriginatorLoanSpec(
         key="food-inventory",
         originator_key="helvetic-receivables",
-        title="Demo LO - Food wholesaler inventory",
+        title="Demo LO - Food wholesaler trade finance",
         borrower_display_name="Regional food wholesaler",
         borrower_country="Switzerland",
         industry_activity="Food wholesale",
         investor_summary=(
-            "Performing inventory-backed claim with bullet maturity. "
+            "Performing receivables-backed claim with bullet maturity. "
             "Private-test data only; not a live investment offer."
         ),
         purpose="inventory_trade_finance",
@@ -239,17 +239,17 @@ DEMO_ORIGINATOR_LOAN_SPECS = (
         term_months=8,
         repayment_type="interest_only_then_bullet",
         interest_only_months=7,
-        collateral_type="inventory",
+        collateral_type="receivables",
         collateral_value_minor=18_500_000,
-        collateral_description="Illustrative pledge over eligible inventory.",
+        collateral_description="Illustrative assignment of receivables from retail customers.",
         risk_rating="BB",
     ),
     DemoOriginatorLoanSpec(
         key="solar-equipment",
         originator_key="rhine-commercial",
         title="Demo LO - Commercial solar equipment",
-        borrower_display_name="German commercial energy installer",
-        borrower_country="Germany",
+        borrower_display_name="Austrian commercial energy installer",
+        borrower_country="Austria",
         industry_activity="Renewable-energy installation",
         investor_summary=(
             "Performing euro-denominated equipment claim with monthly amortization. "
@@ -267,17 +267,17 @@ DEMO_ORIGINATOR_LOAN_SPECS = (
         term_months=30,
         repayment_type="amortizing_principal_interest",
         interest_only_months=0,
-        collateral_type="asset_backed",
+        collateral_type="equipment",
         collateral_value_minor=55_000_000,
-        collateral_description="Illustrative security over installed energy assets.",
+        collateral_description="Illustrative pledge over the installed solar equipment.",
         risk_rating="BBB+",
     ),
     DemoOriginatorLoanSpec(
         key="trade-receivables",
         originator_key="helvetic-receivables",
-        title="Demo LO - Benelux trade receivables",
-        borrower_display_name="Benelux industrial supplier",
-        borrower_country="Netherlands",
+        title="Demo LO - Italian trade receivables",
+        borrower_display_name="Northern Italian industrial supplier",
+        borrower_country="Italy",
         industry_activity="Industrial components",
         investor_summary=(
             "Performing euro receivables claim with level monthly payments. "
@@ -352,17 +352,17 @@ DEMO_ORIGINATOR_LOAN_SPECS = (
         term_months=18,
         repayment_type="bullet_periodic_interest",
         interest_only_months=0,
-        collateral_type="mixed_collateral",
+        collateral_type="share_pledge",
         collateral_value_minor=42_000_000,
-        collateral_description="Illustrative share pledge and business-asset security.",
+        collateral_description="Illustrative pledge of the shares of the acquired pharmacy.",
         risk_rating="BB+",
     ),
     DemoOriginatorLoanSpec(
         key="distribution-vehicles",
         originator_key="rhine-commercial",
         title="Demo LO - Distribution vehicles",
-        borrower_display_name="Dutch last-mile delivery operator",
-        borrower_country="Netherlands",
+        borrower_display_name="Romanian last-mile delivery operator",
+        borrower_country="Romania",
         industry_activity="Last-mile delivery",
         investor_summary=(
             "Performing vehicle-finance claim with level monthly payments. "
@@ -380,9 +380,9 @@ DEMO_ORIGINATOR_LOAN_SPECS = (
         term_months=15,
         repayment_type="equal_installments",
         interest_only_months=0,
-        collateral_type="equipment",
+        collateral_type="vehicle",
         collateral_value_minor=24_000_000,
-        collateral_description="Illustrative first-ranking vehicle security.",
+        collateral_description="Illustrative first-ranking vehicle mortgage.",
         risk_rating="BBB+",
     ),
 )

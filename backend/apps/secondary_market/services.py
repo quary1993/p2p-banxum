@@ -104,7 +104,8 @@ ZERO_TOTAL_SALE_MESSAGE = (
     "Choose a price above 0%."
 )
 # U33-DEC-07: seller fee = min(2% x principal price, 2% x outstanding principal); no fee on
-# accrued interest and no buyer fee. The platform settings hold the live rates.
+# accrued interest. The platform setting holds the live seller rate. Design resale mechanism
+# (2026-12-02): buyers pay no fee, whatever the old buyer-fee settings hold.
 DEFAULT_MAKER_FEE_BPS = 200
 DEFAULT_TAKER_FEE_BPS = 0
 LISTING_CONTEXT_TYPE = "secondary_market_listing"
@@ -500,15 +501,6 @@ def _platform_int_setting(key: str, default: int, *, minimum: int = 0) -> int:
     return default
 
 
-def _minimum_fee_minor(setting_key: str, currency_code: str) -> int:
-    configured = get_platform_setting_value(setting_key, {})
-    if isinstance(configured, dict):
-        value = configured.get(currency_code)
-        if type(value) is int and value >= 0:
-            return value
-    return 0
-
-
 def _fee_minor(transfer_price_minor: int, fee_bps: int, minimum_fee_minor: int) -> int:
     calculated = _round_minor(Decimal(transfer_price_minor) * Decimal(fee_bps) / Decimal(10_000))
     return max(calculated, minimum_fee_minor)
@@ -819,11 +811,9 @@ def _pricing_snapshot(
     else:
         # A sale charges the seller fee the seller accepted for the listing (MKT-DEC-017).
         maker_fee_bps, minimum_maker_fee_minor = listing_maker_fee
-    taker_fee_bps = _platform_int_setting("secondary_market.taker_fee_bps", DEFAULT_TAKER_FEE_BPS)
-    minimum_taker_fee_minor = _minimum_fee_minor(
-        "secondary_market.minimum_taker_fee_minor_by_currency",
-        currency_code,
-    )
+    # Buyers pay no fee (design resale mechanism, 2026-12-02): no buyer rate and no minimum.
+    taker_fee_bps = DEFAULT_TAKER_FEE_BPS
+    minimum_taker_fee_minor = 0
     maker_fee_minor = _seller_fee_minor(
         transfer_price_minor=transfer_price_minor,
         current_principal_minor=current_principal_minor,

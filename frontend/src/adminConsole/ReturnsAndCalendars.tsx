@@ -126,6 +126,35 @@ export function ReturnFailuresCard() {
   );
 }
 
+/** Task block for a "Return failed" task: the failed return and its actions, in the task. */
+export function ReturnFailureTaskBlock({ failureId, onDone }: { failureId: string; onDone: () => void }) {
+  // The list of all failed returns is the read path of the admin API; the task names one of them.
+  const query = useV1LedgerAdminReturnFailuresRetrieve({ limit: 100 }, { query: { enabled: !isFixturePreview, retry: false } });
+  if (isFixturePreview) return <Banner tone="info" title="Failed return">Shown with live data only.</Banner>;
+  if (query.error) return <Banner tone="bad" title="Could not load the failed return">{errorMessage(query.error)}</Banner>;
+  if (!query.data) return <p className="muted">Loading the failed return...</p>;
+  const failure = query.data.results.find((row) => row.id === failureId);
+  if (!failure) {
+    return <p className="muted">This failed return is not in the last 100 failed returns. Open Finance ops &gt; Failed returns to act on it.</p>;
+  }
+  return (
+    <div className="admin-form-panel">
+      <div className="admin-detail-grid">
+        <div className="admin-review-row"><span>Amount</span><strong><Money amountMinor={failure.amount_minor} currency={failure.currency} /></strong></div>
+        <div className="admin-review-row"><span>Account</span><strong className="mono">{maskIban(failure.failed_destination_iban)}</strong></div>
+        <div className="admin-review-row"><span>Bank reason</span><strong>{failure.reason_label}{failure.bank_reason_text ? ` · ${failure.bank_reason_text}` : ""}</strong></div>
+        <div className="admin-review-row"><span>Sent back</span><strong>{formatDate(failure.returned_value_date)}</strong></div>
+        <div className="admin-review-row"><span>Status</span><strong><Chip tone={failure.status === "open" ? "bad" : "ok"}>{failure.status === "open" ? "Return failed" : "Resolved"}</Chip></strong></div>
+      </div>
+      {failure.status === "open" ? (
+        <ReturnFailureActions failure={failure} onDone={onDone} />
+      ) : (
+        <p className="muted">This failed return is resolved. No action is necessary.</p>
+      )}
+    </div>
+  );
+}
+
 function ReturnFailureActions({ failure, onDone }: { failure: BalanceReturnFailure; onDone: () => void }) {
   const queryClient = useQueryClient();
   const accounts = useV1LedgerAdminPayoutInstructionsList(
@@ -415,11 +444,12 @@ function DepositVerificationRow({ deposit, canVerify }: { deposit: DepositVerifi
 
 // --- F17: settlement calendars -------------------------------------------------------------------
 
-export function SettlementCalendarsCard() {
+/** `initialCurrency` and `initialYear`: the calendar that a task names (the screen starts with it). */
+export function SettlementCalendarsCard({ initialCurrency, initialYear }: { initialCurrency?: "CHF" | "EUR"; initialYear?: number } = {}) {
   const queryClient = useQueryClient();
   const businessDate = useAdminBusinessDate();
-  const [currency, setCurrency] = useState<"CHF" | "EUR">("CHF");
-  const [year, setYear] = useState(Number(businessDate.slice(0, 4)) || new Date().getFullYear());
+  const [currency, setCurrency] = useState<"CHF" | "EUR">(initialCurrency ?? "CHF");
+  const [year, setYear] = useState(initialYear || Number(businessDate.slice(0, 4)) || new Date().getFullYear());
   const query = useV1AdminSettlementCalendarsRetrieve({ currency, year }, { query: { enabled: !isFixturePreview, retry: false } });
   const calendar = query.data;
   const [newDate, setNewDate] = useState("");

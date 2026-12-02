@@ -236,7 +236,7 @@ test("regression S10: the LO Manage screen has the securities and their proof be
   expect(within(table).getByText(/^Equipment/)).toBeInTheDocument();
   // The proof list names the security (type, main, description, holder, value, reference).
   const proofs = screen.getByRole("region", { name: "Proof of securities" });
-  expect(await within(proofs).findByText("Equipment")).toBeInTheDocument();
+  expect(await within(proofs).findByText("Equipment pledge")).toBeInTheDocument();
   expect(within(proofs).getByText(/CNC machines · Final Borrower AG · EUR 20[.,'’]000[.,]00 · ref\. SN-42/)).toBeInTheDocument();
   expect(within(proofs).getByRole("form", { name: "Upload a loan document" })).toBeInTheDocument();
   fireEvent.click(within(table).getByRole("button", { name: "Edit" }));

@@ -218,6 +218,8 @@ Decision:
 
 Implemented 2026-11-10 (Phase 17.4): `plan/07_loan_product_catalog.md` PROD-DEC-003 note. A vehicle type is not added (no vehicle loans exist today); existing "mixed" records stay until an admin splits them.
 
+> **Changed 2026-12-02 (owner choice, investor design pass):** new loans, new originator loans and new securities use only the design's seven security types: Property mortgage (`real_estate`), Equipment pledge (`equipment`), Vehicle mortgage (`vehicle`), Rights to payments (`receivables`), Company share pledge (`share_pledge`), Personal guarantee and Company guarantee. The other types (inventory, pledged securities, cash, invoices, asset-backed, mixed, other) are closed for new values; a record that has one keeps it, is shown with its own name and can be saved without a change of type. The investor filters, Smart Invest (groups "Physical assets", "Payment rights & shares", "Guarantees"), the cards, the public site names and the admin forms use the same seven names. The QA and demo seed loans use the seven types. Code: `backend/apps/platform_core/domain/security_types.py`, `frontend/src/adminConsole/securityTypes.ts`, `DESIGN_SECURITY_GROUPS` in `frontend/src/portal/screens/invest/loanFacts.ts`.
+
 ### U33-DEC-38: Public Wording and Security Eligibility
 
 Status: Approved (final).
@@ -373,6 +375,8 @@ Decision:
 - Example: outstanding principal 10,000, principal price 10,200, accrued interest 100 -> the buyer pays 10,300; the capped fee is 200; the seller receives 10,100.
 - Fee and net are shown before confirmation. Open listings take the new rule after edit/refresh; these listings and any needed reconfirmation are reconciled explicitly, without recalculating closed trades or silently changing accepted terms.
 - Base, cap and interest exclusion are checked even though the current percentage is already 2%. Premium and fee are two separate rules, both 2%.
+
+> **Changed 2026-12-02 (owner choice):** "How resale works" uses the design's Trading details wording with 2% (seller fee 2% of the price, capped at 2% of the remaining value; accrued interest excluded; buyers pay no fee; premium up to 2%; "A buyer must accept the offer"). The backend now always charges no buyer fee: the old settings `secondary_market.taker_fee_bps` and `secondary_market.minimum_taker_fee_minor_by_currency` have no effect.
 
 ### U33-DEC-12: Fees and Platform Wording
 

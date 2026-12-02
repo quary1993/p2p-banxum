@@ -18,6 +18,7 @@ from backend.apps.platform_core.domain.access import (
     user_can_access_financial_features,
 )
 from backend.apps.platform_core.domain.actors import ActorRef
+from backend.apps.platform_core.domain.countries import country_code
 from backend.apps.platform_core.domain.time import now_utc
 from backend.apps.platform_core.models.events import OutboxStatus
 from backend.apps.platform_core.services.audit import AuditCommand, record_audit_event
@@ -206,6 +207,12 @@ def _validated_originators(values: Sequence[str]) -> list[str]:
     return banxum + sorted(originator_ids)
 
 
+def _country_key(value: object) -> str:
+    """One key for every spelling of a country ("Switzerland", "CH"): the ISO code when known."""
+    text = str(value or "").strip()
+    return country_code(text) or text.casefold()
+
+
 def _validated_countries(values: Sequence[str]) -> list[str]:
     """Borrower countries as the opportunities carry them, without duplicates."""
     countries: list[str] = []
@@ -214,8 +221,8 @@ def _validated_countries(values: Sequence[str]) -> list[str]:
         value = str(raw).strip()
         if not value or len(value) > 64:
             raise SmartInvestValidationError(f"Country {value!r} is not valid.")
-        if value.casefold() not in seen:
-            seen.add(value.casefold())
+        if _country_key(value) not in seen:
+            seen.add(_country_key(value))
             countries.append(value)
     return countries
 
@@ -377,8 +384,8 @@ def opportunity_matches_criteria(opportunity: dict[str, Any], criteria: dict[str
     if currencies and str(opportunity.get("currency") or "") not in currencies:
         return False
 
-    countries = {str(value).casefold() for value in criteria.get("countries") or []}
-    if countries and str(opportunity.get("borrower_country") or "").casefold() not in countries:
+    countries = {_country_key(value) for value in criteria.get("countries") or []}
+    if countries and _country_key(opportunity.get("borrower_country")) not in countries:
         return False
 
     repayment = set(criteria.get("repayment") or [])
