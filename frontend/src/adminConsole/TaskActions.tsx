@@ -257,7 +257,10 @@ export function TaskActionBlock({ task, onChanged }: { task: AdminTask; onChange
     return (
       <ActionSection title="Work in Finance ops">
         <p className="muted">{FINANCE_HINTS[objectType]}</p>
-        <ScreenLinks links={[{ label: "Open Finance ops", section: "finance" }]} />
+        <ScreenLinks links={[{
+          label: "Open Finance ops", section: "finance",
+          params: objectType === "LoanOriginatorSettlementQueue" ? { settlement: objectId } : undefined
+        }]} />
       </ActionSection>
     );
   }

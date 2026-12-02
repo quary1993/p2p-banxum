@@ -376,7 +376,7 @@ Decision:
 - Fee and net are shown before confirmation. Open listings take the new rule after edit/refresh; these listings and any needed reconfirmation are reconciled explicitly, without recalculating closed trades or silently changing accepted terms.
 - Base, cap and interest exclusion are checked even though the current percentage is already 2%. Premium and fee are two separate rules, both 2%.
 
-> **Changed 2026-12-02 (owner choice):** "How resale works" uses the design's Trading details wording with 2% (seller fee 2% of the price, capped at 2% of the remaining value; accrued interest excluded; buyers pay no fee; premium up to 2%; "A buyer must accept the offer"). The backend now always charges no buyer fee: the old settings `secondary_market.taker_fee_bps` and `secondary_market.minimum_taker_fee_minor_by_currency` have no effect.
+> **2026-12-02 release.** New and repriced listings use the approved 2% seller rate and cap. Historical fee settings cannot change a new quote. A sale uses the seller terms already accepted for its listing. The buyer fee is zero on every purchase.
 
 ### U33-DEC-12: Fees and Platform Wording
 

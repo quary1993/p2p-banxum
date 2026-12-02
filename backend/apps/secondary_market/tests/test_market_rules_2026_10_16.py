@@ -134,6 +134,8 @@ def test_new_listing_and_purchase_show_a_two_percent_seller_fee_and_no_buyer_fee
     seller: Model,
     buyer: Model,
 ) -> None:
+    # A previous custom setting cannot raise the fee above the published terms.
+    _set_fee_rows(300, 75)
     _approve_financial_access(seller)
     _approve_financial_access(buyer)
     loan = _create_funded_loan(ops_admin)
@@ -201,6 +203,7 @@ def test_open_listing_keeps_its_seller_fee_until_a_refresh_recomputes_it(
     ops_admin: Model,
     seller: Model,
     buyer: Model,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _approve_financial_access(seller)
     _approve_financial_access(buyer)
@@ -209,7 +212,9 @@ def test_open_listing_keeps_its_seller_fee_until_a_refresh_recomputes_it(
     refreshed_holding = _create_holding(ops_admin, seller, loan, idempotency_key="rules-old-2")
     # Listed under the old defaults (0.25% seller, 0.75% buyer).
     _set_fee_rows(25, 75)
-    sold = _list_holding_for_sale(seller, sold_holding, price_bps=9_500, key="rules-old-sold")
+    with monkeypatch.context() as old_terms:
+        old_terms.setattr("backend.apps.secondary_market.services.DEFAULT_MAKER_FEE_BPS", 25)
+        sold = _list_holding_for_sale(seller, sold_holding, price_bps=9_500, key="rules-old-sold")
     assert (sold.maker_fee_bps, sold.maker_fee_minor) == (25, 2_375)
 
     # The data migration moves the seeded rows to the new defaults.

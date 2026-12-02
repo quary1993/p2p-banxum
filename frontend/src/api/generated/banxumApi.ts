@@ -2104,6 +2104,10 @@ export interface DeclarationSubmit {
   company_details?: DeclarationSubmitCompanyDetails;
 }
 
+export interface DeclarationVersionConflict {
+  detail: string;
+}
+
 /**
  * * `seed` - seed
  * * `snapshot` - snapshot
@@ -7305,6 +7309,11 @@ export interface ReverificationRequest {
 
 export interface ReviewDecisionRequest {
   decision: ComplianceReviewDecisionEnum;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  expected_declaration_version: number | null;
   note?: string;
   investor_message?: string;
 }
@@ -22321,7 +22330,7 @@ return httpClient<ComplianceReview>(getV1KycAdminComplianceReviewsDecisionCreate
 
 export const getV1KycAdminComplianceReviewsDecisionCreateMutationKey = () => ['v1KycAdminComplianceReviewsDecisionCreate'] as const;
 
-export const getV1KycAdminComplianceReviewsDecisionCreateMutationOptions = <TError = unknown,
+export const getV1KycAdminComplianceReviewsDecisionCreateMutationOptions = <TError = DeclarationVersionConflict,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof v1KycAdminComplianceReviewsDecisionCreate>>, TError,V1KycAdminComplianceReviewsDecisionCreateMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
 ): UseMutationOptions<Awaited<ReturnType<typeof v1KycAdminComplianceReviewsDecisionCreate>>, TError,V1KycAdminComplianceReviewsDecisionCreateMutationVariables, TContext> => {
 
@@ -22350,10 +22359,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type V1KycAdminComplianceReviewsDecisionCreateMutationResult = NonNullable<Awaited<ReturnType<typeof v1KycAdminComplianceReviewsDecisionCreate>>>
     export type V1KycAdminComplianceReviewsDecisionCreateMutationBody = ReviewDecisionRequest
-    export type V1KycAdminComplianceReviewsDecisionCreateMutationError = unknown
+    export type V1KycAdminComplianceReviewsDecisionCreateMutationError = DeclarationVersionConflict
     export type V1KycAdminComplianceReviewsDecisionCreateMutationVariables = {reviewId: string;data: ReviewDecisionRequest}
 
-    export const useV1KycAdminComplianceReviewsDecisionCreate = <TError = unknown,
+    export const useV1KycAdminComplianceReviewsDecisionCreate = <TError = DeclarationVersionConflict,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof v1KycAdminComplianceReviewsDecisionCreate>>, TError,V1KycAdminComplianceReviewsDecisionCreateMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof v1KycAdminComplianceReviewsDecisionCreate>>,

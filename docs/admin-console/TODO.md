@@ -1,5 +1,10 @@
 # Admin Console UI/UX TODO
 
+## 2026-12-02 — Declaration decisions and settlement tasks
+
+- The decision form clears when the officer changes investor or declaration version. An outdated decision offers a reload. Finance opens the originator and currency from the task. If the batch has closed, the settlement form is unavailable.
+- Check keyboard focus after a declaration reload and after settlement. Focus should return to the new answers or the settlement result. Priority is important.
+
 ## 2026-12-02: Task view with the work of the task
 
 - Screen or component: Tasks, the open task (`frontend/src/adminConsole/AdminTasksPanel.tsx`, `TaskActions.tsx`).

@@ -285,9 +285,8 @@ DEFAULT_PLATFORM_SETTINGS = (
         "secondary_market.maker_fee_bps",
         200,
         "integer",
-        "Seller fee rate in basis points (2%, U33-DEC-07). The fee is the smaller of this "
-        "rate on the sale price of the principal and this rate on the outstanding "
-        "principal. There is no fee on accrued interest.",
+        "Historical seller fee setting. New and repriced listings use the approved 2% rate "
+        "on the lower of the principal price and the outstanding principal.",
     ),
     SettingDefinition(
         "secondary_market.taker_fee_bps",

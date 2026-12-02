@@ -15,6 +15,7 @@ import {
   type SmartInvestRuleSaveRequest
 } from "../../../../api/generated/banxumApi";
 import { countryKey } from "../../../../investorPortal/countries";
+import { securityTypesOf } from "../../invest/loanFacts";
 import { ALL_SECURED_TYPES } from "./labels";
 
 export const SMART_CURRENCIES = ["EUR", "CHF"] as const;
@@ -147,7 +148,7 @@ export function hasEffectiveCriterion(preferences: SmartPreferences) {
   );
 }
 
-type Matchable = Pick<MarketplaceLoanPreview, "yield_bps" | "interest_rate_bps" | "term_months" | "product_type" | "originator_id" | "collateral_type" | "ltv_bps" | "currency" | "borrower_country"> & { repayment_type?: string };
+type Matchable = Pick<MarketplaceLoanPreview, "yield_bps" | "interest_rate_bps" | "term_months" | "product_type" | "originator_id" | "collateral_type" | "security_types" | "ltv_bps" | "currency" | "borrower_country"> & { repayment_type?: string };
 
 /** The backend's matching rule (opportunity_matches_criteria), for the live counts of the wizard. */
 export function matchesPreferences(opportunity: Matchable, preferences: SmartPreferences) {
@@ -160,8 +161,10 @@ export function matchesPreferences(opportunity: Matchable, preferences: SmartPre
   }
   const collateral = collateralList(preferences.security);
   if (collateral.length > 0) {
-    const unsecured = /unsecured/i.test(opportunity.collateral_type) || opportunity.ltv_bps === null;
-    const matches = unsecured ? collateral.includes(UNSECURED) : collateral.includes(ANY_SECURED) || collateral.includes(opportunity.collateral_type);
+    const secured = securityTypesOf(opportunity).filter((type) => type && type !== "unsecured_exception");
+    const matches = secured.length
+      ? collateral.includes(ANY_SECURED) || secured.some((type) => collateral.includes(type))
+      : collateral.includes(UNSECURED);
     if (!matches) return false;
   }
   // Without a loan-to-value figure the limit cannot be checked: no match (as the backend).

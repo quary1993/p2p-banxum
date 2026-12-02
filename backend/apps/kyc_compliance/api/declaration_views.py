@@ -115,8 +115,13 @@ class OpenReviewRequestSerializer(serializers.Serializer[Any]):
 
 class ReviewDecisionRequestSerializer(serializers.Serializer[Any]):
     decision = serializers.ChoiceField(choices=["close", "more_information"])
+    expected_declaration_version = serializers.IntegerField(min_value=1, allow_null=True)
     note = serializers.CharField(required=False, allow_blank=True, default="")
     investor_message = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class DeclarationVersionConflictSerializer(serializers.Serializer[Any]):
+    detail = serializers.CharField()
 
 
 class ReverificationRequestSerializer(serializers.Serializer[Any]):
@@ -136,6 +141,8 @@ class StaffRolesResponseSerializer(serializers.Serializer[Any]):
 
 
 def _error(exc: Exception) -> Response:
+    if isinstance(exc, services.DeclarationVersionConflict):
+        return Response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
     if isinstance(exc, services.DeclarationsPermissionError):
         return Response({"detail": str(exc)}, status=status.HTTP_403_FORBIDDEN)
     return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
@@ -215,7 +222,8 @@ class ComplianceReviewDecisionView(APIView):
     permission_classes = [IsAuthenticated]
 
     @extend_schema(
-        request=ReviewDecisionRequestSerializer, responses={200: ComplianceReviewSerializer}
+        request=ReviewDecisionRequestSerializer,
+        responses={200: ComplianceReviewSerializer, 409: DeclarationVersionConflictSerializer},
     )
     def post(self, request: Request, review_id: str) -> Response:
         serializer = ReviewDecisionRequestSerializer(data=request.data)
@@ -227,6 +235,7 @@ class ComplianceReviewDecisionView(APIView):
                     actor=cast(Model, request.user),
                     review_id=str(review_id),
                     decision=data["decision"],
+                    expected_declaration_version=data["expected_declaration_version"],
                     note=data["note"],
                     investor_message=data["investor_message"],
                 )

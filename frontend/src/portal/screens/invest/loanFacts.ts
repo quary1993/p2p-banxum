@@ -21,6 +21,11 @@ import { loanLtvBps } from "../../../investorPortal/portfolioCollateral";
 
 type LoanLike = Pick<MarketplaceLoanPreview, "product_type" | "investment_flow">;
 
+/** Securities in force. Older opportunity payloads carry only the primary type. */
+export function securityTypesOf(loan: Pick<MarketplaceLoanPreview, "collateral_type" | "security_types">) {
+  return loan.security_types?.length ? loan.security_types : [loan.collateral_type];
+}
+
 export function isOriginatorClaimLoan(loan: Pick<MarketplaceLoanPreview, "product_type">) {
   return loan.product_type === "originator_claim";
 }

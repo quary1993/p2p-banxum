@@ -29,7 +29,7 @@ from typing import Any, cast
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.db.models import Max, Model
+from django.db.models import Model
 
 from backend.apps.kyc_compliance.models import (
     ComplianceReview,
@@ -77,6 +77,10 @@ class DeclarationsError(ValueError):
 
 class DeclarationsPermissionError(PermissionError):
     pass
+
+
+class DeclarationVersionConflict(DeclarationsError):
+    """The declaration changed after the officer read the file."""
 
 
 class InvestmentComplianceBlock(ValueError):
@@ -225,7 +229,7 @@ def last_closed_necessary_review(user_id: Any) -> ComplianceReview | None:
 
 
 def _review_that_cleared(
-    user_id: Any, answers: rules.DeclarationAnswers
+    user_id: Any, answers: rules.DeclarationAnswers, previous: InvestorDeclaration | None
 ) -> ComplianceReview | None:
     """The last closed necessary review, when compliance closed it on these same answers.
 
@@ -234,10 +238,13 @@ def _review_that_cleared(
     the Q12 triggers open a review as usual. The re-verification date stays the tool for a
     later check of unchanged answers.
     """
+    fingerprint = _answer_fingerprint(answers)
+    if previous is None or _answer_fingerprint(previous) != fingerprint:
+        return None
     review = last_closed_necessary_review(user_id)
     if review is None or review.declaration is None:
         return None
-    if _answer_fingerprint(review.declaration) != _answer_fingerprint(answers):
+    if _answer_fingerprint(review.declaration) != fingerprint:
         return None
     return review
 
@@ -387,10 +394,10 @@ def submit_declaration(command: SubmitDeclarationCommand) -> InvestorDeclaration
     with transaction.atomic():
         # Serialize the versions of one investor.
         get_user_model().objects.select_for_update().filter(pk=actor.pk).first()
-        last = InvestorDeclaration.objects.filter(user_id=actor.pk).aggregate(v=Max("version"))
+        previous = latest_declaration(actor.pk)
         declaration = InvestorDeclaration.objects.create(
             user_id=actor.pk,
-            version=int(last["v"] or 0) + 1,
+            version=previous.version + 1 if previous else 1,
             subject_type=answers.subject_type,
             beneficial_owner_is_self=answers.beneficial_owner_is_self,
             beneficial_owner_name=answers.beneficial_owner_name,
@@ -410,7 +417,9 @@ def submit_declaration(command: SubmitDeclarationCommand) -> InvestorDeclaration
         review = open_necessary_review(actor.pk)
         # The same answers that compliance already cleared open no new review.
         cleared_by = (
-            _review_that_cleared(actor.pk, answers) if triggers and review is None else None
+            _review_that_cleared(actor.pk, answers, previous)
+            if triggers and review is None
+            else None
         )
         event = _event(
             "declaration",
@@ -605,10 +614,10 @@ def _notify_review_closed(review: ComplianceReview, *, message: str) -> None:
     """One email and one portal notice to the investor when a review closes.
 
     A necessary review paused the investor's new investments, so the investor always hears
-    that it is closed. A review that paused nothing is internal: the investor hears of it only
-    when compliance writes a message. Called inside the decision's transaction.
+    that it is closed. A nonblocking review also sends a closing notice if compliance has
+    contacted the investor. Called inside the decision's transaction.
     """
-    if not review.necessary and not message:
+    if not review.necessary and not (message or review.investor_message):
         return
     brand = settings.PLATFORM_BRAND_NAME
     remaining = investment_block(review.user)
@@ -617,10 +626,14 @@ def _notify_review_closed(review: ComplianceReview, *, message: str) -> None:
         headline, status_label, tone = "Review completed", "Information", "info"
     elif remaining is None:
         status_text = (
-            "Our compliance team completed the review of your declarations. You can make new "
-            "investments again."
+            "Our compliance team completed the review of your declarations. "
+            "The investment restriction for this review has been lifted."
         )
-        headline, status_label, tone = "You can invest again", "Review completed", "confirmation"
+        headline, status_label, tone = (
+            "Declaration review completed",
+            "Review completed",
+            "confirmation",
+        )
     else:
         status_text = (
             "Our compliance team completed the review of your declarations. "
@@ -655,6 +668,7 @@ class DecideReviewCommand:
     actor: Model
     review_id: str
     decision: str  # "close" | "more_information"
+    expected_declaration_version: int | None
     note: str = ""
     # Required for "more_information"; optional for "close" (sent with the closing notice).
     investor_message: str = ""
@@ -674,6 +688,11 @@ def decide_review(command: DecideReviewCommand) -> ComplianceReview:
         review = ComplianceReview.objects.select_for_update().get(pk=command.review_id)
         if review.status == ComplianceReviewStatus.CLOSED:
             raise DeclarationsError("This review is already closed.")
+        newest = latest_declaration(investor_id)
+        if (newest.version if newest else None) != command.expected_declaration_version:
+            raise DeclarationVersionConflict(
+                "The declaration changed. Reload the file and review the current answers."
+            )
         actor_id = cast(Any, command.actor).pk
         close_message = ""
         reviewed_version: int | None = None
@@ -685,10 +704,6 @@ def decide_review(command: DecideReviewCommand) -> ComplianceReview:
             review.outcome_note = command.note.strip()
             review.closed_by_user_id = actor_id
             review.closed_at = now_utc()
-            # The decision covers the investor's newest version (the file that compliance
-            # sees), also a version without triggers that did not join the review. The same
-            # answers later open no new review.
-            newest = latest_declaration(investor_id)
             if newest is not None:
                 review.declaration = newest
                 reviewed_version = newest.version

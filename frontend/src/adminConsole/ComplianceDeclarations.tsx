@@ -7,6 +7,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useAdminParam } from "./adminRoute";
+import { ApiClientError } from "../api/client/httpClient";
 
 import {
   useV1AdminOpsLookupsInvestorsList,
@@ -108,13 +109,31 @@ export function DeclarationReviewsCard() {
       ) : (
         <Empty title={filter === "open" ? "No open review" : "No closed review"}>Reviews appear here when an investor's answers need one.</Empty>
       )}
-      {selected ? <ReviewFile onDone={() => setSelected(null)} review={selected} /> : null}
+      {selected ? <ReviewFile key={selected.id} onDone={() => setSelected(null)} review={selected} /> : null}
     </Card>
   );
 }
 
 /** The investor's file and the decision of one review. Used in Compliance and in the review's task. */
 export function ReviewFile({ review, onDone }: { review: ComplianceReview; onDone: () => void }) {
+  return (
+    <div className="admin-form-panel" style={{ marginTop: 16 }}>
+      <InvestorFile
+        key={review.id}
+        email={review.investor_email}
+        investorId={review.investor_id}
+        name={review.investor_name}
+        afterAnswers={(version, reload) => (
+          <ReviewDecision key={version ?? "empty"} onDone={onDone} reload={reload} review={review} version={version} />
+        )}
+      />
+    </div>
+  );
+}
+
+function ReviewDecision({ review, onDone, version, reload }: {
+  review: ComplianceReview; onDone: () => void; version: number | null; reload: () => void;
+}) {
   const queryClient = useQueryClient();
   const [note, setNote] = useState("");
   const [message, setMessage] = useState("");
@@ -124,7 +143,7 @@ export function ReviewFile({ review, onDone }: { review: ComplianceReview; onDon
       onSuccess: (data) => {
         setResult(
           data.status === "closed"
-            ? `The review is closed and its task is resolved. ${data.necessary ? "The investor gets an email and a portal notice." : data.investor_message ? "The investor gets your message." : ""}`.trim()
+            ? (data.necessary ? "The review is closed and its task is resolved." : "The review is closed.")
             : "The investor was asked for more information. The review waits for the new declaration."
         );
         setMessage("");
@@ -134,7 +153,8 @@ export function ReviewFile({ review, onDone }: { review: ComplianceReview; onDon
     }
   });
   const trimmedMessage = message.trim();
-  const decisionBlock = (
+  const stale = decision.error instanceof ApiClientError && decision.error.status === 409;
+  return (
     <>
       {review.status !== "closed" ? (
         <form
@@ -142,7 +162,7 @@ export function ReviewFile({ review, onDone }: { review: ComplianceReview; onDon
           onSubmit={(event: FormEvent) => {
             event.preventDefault();
             // A message written here goes to the investor with the closing notice.
-            decision.mutate({ reviewId: review.id, data: { decision: "close", note, ...(trimmedMessage ? { investor_message: trimmedMessage } : {}) } });
+            decision.mutate({ reviewId: review.id, data: { decision: "close", expected_declaration_version: version, note, ...(trimmedMessage ? { investor_message: trimmedMessage } : {}) } });
           }}
         >
           <h4>Decision</h4>
@@ -159,20 +179,15 @@ export function ReviewFile({ review, onDone }: { review: ComplianceReview; onDon
             <textarea aria-label="Message to the investor" onChange={(event) => setMessage(event.target.value)} rows={2} value={message} />
           </Field>
           <div className="row gap-8 wrap">
-            <Button disabled={note.trim().length < 5 || decision.isPending} type="submit" variant="primary">{trimmedMessage ? "Close the review and send the message" : "Close the review"}</Button>
-            <Button disabled={trimmedMessage.length < 5 || decision.isPending} onClick={() => decision.mutate({ reviewId: review.id, data: { decision: "more_information", investor_message: trimmedMessage } })}>Ask for more information</Button>
+            <Button disabled={note.trim().length < 5 || decision.isPending || stale} type="submit" variant="primary">{trimmedMessage ? "Close the review and send the message" : "Close the review"}</Button>
+            <Button disabled={trimmedMessage.length < 5 || decision.isPending || stale} onClick={() => decision.mutate({ reviewId: review.id, data: { decision: "more_information", expected_declaration_version: version, investor_message: trimmedMessage } })}>Ask for more information</Button>
           </div>
         </form>
       ) : <p className="muted">Closed {review.closed_at ? formatDateTime(review.closed_at) : ""}: {review.outcome_note}</p>}
       {decision.error ? <Banner tone="bad" title="Action failed">{errorMessage(decision.error)}</Banner> : null}
+      {stale ? <Button onClick={reload}>Reload declaration</Button> : null}
       {result ? <Banner tone="ok" title="Done">{result}</Banner> : null}
     </>
-  );
-  return (
-    <div className="admin-form-panel" style={{ marginTop: 16 }}>
-      {/* The decision comes after the answers and before the later check (the re-verification date). */}
-      <InvestorFile afterAnswers={decisionBlock} email={review.investor_email} investorId={review.investor_id} name={review.investor_name} />
-    </div>
   );
 }
 
@@ -221,7 +236,7 @@ export function InvestorComplianceCard() {
         </ul>
       ) : null}
       {chosen ? (
-        <div className="admin-form-panel" style={{ marginTop: 16 }}>
+        <div key={chosen.id} className="admin-form-panel" style={{ marginTop: 16 }}>
           <InvestorFile investorId={chosen.id} name={chosen.label} email={chosen.meta} />
           <ManualReviewForm investorId={chosen.id} />
         </div>
@@ -267,7 +282,10 @@ const PEP_LABELS: Record<string, string> = { no: "No", yes: "Yes", not_sure: "No
 
 /** The investor's declarations and the re-verification date (used with or without a review).
  * `afterAnswers` (the decision of a review) is shown between the answers and the date. */
-function InvestorFile({ investorId, name, email, afterAnswers }: { investorId: string; name: string; email: string; afterAnswers?: ReactNode }) {
+function InvestorFile({ investorId, name, email, afterAnswers }: {
+  investorId: string; name: string; email: string;
+  afterAnswers?: (version: number | null, reload: () => void) => ReactNode;
+}) {
   const queryClient = useQueryClient();
   const file = useV1KycAdminComplianceInvestorsRetrieve(investorId, { query: { retry: false } });
   const [dueDate, setDueDate] = useState("");
@@ -298,7 +316,7 @@ function InvestorFile({ investorId, name, email, afterAnswers }: { investorId: s
           {latest.subject_type === "company" ? <div className="admin-review-row"><span>Company</span><strong>{Object.values(latest.company_details).join(" · ")}</strong></div> : null}
         </dl>
       ) : null}
-      {afterAnswers}
+      {file.isSuccess && afterAnswers?.(latest?.version ?? null, () => { void file.refetch(); })}
       {file.data ? (
         <form className="admin-action-form" onSubmit={(event: FormEvent) => { event.preventDefault(); reverify.mutate({ investorId, data: { due_date: dueDate, reason } }); }}>
           <h4>Re-verification date</h4>

@@ -271,6 +271,17 @@ def test_matching_covers_direct_originator_currency_ltv_and_country() -> None:
     assert opportunity_matches_criteria(_UNSECURED, _criteria()) is True
 
 
+def test_guarantee_matches_independently_of_ltv_and_primary_security() -> None:
+    guaranteed = {**_DIRECT, "collateral_type": "corporate_guarantee", "ltv_bps": None}
+    by_guarantee = _criteria(collateral=["corporate_guarantee"])
+    assert opportunity_matches_criteria(guaranteed, by_guarantee)
+    assert opportunity_matches_criteria(guaranteed, _criteria(collateral=["any_secured"]))
+    assert not opportunity_matches_criteria(guaranteed, _criteria(collateral=["unsecured"]))
+    assert not opportunity_matches_criteria(guaranteed, {**by_guarantee, "maximum_ltv_bps": 8000})
+    multiple = {**_DIRECT, "security_types": ["real_estate", "corporate_guarantee"]}
+    assert opportunity_matches_criteria(multiple, by_guarantee)
+
+
 @pytest.mark.django_db
 def test_matching_accepts_any_of_several_ticked_values() -> None:
     def matches(opportunity: dict[str, Any], **criteria: Any) -> bool:
@@ -292,8 +303,8 @@ def test_matching_accepts_any_of_several_ticked_values() -> None:
     future_type = {**_DIRECT, "collateral_type": "future_type"}
     assert matches(future_type, collateral=["any_secured"]) is True
     assert matches(_UNSECURED, collateral=["any_secured"]) is False
-    # A secured type with no collateral value is unsecured, as before.
-    assert matches({**_DIRECT, "ltv_bps": None}, collateral=["real_estate"]) is False
+    # The recorded security can match even when its value is unknown.
+    assert matches({**_DIRECT, "ltv_bps": None}, collateral=["real_estate"]) is True
     # BANXUM direct loans together with one Loan Originator.
     assert matches(_DIRECT, originators=["banxum", _ORIGINATOR_ID]) is True
     assert matches(_ORIGINATOR, originators=["banxum", _ORIGINATOR_ID]) is True

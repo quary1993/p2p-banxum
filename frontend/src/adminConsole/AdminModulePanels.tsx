@@ -1882,53 +1882,15 @@ export function FinanceOpsPanel() {
 }
 
 function OriginatorSettlementQueue() {
-  const businessDate = useAdminBusinessDate();
   const queueQuery = useOriginatorClaimsAdminSettlementsOutstandingList({
     query: { enabled: !isFixturePreview, retry: false }
   });
   const rows: OriginatorSettlementQueueRow[] = queueQuery.data ?? [];
-  const [selectedKey, setSelectedKey] = useState("");
-  const selected = rows.find((row) => `${row.originator_id}:${row.currency}` === selectedKey)
-    ?? rows[0];
-  const [bookingDate, setBookingDate] = useState(businessDate);
-  const [valueDate, setValueDate] = useState(businessDate);
-  const [collectionAccount, setCollectionAccount] = useState(defaultCollectionAccount);
-  const [bankReference, setBankReference] = useState("");
-  const [paymentReference, setPaymentReference] = useState("");
-  const [evidenceReference, setEvidenceReference] = useState("");
-  const [notes, setNotes] = useState("");
-  const [preview, setPreview] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | undefined>();
-  const mutation = useOriginatorClaimsAdminSettlementsCreate({
-    mutation: {
-      onSuccess: (response) => {
-        setSuccess(`Settled ${response.currency} ${formatMoneyMinor(response.amount_minor, response.currency)} to the Loan Originator.`);
-        void queueQuery.refetch();
-      }
-    }
-  });
-
-  function settle() {
-    if (!selected) return;
-    const data: OriginatorSettlementRequest = withIdempotencyKey("originator-settlement", {
-      originator_id: selected.originator_id,
-      currency: selected.currency,
-      purchase_ids: selected.purchase_ids,
-      repayment_ids: selected.repayment_ids,
-      booking_date: bookingDate,
-      value_date: valueDate,
-      collection_account_identifier: collectionAccount,
-      bank_reference: bankReference,
-      payment_reference: paymentReference,
-      evidence_reference: evidenceReference,
-      notes
-    });
-    if (isFixturePreview) {
-      setPreview("The selected originator purchase and servicing payables would be settled as one bank batch.");
-      return;
-    }
-    mutation.mutate({ data });
-  }
+  const [selectedKey, setSelectedKey] = useAdminParam("settlement");
+  const selected = selectedKey
+    ? rows.find((row) => `${row.originator_id}:${row.currency}` === selectedKey)
+    : rows[0];
+  const [success, setSuccess] = useState("");
 
   return (
     <Card padded>
@@ -1951,24 +1913,74 @@ function OriginatorSettlementQueue() {
         <Empty icon="checkCircle" title="No Loan Originator payables">Purchase and servicing payables awaiting batch settlement appear here.</Empty>
       )}
       {selected ? (
-        <div className="admin-form-panel" style={{ marginTop: 16 }}>
-          <div className="admin-context-bar"><strong>{selected.originator_name}</strong><span>{selected.currency}</span><Money amountMinor={selected.amount_minor} currency={selected.currency} /><span>Due {formatDateTime(selected.settlement_due_at)}</span></div>
-          <FieldGrid>
-            <TextInput label="Booking date" onChange={setBookingDate} required type="date" value={bookingDate} />
-            <TextInput label="Value date" onChange={setValueDate} required type="date" value={valueDate} />
-            <TextInput label="Collection account" onChange={setCollectionAccount} required value={collectionAccount} />
-            <TextInput label="Bank reference" onChange={setBankReference} value={bankReference} />
-            <TextInput label="Payment reference" onChange={setPaymentReference} value={paymentReference} />
-            <TextInput label="Evidence reference" onChange={setEvidenceReference} value={evidenceReference} />
-          </FieldGrid>
-          <TextAreaInput label="Settlement notes" onChange={setNotes} value={notes} />
-          <Button disabled={mutation.isPending} onClick={settle} variant="primary">{mutation.isPending ? "Settling..." : "Finalize originator batch settlement"}</Button>
-          {mutation.error ? <Banner tone="bad" title="Settlement failed">{errorMessage(mutation.error)}</Banner> : null}
-          {preview ? <Banner tone="info" title="Preview action">{preview}</Banner> : null}
-          {success ? <Banner tone="ok" title="Settlement finalized">{success}</Banner> : null}
-        </div>
+        <OriginatorSettlementForm
+          key={`${selected.originator_id}:${selected.currency}`}
+          selected={selected}
+          onSettled={(message) => { setSuccess(message); void queueQuery.refetch(); }}
+        />
+      ) : selectedKey && queueQuery.isSuccess ? (
+        <Banner tone="info" title="Settlement batch unavailable">This batch is no longer in the outstanding queue.</Banner>
       ) : null}
+      {success ? <Banner tone="ok" title="Settlement finalized">{success}</Banner> : null}
     </Card>
+  );
+}
+
+function OriginatorSettlementForm({ selected, onSettled }: {
+  selected: OriginatorSettlementQueueRow; onSettled: (message: string) => void;
+}) {
+  const businessDate = useAdminBusinessDate();
+  const [bookingDate, setBookingDate] = useState(businessDate);
+  const [valueDate, setValueDate] = useState(businessDate);
+  const [collectionAccount, setCollectionAccount] = useState(defaultCollectionAccount);
+  const [bankReference, setBankReference] = useState("");
+  const [paymentReference, setPaymentReference] = useState("");
+  const [evidenceReference, setEvidenceReference] = useState("");
+  const [notes, setNotes] = useState("");
+  const [preview, setPreview] = useState<string | null>(null);
+  const mutation = useOriginatorClaimsAdminSettlementsCreate({
+    mutation: {
+      onSuccess: (response) => onSettled(`Settled ${response.currency} ${formatMoneyMinor(response.amount_minor, response.currency)} to ${selected.originator_name}.`)
+    }
+  });
+
+  function settle() {
+    const data: OriginatorSettlementRequest = withIdempotencyKey("originator-settlement", {
+      originator_id: selected.originator_id,
+      currency: selected.currency,
+      purchase_ids: selected.purchase_ids,
+      repayment_ids: selected.repayment_ids,
+      booking_date: bookingDate,
+      value_date: valueDate,
+      collection_account_identifier: collectionAccount,
+      bank_reference: bankReference,
+      payment_reference: paymentReference,
+      evidence_reference: evidenceReference,
+      notes
+    });
+    if (isFixturePreview) {
+      setPreview("The selected originator purchase and servicing payables would be settled as one bank batch.");
+      return;
+    }
+    mutation.mutate({ data });
+  }
+
+  return (
+    <div className="admin-form-panel" style={{ marginTop: 16 }}>
+      <div className="admin-context-bar"><strong>{selected.originator_name}</strong><span>{selected.currency}</span><Money amountMinor={selected.amount_minor} currency={selected.currency} /><span>Due {formatDateTime(selected.settlement_due_at)}</span></div>
+      <FieldGrid>
+        <TextInput label="Booking date" onChange={setBookingDate} required type="date" value={bookingDate} />
+        <TextInput label="Value date" onChange={setValueDate} required type="date" value={valueDate} />
+        <TextInput label="Collection account" onChange={setCollectionAccount} required value={collectionAccount} />
+        <TextInput label="Bank reference" onChange={setBankReference} value={bankReference} />
+        <TextInput label="Payment reference" onChange={setPaymentReference} value={paymentReference} />
+        <TextInput label="Evidence reference" onChange={setEvidenceReference} value={evidenceReference} />
+      </FieldGrid>
+      <TextAreaInput label="Settlement notes" onChange={setNotes} value={notes} />
+      <Button disabled={mutation.isPending} onClick={settle} variant="primary">{mutation.isPending ? "Settling..." : "Finalize originator batch settlement"}</Button>
+      {mutation.error ? <Banner tone="bad" title="Settlement failed">{errorMessage(mutation.error)}</Banner> : null}
+      {preview ? <Banner tone="info" title="Preview action">{preview}</Banner> : null}
+    </div>
   );
 }
 

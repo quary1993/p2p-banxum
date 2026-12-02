@@ -2232,7 +2232,7 @@ def publish_originator_loan(command: PublishOriginatorLoanCommand) -> Originator
         )
     if profile.originator.status != LoanOriginatorStatus.ACTIVE:
         raise OriginatorClaimsValidationError("Loan Originator is not active.")
-    _require_secured(loan.collateral_type)
+    _require_secured(loan.collateral_type, current=loan.collateral_type)
     if profile.current_import_id is None:
         raise OriginatorClaimsValidationError("A validated schedule/payment import is required.")
     if profile.current_outstanding_principal_minor <= 0:

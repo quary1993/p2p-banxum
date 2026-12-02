@@ -44,6 +44,7 @@ import {
   placesInfo,
   projectIcon,
   securityGroupLabels,
+  securityTypesOf,
   securityHelpText,
   securityOptionHelp,
   ltvVocabParagraphs,
@@ -74,11 +75,6 @@ const repaymentGroups: Array<[value: string, label: string]> = [
   [SmartInvestRepaymentEnum.interest_only, "Periodic interest; principal at maturity"],
   [SmartInvestRepaymentEnum.at_maturity, "Principal and interest at maturity"]
 ];
-
-/** U33-DEC-21: every security type in force; the collateral type for older payloads. */
-function securityTypesOf(loan: MarketplaceLoanPreview) {
-  return loan.security_types && loan.security_types.length > 0 ? loan.security_types : [loan.collateral_type];
-}
 
 type NumberFilter = "minRate" | "maxTerm" | "maxLtv";
 

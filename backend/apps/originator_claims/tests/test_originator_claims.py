@@ -715,6 +715,7 @@ def _create_dated_originator_loan(
     final_due_days: int = 90,
     skin_in_the_game_bps: int = 0,
     borrower_extra: dict[str, Any] | None = None,
+    publish: bool = True,
 ) -> Any:
     originator = create_loan_originator(
         CreateLoanOriginatorCommand(
@@ -765,14 +766,29 @@ def _create_dated_originator_loan(
             skin_in_the_game_bps=skin_in_the_game_bps,
         )
     )
-    publish_originator_loan(
-        PublishOriginatorLoanCommand(
-            actor=admin_user,
-            loan_id=str(result.loan.id),
-            as_of_date=today,
+    if publish:
+        publish_originator_loan(
+            PublishOriginatorLoanCommand(
+                actor=admin_user, loan_id=str(result.loan.id), as_of_date=today
+            )
         )
-    )
     return result
+
+
+@pytest.mark.django_db
+def test_existing_inventory_backed_draft_can_be_published(admin_user: Model) -> None:
+    today = business_date(timezone.now())
+    draft = _create_dated_originator_loan(
+        admin_user=admin_user, today=today, suffix="INV", publish=False
+    )
+    loan = draft.loan
+    type(loan).objects.filter(pk=loan.pk).update(collateral_type="inventory")
+    loan.securities.filter(position=0).update(security_type="inventory")
+    profile = publish_originator_loan(
+        PublishOriginatorLoanCommand(actor=admin_user, loan_id=str(loan.pk), as_of_date=today)
+    )
+    assert profile.loan.collateral_type == "inventory"
+    assert profile.loan.status == "active"
 
 
 @pytest.mark.django_db

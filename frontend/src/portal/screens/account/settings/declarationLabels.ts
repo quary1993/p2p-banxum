@@ -44,14 +44,17 @@ export function label(options: Array<[string, string]>, value: string) {
 }
 
 /** The self-declaration in a few lines (Verification details, design: the declaration items). */
-export function declarationSummary(declaration: Pick<Declaration, "beneficial_owner_is_self" | "beneficial_owner_name" | "pep_status" | "sources_of_funds" | "yearly_volume_band">) {
+export function declarationSummary(declaration: Pick<Declaration, "beneficial_owner_is_self" | "beneficial_owner_name" | "pep_status" | "pep_person" | "pep_relation" | "sources_of_funds" | "yearly_volume_band">) {
   const lines: string[] = [];
   lines.push(declaration.beneficial_owner_is_self
     ? translate("You are the beneficial owner of the funds")
     : translate("Beneficial owner of the funds: {name}", { name: declaration.beneficial_owner_name }));
-  if (declaration.pep_status === "no") lines.push(translate("Not a politically exposed person"));
-  else if (declaration.pep_status === "yes") lines.push(translate("Politically exposed person"));
-  else if (declaration.pep_status) lines.push(translate("Politically exposed person: not sure"));
+  if (declaration.pep_status === "no") lines.push(translate("No political exposure declared"));
+  else if (declaration.pep_status === "yes") {
+    lines.push(declaration.pep_person && declaration.pep_relation
+      ? translate("Political exposure declared for {person} ({relation})", { person: declaration.pep_person, relation: declaration.pep_relation })
+      : translate("Political exposure declared"));
+  } else if (declaration.pep_status) lines.push(translate("Political exposure uncertain"));
   if (declaration.sources_of_funds.length > 0) {
     const sources = declaration.sources_of_funds.map((key) => translate(label(SOURCE_PHRASES, key)));
     const list = sources.length === 1 ? sources[0] : translate("{items} and {last}", { items: sources.slice(0, -1).join(", "), last: sources[sources.length - 1] });

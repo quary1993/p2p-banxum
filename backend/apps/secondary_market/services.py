@@ -34,7 +34,6 @@ from backend.apps.platform_core.domain.money import (
 )
 from backend.apps.platform_core.domain.time import business_date, now_utc, to_business_time
 from backend.apps.platform_core.models import Currency
-from backend.apps.platform_core.selectors.settings import get_platform_setting_value
 from backend.apps.platform_core.services.audit import AuditCommand, record_audit_event
 from backend.apps.platform_core.services.events import (
     DomainEventCommand,
@@ -104,7 +103,7 @@ ZERO_TOTAL_SALE_MESSAGE = (
     "Choose a price above 0%."
 )
 # U33-DEC-07: seller fee = min(2% x principal price, 2% x outstanding principal); no fee on
-# accrued interest. The platform setting holds the live seller rate. Design resale mechanism
+# accrued interest. New and repriced listings use the approved seller rate. Design resale mechanism
 # (2026-12-02): buyers pay no fee, whatever the old buyer-fee settings hold.
 DEFAULT_MAKER_FEE_BPS = 200
 DEFAULT_TAKER_FEE_BPS = 0
@@ -494,13 +493,6 @@ def _actor_account_type(actor: Model) -> str:
     return str(getattr(actor, "account_type", ""))
 
 
-def _platform_int_setting(key: str, default: int, *, minimum: int = 0) -> int:
-    value = get_platform_setting_value(key, default)
-    if type(value) is int and value >= minimum:
-        return value
-    return default
-
-
 def _fee_minor(transfer_price_minor: int, fee_bps: int, minimum_fee_minor: int) -> int:
     calculated = _round_minor(Decimal(transfer_price_minor) * Decimal(fee_bps) / Decimal(10_000))
     return max(calculated, minimum_fee_minor)
@@ -788,8 +780,8 @@ def _pricing_snapshot(
 ) -> SecondaryMarketListingPricing:
     """Listing economics on ``as_of_date``.
 
-    Fees come from the current platform settings, except that ``listing_maker_fee``
-    (rate bps, minimum minor) fixes the seller fee to the one stored on the listing.
+    New and repriced listings use the approved 2% seller rate. A sale uses the
+    rate and minimum the seller accepted for that listing.
     """
     holding_ref = cast(Any, holding)
     loan_ref = cast(Any, loan)
@@ -803,9 +795,7 @@ def _pricing_snapshot(
     if transfer_price_minor < 0:
         raise SecondaryMarketValidationError("Transfer price cannot be negative.")
     if listing_maker_fee is None:
-        maker_fee_bps = _platform_int_setting(
-            "secondary_market.maker_fee_bps", DEFAULT_MAKER_FEE_BPS
-        )
+        maker_fee_bps = DEFAULT_MAKER_FEE_BPS
         # U33-DEC-07 has no minimum seller fee: a principal price of zero has no fee.
         minimum_maker_fee_minor = 0
     else:

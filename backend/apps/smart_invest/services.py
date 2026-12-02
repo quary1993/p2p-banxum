@@ -329,11 +329,6 @@ def _rule_payload(rule: SmartInvestRule | None) -> dict[str, Any] | None:
     }
 
 
-def _opportunity_is_unsecured(opportunity: dict[str, Any]) -> bool:
-    collateral_type = str(opportunity.get("collateral_type") or "")
-    return collateral_type == _UNSECURED_COLLATERAL_TYPE or opportunity.get("ltv_bps") is None
-
-
 def opportunity_matches_criteria(opportunity: dict[str, Any], criteria: dict[str, Any]) -> bool:
     """One matching rule for the matches list and for new-publication alerts.
 
@@ -360,16 +355,14 @@ def opportunity_matches_criteria(opportunity: dict[str, Any], criteria: dict[str
 
     collateral = set(criteria.get("collateral") or [])
     if collateral:
-        if _opportunity_is_unsecured(opportunity):
-            collateral_matches = SmartInvestCollateralOption.UNSECURED in collateral
-        else:
-            # U33-DEC-21: any security of the loan can match.
-            types = set(opportunity.get("security_types") or []) or {
-                str(opportunity.get("collateral_type") or "")
-            }
+        types = set(opportunity.get("security_types") or [opportunity.get("collateral_type")])
+        types.difference_update({None, "", _UNSECURED_COLLATERAL_TYPE})
+        if types:
             collateral_matches = SmartInvestCollateralOption.ANY_SECURED in collateral or bool(
                 types & collateral
             )
+        else:
+            collateral_matches = SmartInvestCollateralOption.UNSECURED in collateral
         if not collateral_matches:
             return False
 

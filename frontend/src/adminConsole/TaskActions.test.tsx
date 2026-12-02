@@ -141,7 +141,7 @@ test("a declaration review is decided in its task, and the message goes with the
   fireEvent.click(within(action).getByRole("button", { name: "Close the review and send the message" }));
 
   await waitFor(() => expect(decisions).toHaveLength(1));
-  expect(decisions[0]).toEqual({ decision: "close", note: "Volume explained.", investor_message: "Thank you for the contract." });
+  expect(decisions[0]).toEqual({ decision: "close", expected_declaration_version: 1, note: "Volume explained.", investor_message: "Thank you for the contract." });
   expect(await within(action).findByText(/The review is closed and its task is resolved/)).toBeInTheDocument();
   // The decision closes the task on the server; the screen sends no task update of its own.
   expect(taskUpdates).toBe(0);
@@ -242,4 +242,81 @@ test("Compliance opens the investor and the review that the URL names", async ()
   expect(await screen.findByRole("button", { name: "Close the review" })).toBeInTheDocument();
   expect(await screen.findByRole("button", { name: "Open the review" })).toBeInTheDocument();
   expect((await screen.findAllByText("QA Regression User 3")).length).toBeGreaterThan(1);
+});
+
+test("switching investors clears the outcome and the private message", async () => {
+  const other = { ...review, id: "another-review", investor_id: "another-investor", investor_name: "Another investor" };
+  server.use(
+    http.get("*/api/v1/kyc/admin/compliance/reviews/", () => HttpResponse.json([review, other])),
+    http.get("*/api/v1/kyc/admin/compliance/investors/:id/", ({ params }) =>
+      HttpResponse.json({ investor_id: params.id, declarations: [declaration], reviews: [], reverifications: [] }))
+  );
+  renderLive(<cards.DeclarationReviewsCard />);
+  fireEvent.click(await screen.findByText(review.investor_name));
+  fireEvent.change(await screen.findByLabelText("Outcome"), { target: { value: "First investor reviewed." } });
+  fireEvent.change(screen.getByLabelText("Message to the investor"), { target: { value: "We received your contract." } });
+  fireEvent.click(within(screen.getByRole("table")).getByText(other.investor_name));
+  await waitFor(() => expect(screen.getByLabelText("Outcome")).toHaveValue(""));
+  expect(screen.getByLabelText("Message to the investor")).toHaveValue("");
+  expect(screen.getByRole("button", { name: "Close the review" })).toBeDisabled();
+});
+
+test("a stale decision requires the officer to reload and review the new answers", async () => {
+  let version = 1;
+  const submitted: number[] = [];
+  server.use(
+    http.get("*/api/v1/kyc/admin/compliance/reviews/", () => HttpResponse.json([review])),
+    http.get("*/api/v1/kyc/admin/compliance/investors/:id/", () =>
+      HttpResponse.json({ investor_id: INVESTOR_ID, declarations: [{ ...declaration, version }], reviews: [review], reverifications: [] })),
+    http.post("*/api/v1/kyc/admin/compliance/reviews/:id/decision/", async ({ request }) => {
+      const body = await request.json() as { expected_declaration_version: number };
+      submitted.push(body.expected_declaration_version);
+      return body.expected_declaration_version === version
+        ? HttpResponse.json({ ...review, status: "closed" })
+        : HttpResponse.json({ detail: "The declaration changed." }, { status: 409 });
+    })
+  );
+  renderLive(<cards.DeclarationReviewsCard />);
+  fireEvent.click(await screen.findByText(review.investor_name));
+  fireEvent.change(await screen.findByLabelText("Outcome"), { target: { value: "First version reviewed." } });
+  version = 2;
+  fireEvent.click(screen.getByRole("button", { name: "Close the review" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Reload declaration" }));
+  expect(await screen.findByText(/Declaration v2/)).toBeInTheDocument();
+  expect(screen.getByLabelText("Outcome")).toHaveValue("");
+  fireEvent.change(screen.getByLabelText("Outcome"), { target: { value: "New answers reviewed." } });
+  fireEvent.click(screen.getByRole("button", { name: "Close the review" }));
+  await waitFor(() => expect(submitted).toEqual([1, 2]));
+});
+
+test("a settlement task selects its own batch and cannot fall back to another after payment", async () => {
+  const { FinanceOpsPanel } = await import("./AdminModulePanels");
+  const rows = ["CHF", "EUR"].map((currency, index) => ({
+    originator_id: index ? LOAN_ID : INVESTOR_ID, originator_name: index ? "Originator B" : "Originator A",
+    currency, amount_minor: 12000, purchase_amount_minor: 12000, servicing_amount_minor: 0,
+    purchase_count: 1, repayment_count: 0, purchase_ids: [index ? REVIEW_ID : INVESTOR_ID], repayment_ids: [],
+    oldest_purchased_at: "2026-12-01T10:00:00Z", settlement_due_at: "2026-12-06T10:00:00Z"
+  }));
+  let outstanding = rows;
+  let payment: unknown;
+  server.use(
+    http.get("*/api/v1/originator-claims/admin/settlements/outstanding/", () => HttpResponse.json(outstanding)),
+    http.post("*/api/v1/originator-claims/admin/settlements/", async ({ request }) => {
+      payment = await request.json();
+      outstanding = [rows[0]];
+      return HttpResponse.json({ currency: "EUR", amount_minor: 12000 });
+    })
+  );
+  const drawer = renderTask(task({ task_type: "originator_settlement", related_object_type: "LoanOriginatorSettlementQueue",
+    related_object_id: LOAN_ID + ":EUR", subject_user_id: null }));
+  fireEvent.click(await screen.findByRole("button", { name: "Open Finance ops" }));
+  expect(new URLSearchParams(location.search).get("settlement")).toBe(LOAN_ID + ":EUR");
+  drawer.unmount();
+  renderLive(<FinanceOpsPanel />);
+  const submit = await screen.findByRole("button", { name: "Finalize originator batch settlement" });
+  expect(submit.closest(".admin-form-panel")).toHaveTextContent("Originator B");
+  fireEvent.click(submit);
+  await waitFor(() => expect(payment).toMatchObject({ originator_id: LOAN_ID, currency: "EUR", purchase_ids: [REVIEW_ID] }));
+  expect(await screen.findByText("Settlement batch unavailable")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Finalize originator batch settlement" })).not.toBeInTheDocument();
 });

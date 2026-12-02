@@ -169,9 +169,9 @@ test("design pass 2026-12-02: Personal details show what Didit verified and the 
           sources_of_funds: ["salary", "savings"],
           savings_origin: "Salary",
           source_other_text: "",
-          pep_status: "no",
-          pep_person: "",
-          pep_relation: "",
+          pep_status: "yes",
+          pep_person: "Alex Example",
+          pep_relation: "Sibling",
           pep_function: "",
           pep_country: "",
           yearly_volume_band: "10k_50k",
@@ -195,7 +195,7 @@ test("design pass 2026-12-02: Personal details show what Didit verified and the 
   const details = screen.getByText("Verification details").closest("details") as HTMLElement;
   expect(await within(details).findByText("Identity verified")).toBeInTheDocument();
   expect(within(details).getByText("Identity document, liveness check (confirming a real person is present), face match, anti-money-laundering checks and proof of address.")).toBeInTheDocument();
-  expect(within(details).getByText("You are the beneficial owner of the funds; Not a politically exposed person; Source of funds: salary and savings; Expected yearly volume: 10,000 - 50,000.")).toBeInTheDocument();
+  expect(within(details).getByText("You are the beneficial owner of the funds; Political exposure declared for Alex Example (Sibling); Source of funds: salary and savings; Expected yearly volume: 10,000 - 50,000.")).toBeInTheDocument();
   expect(within(details).getByText("Approved by compliance")).toBeInTheDocument();
   expect(within(details).getByText("By 15 Dec 2027")).toBeInTheDocument();
   expect(within(details).getByText("Last updated 10 Dec 2025")).toBeInTheDocument();

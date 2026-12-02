@@ -129,11 +129,15 @@ describe("matching", () => {
     expect(matchesPreferences({ ...opportunity, product_type: "originator_claim", originator_id: "lo-2" }, preferences({ originators: ["lo-1", BANXUM_SOURCE] }))).toBe(false);
   });
 
-  test("one matching security type is enough; a loan without LTV counts as unsecured", () => {
+  test("any recorded security matches independently of loan-to-value", () => {
     expect(matchesPreferences(opportunity, preferences({ security: ["equipment", "real_estate"] }))).toBe(true);
     expect(matchesPreferences(opportunity, preferences({ security: ["equipment"] }))).toBe(false);
     expect(matchesPreferences(opportunity, preferences({ security: [...ALL_SECURED_TYPES] }))).toBe(true);
-    expect(matchesPreferences({ ...opportunity, ltv_bps: null }, preferences({ security: [...ALL_SECURED_TYPES] }))).toBe(false);
+    const guarantee = { ...opportunity, collateral_type: "corporate_guarantee", ltv_bps: null };
+    expect(matchesPreferences(guarantee, preferences({ security: ["corporate_guarantee"] }))).toBe(true);
+    expect(matchesPreferences(guarantee, preferences({ security: ["unsecured"] }))).toBe(false);
+    expect(matchesPreferences(guarantee, preferences({ security: ["corporate_guarantee"], maxLtv: 80 }))).toBe(false);
+    expect(matchesPreferences({ ...opportunity, security_types: ["real_estate", "corporate_guarantee"] }, preferences({ security: ["corporate_guarantee"] }))).toBe(true);
   });
 });
 

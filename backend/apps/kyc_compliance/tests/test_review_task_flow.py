@@ -23,6 +23,7 @@ from backend.apps.kyc_compliance.models import (
     InvestorReverification,
 )
 from backend.apps.platform_core.domain import declarations as rules
+from backend.apps.platform_core.domain.access import user_can_access_financial_features
 from backend.apps.platform_core.domain.time import business_date, now_utc
 from backend.apps.platform_core.models import AuditEvent, OutboxMessage
 
@@ -92,6 +93,7 @@ def _close(officer: Model, review: ComplianceReview, **extra: Any) -> Compliance
             actor=officer,
             review_id=str(review.id),
             decision="close",
+            expected_declaration_version=review.declaration.version if review.declaration else None,
             note="Volume explained by a property sale.",
             **extra,
         )
@@ -255,6 +257,7 @@ def test_the_investor_gets_one_notice_when_a_necessary_review_closes() -> None:
         f"/api/v1/kyc/admin/compliance/reviews/{review.id}/decision/",
         {
             "decision": "close",
+            "expected_declaration_version": 1,
             "note": "Volume explained by a property sale.",
             "investor_message": "Thank you for the sale contract.",
         },
@@ -265,9 +268,11 @@ def test_the_investor_gets_one_notice_when_a_necessary_review_closes() -> None:
 
     notice = OutboxMessage.objects.get(topic=CLOSED_TOPIC)
     payload = notice.payload
+    assert not user_can_access_financial_features(investor)
     assert payload["user_id"] == str(investor.pk)
     assert payload["email"] == "notice@example.test"
-    assert "You can make new investments again." in payload["body_text"]
+    assert "The investment restriction for this review has been lifted." in payload["body_text"]
+    assert "invest again" not in payload["headline"].lower()
     assert "Thank you for the sale contract." in payload["body_text"]
     assert payload["status_tone"] == "confirmation"
     assert payload["metadata"]["category"] == "positive"
@@ -324,3 +329,70 @@ def test_a_review_that_paused_nothing_tells_the_investor_only_with_a_message() -
     payload = OutboxMessage.objects.get(topic=CLOSED_TOPIC).payload
     assert "We updated your file." in payload["body_text"]
     assert "invest" not in payload["body_text"]
+
+
+@pytest.mark.django_db
+def test_stale_review_cannot_close_a_new_declaration() -> None:
+    investor, officer = _user("changed@example.test"), _officer()
+    initial = _declare(investor)
+    review = ComplianceReview.objects.get(user_id=investor.pk)
+    revised = _declare(investor, pep_status="not_sure")
+    client = _client(officer)
+    url = f"/api/v1/kyc/admin/compliance/reviews/{review.pk}/decision/"
+    data: dict[str, Any] = {"decision": "close", "note": "Volume evidence checked."}
+    assert client.post(url, data, content_type="application/json").status_code == 400
+    data["expected_declaration_version"] = initial.version
+    assert client.post(url, data, content_type="application/json").status_code == 409
+    review.refresh_from_db()
+    assert review.status == "open" and _task(review).status == "open"
+    assert not OutboxMessage.objects.filter(topic=CLOSED_TOPIC).exists()
+    data["expected_declaration_version"] = revised.version
+    assert client.post(url, data, content_type="application/json").status_code == 200
+
+
+@pytest.mark.django_db
+def test_return_to_a_previous_risk_level_opens_a_review() -> None:
+    investor, officer = _user("changed-volume@example.test"), _officer()
+    _declare(investor)
+    _close(officer, ComplianceReview.objects.get(user_id=investor.pk))
+    _declare(investor, yearly_volume_band="under_10k")
+    latest = _declare(investor)
+    reopened = ComplianceReview.objects.get(user_id=investor.pk, status="open")
+    assert reopened.declaration == latest and _task(reopened).status == "open"
+    assert services.investment_block(investor) == services.BLOCK_REVIEW_OPEN
+
+
+@pytest.mark.django_db
+def test_contacted_investor_gets_closure_of_a_nonblocking_review() -> None:
+    investor, officer = _user("follow-up@example.test"), _officer()
+    review = services.open_review(
+        services.OpenReviewCommand(
+            actor=officer,
+            investor_id=str(investor.pk),
+            reason="Confirm source of funds.",
+            necessary=False,
+        )
+    )
+    services.decide_review(
+        services.DecideReviewCommand(
+            actor=officer,
+            review_id=str(review.pk),
+            decision="more_information",
+            expected_declaration_version=None,
+            investor_message="Please complete your declaration.",
+        )
+    )
+    response = _declare(investor, yearly_volume_band="under_10k")
+    services.decide_review(
+        services.DecideReviewCommand(
+            actor=officer,
+            review_id=str(review.pk),
+            decision="close",
+            expected_declaration_version=response.version,
+            note="Information received.",
+        )
+    )
+    notice = OutboxMessage.objects.get(topic=CLOSED_TOPIC)
+    assert notice.payload["user_id"] == str(investor.pk)
+    assert "completed a review" in notice.payload["body_text"]
+    assert "Please complete" not in notice.payload["body_text"]

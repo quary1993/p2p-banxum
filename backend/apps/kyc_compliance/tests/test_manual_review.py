@@ -126,7 +126,12 @@ def test_manual_review_approval_activates_pending_kyc_user() -> None:
             provider_session_id=session_result.session.provider_session_id,
             vendor_data=f"user:{user.pk}",
             risk_classification="high",
-            raw_payload={"id": "didit-event-high-risk"},
+            raw_payload={
+                "decision": {
+                    "id_verifications": [{"status": "Approved"}],
+                    "liveness": [{"status": "Approved"}],
+                }
+            },
         )
     )
 
@@ -161,7 +166,19 @@ def test_manual_review_approval_activates_pending_kyc_user() -> None:
 
     status = serialize_kyc_status(user=user, case=event_result.case, latest_session=None)
     assert status["compliance_approved_at"] == decision.decided_at
+    assert status["verified_at"] == event_result.event.processed_at
+    assert status["verification_checks"] == ["id_document", "liveness"]
     assert status["risk_classification"] == ""
+
+    # A callback after the officer's decision is evidence for staff only.
+    process_didit_event(ProviderKycEventCommand(
+        provider_event_id="didit-late-check", provider_event_type="verification.completed",
+        provider_status="approved", provider_session_id=session_result.session.provider_session_id,
+        vendor_data=f"user:{user.pk}", raw_payload={"aml_screenings": [{"status": "Approved"}]},
+    ))
+    latest = serialize_kyc_status(user=user, case=event_result.case, latest_session=None)
+    assert latest["verification_checks"] == status["verification_checks"]
+    assert latest["verified_at"] == status["verified_at"]
 
 
 @pytest.mark.django_db
