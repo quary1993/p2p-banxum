@@ -1606,7 +1606,7 @@ function KycCaseDetailCard({ detail }: { detail: KycCaseDetail }) {
   );
 }
 
-function ManualKycDecisionForm({ cases, defaultCaseId }: { cases: KycAdminCase[]; defaultCaseId: string }) {
+export function ManualKycDecisionForm({ cases, defaultCaseId }: { cases: KycAdminCase[]; defaultCaseId: string }) {
   const [caseId, setCaseId] = useState(defaultCaseId);
   const [caseQuery, setCaseQuery] = useState(defaultCaseId);
   const [selectedOption, setSelectedOption] = useState<AdminLookupResult | null>(null);
@@ -1668,7 +1668,7 @@ function ManualKycDecisionForm({ cases, defaultCaseId }: { cases: KycAdminCase[]
   );
 }
 
-function AccountAccessForm({
+export function AccountAccessForm({
   defaultUserId = "",
   defaultUserQuery = ""
 }: {
@@ -4414,7 +4414,7 @@ function BorrowerEditForm({ borrower, onSaved }: { borrower: BorrowerEntity; onS
  * 500,000, no creditor limit; 10/20: 10 creditors per financing, 20 per borrower), its external
  * debts and the SNB reference rate used to count EUR amounts in CHF.
  */
-function SwissCreditorModePanel({ uid }: { uid: string }) {
+export function SwissCreditorModePanel({ uid }: { uid: string }) {
   const businessDate = useAdminBusinessDate();
   const queryClient = useQueryClient();
   const overview = useEntitiesAdminCreditorModeRetrieve(uid, { query: { enabled: !isFixturePreview, retry: false } });
