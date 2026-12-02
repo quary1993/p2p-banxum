@@ -63,6 +63,8 @@ PORTAL_BODY_VISIBLE_EMAIL_TOPICS = frozenset(
         "email.payout_account_status",
         "email.loan_funding_status",
         "email.primary_order_released",
+        # 18.10: the result of a declaration review, with the message of compliance if any.
+        "email.compliance_review_closed",
     }
 )
 
@@ -101,6 +103,8 @@ NOTIFICATION_TOPIC_LABELS = {
     "email.security_new_sign_in": "Security",
     "email.document_acceptance_pdf": "Documents",
     "email.account_login_blocked": "Account",
+    "email.compliance_more_information": "Declarations",
+    "email.compliance_review_closed": "Declarations",
 }
 
 
