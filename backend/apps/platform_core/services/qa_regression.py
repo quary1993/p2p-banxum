@@ -16,11 +16,11 @@ from django.core.validators import validate_email
 from django.db import transaction
 
 from backend.apps.platform_core.domain.access import is_superadmin_actor
-from backend.apps.platform_core.domain.declarations import ROLE_COMPLIANCE, ROLE_SECURITY_VERIFIER
+from backend.apps.platform_core.domain.declarations import STAFF_ROLES
 from backend.apps.platform_core.domain.time import now_utc
 
 REGRESSION_PROFILE = "manual-regression-v1"
-REGRESSION_ADMIN_ROLES = (ROLE_COMPLIANCE, ROLE_SECURITY_VERIFIER)
+REGRESSION_ADMIN_ROLES = STAFF_ROLES
 REGRESSION_BALANCES = {"user1": 500_000_000, "user2": 500_000_000, "user3": 0}
 # Known PIN of the synthetic regression investors this module creates (ACC-DEC-009).
 # Existing accounts keep their own PIN.

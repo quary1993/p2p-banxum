@@ -70,7 +70,7 @@ def test_regression_balances_identities_capacity_and_idempotence(regression: Any
     for row in before:
         expected = dict(row)
         if row["id"] == admin.pk:
-            expected["staff_roles"] = ["compliance", "compliance_deputy", "security_verifier"]
+            expected["staff_roles"] = list(REGRESSION_ADMIN_ROLES)
         assert get_user_model().objects.filter(pk=row["id"]).values().get() == expected
     loans = apps.get_model("loans", "Loan")
     # Five million per currency covers even the entire seeded catalogue at face value.
@@ -313,6 +313,120 @@ def test_investor_password_needs_the_account_mapping(regression: Any) -> None:
                 regression_investor_password="x",
             )
         )
+
+
+@pytest.mark.django_db(transaction=connection.vendor == "postgresql")
+def test_staging_seed_keeps_current_factors_and_applies_private_access(
+    regression: Any,
+    settings: Any,
+    django_capture_on_commit_callbacks: Any,
+) -> None:
+    from django.contrib.auth.hashers import make_password
+    from django.utils import timezone
+
+    from backend.apps.platform_core.services.qa_dev_mode import (
+        CreateQaSnapshotCommand,
+        QaDevModeValidationError,
+        create_qa_snapshot,
+    )
+    from backend.apps.platform_core.services.qa_reset import reset_confirmation
+    from backend.apps.platform_core.services.qa_seed_access import configure
+
+    settings.ENVIRONMENT = "staging"
+    operator = regression.actor
+    operator.is_env_managed_superadmin = True
+    operator.save(update_fields=["is_env_managed_superadmin"])
+    settings.GARANTA_SUPERADMIN_ENABLED = True
+    settings.GARANTA_SUPERADMIN_EMAIL = operator.email
+    settings.GARANTA_SUPERADMIN_PASSWORD_HASH = make_password("fixture-managed-password")
+    app = apps.get_model("accounts_auth", "AuthenticatorApp")
+    code = apps.get_model("accounts_auth", "RecoveryCode")
+    admin = get_user_model().objects.get(email=regression.regression_accounts.admin)
+    with django_capture_on_commit_callbacks(execute=True):
+        reset_qa_dataset(
+            replace(regression, expected_environment="staging", confirmation=reset_confirmation())
+        )
+    with django_capture_on_commit_callbacks(execute=True):
+        configure(
+            accounts=regression.regression_accounts,
+            password="fixture-investor",
+            actor_email=operator.email,
+        )
+    investors = [
+        get_user_model().objects.get(email=getattr(regression.regression_accounts, role))
+        for role in ("user1", "user2", "user3")
+    ]
+    factor = app.objects.create(
+        user=investors[0],
+        encrypted_secret="fixture-only",
+        confirmed_at=timezone.now(),
+        last_used_step=12,
+        failed_attempts=2,
+    )
+    used = code.objects.create(
+        user=investors[0], batch_id=uuid4(), code_digest="test-only", used_at=timezone.now()
+    )
+    lots = apps.get_model("ledger", "InvestorBalanceLot")
+    baseline = list(lots.objects.order_by("pk").values())
+    for iteration in range(2):
+        settings.GARANTA_SUPERADMIN_PASSWORD_HASH = make_password(f"rotated-config-{iteration}")
+        admin.staff_roles = []
+        admin.save(update_fields=["staff_roles"])
+        if iteration:
+            app.objects.filter(pk=factor.pk).update(disabled_at=timezone.now())
+            app.objects.create(
+                user=investors[2], encrypted_secret="later-fixture", confirmed_at=timezone.now()
+            )
+        revert_qa_dev_mode(
+            RevertQaDevModeCommand(actor=admin, confirmation="REVERT QA DB", target="seed")
+        )
+        for user in investors:
+            user.refresh_from_db()
+            assert user.check_password("fixture-investor")
+        operator.refresh_from_db()
+        admin.refresh_from_db()
+        assert operator.password == settings.GARANTA_SUPERADMIN_PASSWORD_HASH
+        assert admin.staff_roles == [
+            "compliance",
+            "compliance_deputy",
+            "security_verifier",
+            "security_verifier_deputy",
+        ]
+        assert (
+            admin.account_type == "admin"
+            and not admin.is_superuser
+            and not admin.is_env_managed_superadmin
+        )
+        factor.refresh_from_db()
+        used.refresh_from_db()
+        assert factor.last_used_step == 12 and factor.failed_attempts == 2 and used.used_at
+        assert bool(factor.disabled_at) == bool(iteration)
+        assert app.objects.filter(user=investors[2], disabled_at__isnull=True).exists() == bool(
+            iteration
+        )
+        assert list(lots.objects.order_by("pk").values()) == baseline
+    admin.staff_roles = []
+    admin.save(update_fields=["staff_roles"])
+    with django_capture_on_commit_callbacks(execute=True):
+        create_qa_snapshot(CreateQaSnapshotCommand(actor=admin))
+    investors[1].email = "different.identity@example.test"
+    investors[1].save(update_fields=["email"])
+    with pytest.raises(QaDevModeValidationError, match="Database unchanged"):
+        revert_qa_dev_mode(
+            RevertQaDevModeCommand(actor=admin, confirmation="REVERT QA DB", target="seed")
+        )
+    assert get_user_model().objects.filter(email="different.identity@example.test").exists()
+    revert_qa_dev_mode(
+        RevertQaDevModeCommand(actor=admin, confirmation="REVERT QA DB", target="snapshot")
+    )
+    admin.refresh_from_db()
+    assert not admin.staff_roles
+    settings.IS_PRODUCTION = True
+    with pytest.raises(ValueError, match="offline staging"):
+        configure(
+            accounts=regression.regression_accounts, password="fixture", actor_email=operator.email
+        )
+    cache.clear()
 
 
 @pytest.mark.parametrize("amount", [0, -1, 1.5, True])

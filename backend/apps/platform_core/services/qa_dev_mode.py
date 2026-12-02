@@ -27,6 +27,7 @@ from backend.apps.platform_core.domain.time import (
 )
 from backend.apps.platform_core.models.qa import QaDevModeState
 from backend.apps.platform_core.models.scheduled_jobs import ScheduledJobRunStatus
+from backend.apps.platform_core.services import qa_seed_access
 from backend.apps.platform_core.services.audit import AuditCommand, record_audit_event
 from backend.apps.platform_core.services.events import DomainEventCommand, record_domain_event
 from backend.apps.platform_core.services.qa_guard import QaEnvironmentBusy, qa_environment_guard
@@ -211,7 +212,7 @@ def _create_database_snapshot(*, created_at: datetime) -> str:
     return str(target)
 
 
-def _restore_database_snapshot(snapshot_path: str) -> None:
+def _restore_database_snapshot(snapshot_path: str, *, seed: bool = False) -> None:
     _assert_qa_allowed()
     try:
         content = validate_snapshot_file(snapshot_path, migrations=_schema_signature())
@@ -224,6 +225,12 @@ def _restore_database_snapshot(snapshot_path: str) -> None:
         ) from exc
     with connection.constraint_checks_disabled(), transaction.atomic():
         _lock_database_tables()
+        try:
+            access = qa_seed_access.capture(objects) if seed else None
+        except (ValueError, KeyError, OSError) as exc:
+            raise QaDevModeValidationError(
+                "Could not verify the private staging seed access profile. Database unchanged."
+            ) from exc
         triggers: list[tuple[str, str]] = []
         if connection.vendor == "sqlite":
             with connection.cursor() as cursor:
@@ -251,6 +258,12 @@ def _restore_database_snapshot(snapshot_path: str) -> None:
             validated.flush()
             call_command("loaddata", validated.name, verbosity=0)
         restore_snapshot_history(history)
+        try:
+            qa_seed_access.apply(access)
+        except (ValueError, KeyError) as exc:
+            raise QaDevModeValidationError(
+                "The restored accounts do not match the staging access profile. Database unchanged."
+            ) from exc
         with connection.cursor() as cursor:
             for _name, sql in triggers:
                 cursor.execute(sql)
@@ -635,7 +648,7 @@ def _revert_qa_dev_mode(command: RevertQaDevModeCommand) -> str:
             metadata=metadata,
         )
     _clear_cached_time()
-    _restore_database_snapshot(snapshot_path)
+    _restore_database_snapshot(snapshot_path, seed=target == "seed")
     return target
 
 
