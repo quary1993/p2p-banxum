@@ -29,10 +29,11 @@ import {
 import { useT } from "../../i18n";
 import { isMultilanguageEnabled } from "../../i18n/language";
 import { siteCompany } from "../content";
+import { SHOW_ALL_PROJECTS } from "../siteFlags";
 import { SiteToastContext, useSiteNav, useSiteToast } from "../context";
 import { saveCookieChoice, useCookieChoice } from "../cookies";
 import { GLYPHS } from "./glyphs";
-import { useNarrow } from "./hooks";
+import { scrollToHashWhenReady, useNarrow } from "./hooks";
 import { HomeSectionLink, Ni, PublicLink } from "./ui";
 
 const LOGO = "/brand/banxum-logo.svg";
@@ -43,7 +44,7 @@ const SECTION_LINE = 160;
 
 type Toast = { id: number; text: string; tone: "ok" | "info" };
 
-export function PublicShell({ children, mainClassName, footerDivider = false }: { children: ReactNode; mainClassName?: string; footerDivider?: boolean }) {
+export function PublicShell({ children, mainClassName }: { children: ReactNode; mainClassName?: string }) {
   const t = useT();
   const { path, search } = useSiteNav();
   const narrow = useNarrow();
@@ -80,7 +81,8 @@ export function PublicShell({ children, mainClassName, footerDivider = false }: 
     setBusinessOpen(false);
     if (lastPath.current !== path) {
       const hash = decodeURIComponent(window.location.hash.slice(1));
-      if (!hash || !scrollToHashWhenReady(hash)) window.scrollTo({ top: 0, behavior: "instant" });
+      window.scrollTo({ top: 0, behavior: "instant" });
+      if (hash) scrollToHashWhenReady(hash);
       if (lastPath.current !== null) mainRef.current?.focus({ preventScroll: true });
     }
     lastPath.current = path;
@@ -269,7 +271,7 @@ export function PublicShell({ children, mainClassName, footerDivider = false }: 
         <main className={mainClassName} id="public-main" inert={menuOpen} ref={mainRef} tabIndex={-1}>
           {children}
         </main>
-        <PublicFooter divider={footerDivider} inert={menuOpen} onCookieSettings={() => setCookieSettings(true)} />
+        <PublicFooter inert={menuOpen} onCookieSettings={() => setCookieSettings(true)} />
       </div>
       <CookieNotice
         onClose={() => setCookieSettings(false)}
@@ -292,30 +294,6 @@ export function PublicShell({ children, mainClassName, footerDivider = false }: 
       </div>
     </SiteToastContext.Provider>
   );
-}
-
-/**
- * Scrolls to the element of the address's #section once it exists (a page may render it a few
- * frames later). Returns false when the id is not a plain element id.
- */
-function scrollToHashWhenReady(id: string) {
-  if (!/^[\w-]+$/.test(id)) return false;
-  let tries = 0;
-  const attempt = () => {
-    const element = document.getElementById(id);
-    if (element) {
-      element.scrollIntoView({ behavior: "instant", block: "start" });
-      return;
-    }
-    tries += 1;
-    if (tries < 30) window.requestAnimationFrame(attempt);
-  };
-  if (document.getElementById(id)) attempt();
-  else {
-    window.scrollTo({ top: 0, behavior: "instant" });
-    window.requestAnimationFrame(attempt);
-  }
-  return true;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -469,14 +447,17 @@ function LanguageSwitcher({ onOpen }: { onOpen: () => void }) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Footer (design closing-footer) with the operator identification of U33-DEC-34 and links to the
-// kept pages (U33-DEC-39, D-10: All projects, Statistics, Help, Guides, imprint, cookie settings).
+// Footer: one footer for every public page. The design's closing footer (Invest, Banxum, Business;
+// risk, terms, privacy; "Capital is at risk."), plus what the platform needs: the operator line
+// (U33-DEC-34), the kept pages (U33-DEC-39, D-10: Statistics, Help, Guides), the imprint and the
+// cookie settings. All projects is hidden for now (siteFlags.ts). Add future links here, in the
+// column they belong to, so every page keeps the same footer.
 
-function PublicFooter({ divider, inert, onCookieSettings }: { divider: boolean; inert: boolean; onCookieSettings: () => void }) {
+function PublicFooter({ inert, onCookieSettings }: { inert: boolean; onCookieSettings: () => void }) {
   const t = useT();
   const company = siteCompany;
   return (
-    <footer className="closing-footer" data-section-divider={divider ? "" : undefined} inert={inert}>
+    <footer className="closing-footer" inert={inert}>
       <div className="footer-top">
         <div className="footer-brand">
           <PublicLink aria-label={t("Banxum home")} href="/">
@@ -489,7 +470,7 @@ function PublicFooter({ divider, inert, onCookieSettings }: { divider: boolean; 
           <HomeSectionLink section="opportunities">{t("Opportunities")}</HomeSectionLink>
           <HomeSectionLink section="how-it-works">{t("How it works")}</HomeSectionLink>
           <HomeSectionLink section="security">{t("Security & collateral")}</HomeSectionLink>
-          <PublicLink href="/projects">{t("All projects")}</PublicLink>
+          {SHOW_ALL_PROJECTS ? <PublicLink href="/projects">{t("All projects")}</PublicLink> : null}
           <PublicLink href="/statistics">{t("Statistics")}</PublicLink>
         </div>
         <div className="footer-column">

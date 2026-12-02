@@ -315,7 +315,7 @@ describe("Contact", () => {
     enquiry.submit.mockResolvedValue({ reference: "MSG-2026-0412" });
     renderPage(Contact, "/contact");
     // Today's configured address (U33-DEC-36), not the design's investors@banxum.ch.
-    expect(screen.getByRole("link", { name: "support@banxum.com" })).toHaveAttribute("href", "mailto:support@banxum.com");
+    expect(screen.getByRole("link", { name: "hq@banxum.com" })).toHaveAttribute("href", "mailto:hq@banxum.com");
     expect(screen.queryByText(/investors@banxum\.ch/)).not.toBeInTheDocument();
     expect(screen.getByText("A member of our team will reply by email.")).toBeInTheDocument();
 

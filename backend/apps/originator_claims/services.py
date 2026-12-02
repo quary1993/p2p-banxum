@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import calendar
 import hashlib
 import json
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
 from datetime import UTC, date, datetime, time, timedelta
@@ -4537,6 +4539,32 @@ def get_originator_holding_schedule_payloads(
     return payloads
 
 
+
+def _covered_term_months(rows: Sequence[Any], *, maturity_date: date, as_of_date: date) -> int:
+    """The claim's duration in whole calendar months: the period that the remaining payments
+    cover, from the start of the first remaining payment period to maturity (a started month
+    counts as one). 18 monthly payments show 18 months on any day.
+
+    The old value, remaining days / 30 rounded up, showed 19 months for the same 18 payments on
+    some days, because a 30-day month is shorter than a calendar month (QA 2026-11-30)."""
+    remaining = [row for row in rows if row.due_date > as_of_date]
+    start = remaining[0].accrual_start_date if remaining else as_of_date
+    if maturity_date <= start:
+        return 1
+
+    def shifted(months: int) -> date:
+        index = start.month - 1 + months
+        year, month = start.year + index // 12, index % 12 + 1
+        return date(year, month, min(start.day, calendar.monthrange(year, month)[1]))
+
+    months = (maturity_date.year - start.year) * 12 + (maturity_date.month - start.month)
+    while months > 0 and shifted(months - 1) >= maturity_date:
+        months -= 1
+    while shifted(months) < maturity_date:
+        months += 1
+    return max(1, months)
+
+
 def originator_portfolio_loan_payload(
     profile: OriginatorLoanProfile,
     *,
@@ -4585,7 +4613,9 @@ def originator_portfolio_loan_payload(
         "yield_bps": int(profile.target_yield_bps),
         "underlying_interest_rate_bps": int(loan.interest_rate_bps),
         "default_penalty_interest_bps": int(loan.default_penalty_interest_bps),
-        "term_months": max(1, (remaining_days + 29) // 30),
+        "term_months": _covered_term_months(
+            future_rows, maturity_date=profile.maturity_date, as_of_date=as_of_date
+        ),
         "remaining_term_days": remaining_days,
         "maturity_date": profile.maturity_date,
         "repayment_type": str(loan.repayment_type),
@@ -4777,7 +4807,9 @@ def originator_marketplace_payload(
         "interest_rate_bps": int(profile.target_yield_bps),
         "yield_bps": int(profile.target_yield_bps),
         "underlying_interest_rate_bps": int(profile.loan.interest_rate_bps),
-        "term_months": max(1, (remaining_term_days + 29) // 30),
+        "term_months": _covered_term_months(
+            schedule_rows, maturity_date=profile.maturity_date, as_of_date=as_of_date
+        ),
         "remaining_term_days": remaining_term_days,
         "funding_deadline": profile.funding_deadline,
         "maturity_date": profile.maturity_date,

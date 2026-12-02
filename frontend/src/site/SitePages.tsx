@@ -6,7 +6,7 @@
  * Every page is in the U33 public shell and skin (html.bxp, u33/public.css). A route's "u33" names
  * its page bundle (the design's page type). The design has pages for home, About, the project
  * pages, For borrowers, For loan originators, Contact and the legal pages; the pages it does not
- * have (All projects, Help, Guides, Statistics, the newsletter and alert links, the 404) are built
+ * have (All projects, now hidden; Help, Guides, Statistics, the newsletter and alert links, the 404) are built
  * from its blocks (U33-DEC-39, Q24, D-10, Q23). The October shell and skin are retired.
  *
  * To add a page: write it in u33/pages/<Name>.tsx, then add a row to SITE_ROUTES below with its
@@ -15,7 +15,7 @@
 import { useLayoutEffect, useMemo, type ComponentType } from "react";
 
 import "./siteStyles";
-import { SiteNavContext, siteDocumentTitle, type SiteNavigate } from "./context";
+import { SiteNavContext, siteDocumentTitle, useSiteNav, type SiteNavigate } from "./context";
 import { HowItWorksMoved } from "./pages/HowItWorks";
 import { PublicShell } from "./u33/PublicShell";
 import { PublicSkin, type PublicBundle } from "./u33/PublicSkin";
@@ -30,12 +30,13 @@ import { Legal } from "./u33/pages/Legal";
 import { AlertStop, NewsletterLinkPage, NotFound } from "./u33/pages/Notice";
 import { Project } from "./u33/pages/Project";
 import { Projects } from "./u33/pages/Projects";
+import { SHOW_ALL_PROJECTS } from "./siteFlags";
 import { Statistics } from "./u33/pages/Statistics";
 
 /** Props every site page receives: the path parameters (":id" -> params.id). */
 export type SitePageProps = { params: Record<string, string> };
 
-type U33Route = { bundle: PublicBundle; mainClassName?: string; footerDivider?: boolean };
+type U33Route = { bundle: PublicBundle; mainClassName?: string };
 
 type SiteRoute = {
   pattern: string;
@@ -47,13 +48,26 @@ type SiteRoute = {
 
 const LEGAL: U33Route = { bundle: "legal" };
 
+/**
+ * "/opportunities" (the design's opportunities.html) opens the home page at its opportunities.
+ * While All projects is hidden (siteFlags.ts), its address "/projects" leads there too.
+ */
+function OpportunitiesRedirect() {
+  const { navigate } = useSiteNav();
+  useLayoutEffect(() => navigate("/#opportunities", { replace: true }), [navigate]);
+  return null;
+}
+
 const NewsletterConfirm = () => <NewsletterLinkPage kind="confirm" />;
 const NewsletterUnsubscribe = () => <NewsletterLinkPage kind="unsubscribe" />;
 
 /** Path patterns; the document title is "<title> · Banxum". */
 const SITE_ROUTES: SiteRoute[] = [
-  { pattern: "/", page: Home, title: null, u33: { bundle: "home", footerDivider: true } },
-  { pattern: "/projects", page: Projects, title: "All projects", u33: { bundle: "projects" } },
+  { pattern: "/", page: Home, title: null, u33: { bundle: "home" } },
+  { pattern: "/opportunities", page: OpportunitiesRedirect, title: "Investment opportunities", u33: { bundle: "home" } },
+  SHOW_ALL_PROJECTS
+    ? { pattern: "/projects", page: Projects, title: "All projects", u33: { bundle: "projects" } }
+    : { pattern: "/projects", page: OpportunitiesRedirect, title: "Investment opportunities", u33: { bundle: "home" } },
   { pattern: "/projects/:id", page: Project, title: "Project", u33: { bundle: "project" } },
   // Q24: retired; the content is in Help (the address leads there).
   { pattern: "/how-it-works", page: HowItWorksMoved, title: "Help", u33: LEGAL },
@@ -126,7 +140,7 @@ export function SitePages({ path, search, navigate }: { path: string; search: st
   return (
     <SiteNavContext.Provider value={nav}>
       <PublicSkin bundle={u33.bundle}>
-        <PublicShell footerDivider={u33.footerDivider} mainClassName={u33.mainClassName}>
+        <PublicShell mainClassName={u33.mainClassName}>
           <Page key={normalized} params={params} />
         </PublicShell>
       </PublicSkin>

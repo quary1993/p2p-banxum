@@ -48,8 +48,8 @@ export function NotFound() {
         <PublicLink className="button-primary" href="/">
           {t("Home")} <Ni glyph="arrow" />
         </PublicLink>
-        <PublicLink className="text-link" href="/projects">
-          {t("All projects")} <Ni glyph="arrow" />
+        <PublicLink className="text-link" href="/opportunities">
+          {t("Opportunities")} <Ni glyph="arrow" />
         </PublicLink>
       </div>
     </NoticeLayout>
@@ -69,15 +69,15 @@ function isInvalidNewsletterToken(error: unknown) {
   return payload?.code === "invalid_token" || Boolean(fieldErrors(error).token);
 }
 
-/** To the newsletter sign-up of All projects (its email field), from any page. */
+/** To the newsletter sign-up of Guides (its email field), from any page. */
 function useSubscribeAgain() {
   const { navigate } = useSiteNav();
   return (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    navigate("/projects");
+    navigate("/guides");
     window.setTimeout(() => {
-      const input = document.getElementById("bxp-subscribe-projects");
+      const input = document.getElementById("bxp-subscribe-guides");
       input?.scrollIntoView({ block: "center" });
       input?.focus({ preventScroll: true });
     }, 0);
@@ -118,7 +118,7 @@ export function NewsletterLinkPage({ kind }: { kind: NewsletterKind }) {
       <>
         <h2>{t("This link is not valid or has expired.")}</h2>
         <p>
-          <a href="/projects#newsletter" onClick={subscribeAgain}>
+          <a href="/guides" onClick={subscribeAgain}>
             {t("Subscribe again")}
           </a>
         </p>
@@ -143,8 +143,8 @@ export function NewsletterLinkPage({ kind }: { kind: NewsletterKind }) {
           <h2>{t("Your subscription is confirmed.")}</h2>
           <p>{t("Once or twice a month, when new projects open. You can unsubscribe with one click.")}</p>
           <div className="bxp-actions">
-            <PublicLink className="button-primary" href="/projects">
-              {t("See open projects")} <Ni glyph="arrow" />
+            <PublicLink className="button-primary" href="/opportunities">
+              {t("See the opportunities")} <Ni glyph="arrow" />
             </PublicLink>
           </div>
         </>

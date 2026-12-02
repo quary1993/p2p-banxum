@@ -864,7 +864,7 @@ def update_display_preferences(command: UpdateDisplayPreferencesCommand) -> User
 
 
 def _support_email() -> str:
-    return str(getattr(settings, "SUPPORT_EMAIL", "") or "support@banxum.com")
+    return str(getattr(settings, "SUPPORT_EMAIL", "") or "hq@banxum.com")
 
 
 def _account_status_word(status: str) -> str:

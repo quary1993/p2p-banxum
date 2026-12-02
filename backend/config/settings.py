@@ -36,12 +36,18 @@ ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.
 
 PLATFORM_BRAND_NAME = env("PLATFORM_BRAND_NAME", default="BANXUM")
 LEGAL_OPERATOR_NAME = env("LEGAL_OPERATOR_NAME", default="Garanta Finanzgruppe AG")
-OPERATIONS_ALERT_EMAIL = env("OPERATIONS_ALERT_EMAIL", default="hq@banxum.com")
+# Email addresses by category. Today every category is hq@banxum.com (CONTACT_EMAIL_DEFAULT);
+# set a category's variable when it gets its own mailbox. The frontend has the same categories
+# for the addresses it shows (frontend/src/contactEmails.ts, VITE_EMAIL_*).
+CONTACT_EMAIL_DEFAULT = env("CONTACT_EMAIL_DEFAULT", default="hq@banxum.com")
+# The support address named in emails to investors ("If you need help, contact ...").
+SUPPORT_EMAIL = env("SUPPORT_EMAIL", default="") or CONTACT_EMAIL_DEFAULT
+OPERATIONS_ALERT_EMAIL = env("OPERATIONS_ALERT_EMAIL", default="") or CONTACT_EMAIL_DEFAULT
 # Audit step 7: a necessary compliance review emails this address (empty: the operations address).
 COMPLIANCE_ALERT_EMAIL = env("COMPLIANCE_ALERT_EMAIL", default="")
 # The public site forms (For borrowers, For loan originators, Contact) send one email to
 # this address. Nothing is sent to the person who filled the form (COMMS-DEC-009).
-PUBLIC_ENQUIRY_EMAIL = env("PUBLIC_ENQUIRY_EMAIL", default="hq@banxum.com")
+PUBLIC_ENQUIRY_EMAIL = env("PUBLIC_ENQUIRY_EMAIL", default="") or CONTACT_EMAIL_DEFAULT
 PUBLIC_APP_BASE_URL = env("PUBLIC_APP_BASE_URL", default="http://localhost:5173")
 # Where emails load their public images (the logo). Blank uses PUBLIC_APP_BASE_URL, whose
 # web server serves frontend/public (for example /brand/banxum-email-logo.png).
