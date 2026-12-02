@@ -8,9 +8,11 @@
  * Live data instead of the design's three sample loans: the opportunities, the calculator, the
  * security example and the hero rate come from the public projects API (open projects first,
  * at most three, U33-DEC-39); the hero falls back to the statistics' average rate when nothing
- * is open. Texts follow the reconciliation decisions: U33-DEC-38 (collateral or guarantees, no
- * "protected"), U33-DEC-01 (confirmation with the PIN), U33-DEC-35 (valuation statement),
- * U33-DEC-12 (0% investment fees, special operations may cost).
+ * is open. Texts follow the design, with these reconciliation decisions: U33-DEC-01 (confirmation
+ * with the PIN or the authenticator code), U33-DEC-35 (valuation statement), U33-DEC-12 (0%
+ * investment fees, special operations may cost). The security texts are the design's ("real
+ * assets", "Your investment is protected"): the owner changed U33-DEC-38 on 30/11/2026. The
+ * calculator note has no "Illustrative examples" sentence, because the cards show live data.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 
@@ -84,10 +86,10 @@ function Hero({ rateBps, average }: { rateBps: number | null; average: boolean }
         {narrow ? (
           <span className="secured">
             <span className="security-phrase">{t("Secured by")}</span>{" "}
-            <span className="asset-phrase">{t("collateral or guarantees.")}</span>
+            <span className="asset-phrase">{t("real assets.")}</span>
           </span>
         ) : (
-          <span className="secured">{t("Secured by collateral or guarantees.")}</span>
+          <span className="secured">{t("Secured by real assets.")}</span>
         )}
       </h1>
       <p className="hero-description">{t("Earn in EUR and CHF.")}</p>
@@ -120,9 +122,9 @@ function Hero({ rateBps, average }: { rateBps: number | null; average: boolean }
           <h2>{t("Investment fees")}</h2>
         </div>
         <div className="benefit assets">
-          <p className="benefit-value asset-value">{t("Secured")}</p>
-          <h2>{t("Every loan is secured by collateral or guarantees.")}</h2>
-          <p className="benefit-detail">{t("Collateral does not guarantee repayment.")}</p>
+          <p className="benefit-value asset-value">{t("Real assets")}</p>
+          <h2>{t("Every loan is secured.")}</h2>
+          <p className="benefit-detail">{t("Your investment is protected.")}</p>
         </div>
       </div>
     </section>
@@ -474,7 +476,7 @@ function Opportunities({
       <div className="opportunities-heading">
         <div>
           <h2 id="opportunities-title">{t("Investment opportunities")}</h2>
-          <p>{t("Business loans in EUR and CHF, secured by collateral or guarantees.")}</p>
+          <p>{t("Business loans in EUR and CHF, secured by real assets.")}</p>
         </div>
       </div>
       {views.length ? (
@@ -501,8 +503,8 @@ function Opportunities({
             <>
               <h3>{t("No opportunity is open right now.")}</h3>
               <p>{t("New business loans are published here when they open for investment.")}</p>
-              <PublicLink className="context-opportunity-link" href="/projects">
-                {t("See all projects")} <Ni glyph="arrow" />
+              <PublicLink className="context-opportunity-link" href="/guides">
+                {t("Get new projects by email")} <Ni glyph="arrow" />
               </PublicLink>
             </>
           )}
@@ -512,7 +514,7 @@ function Opportunities({
       <div className="opportunities-note">
         <p>
           {t("Projections are before tax and assume repayment as agreed.")}{" "}
-          <PublicLink href="/projects">{t("All projects, including funded and repaid loans")}</PublicLink>
+          <HomeSectionLink section="opportunities">{t("All opportunities")}</HomeSectionLink>
         </p>
       </div>
     </section>
@@ -931,13 +933,13 @@ function SecuritySection({ views }: { views: ProjectView[] }) {
       <div className="security-layout">
         <div className="security-message">
           <h2 id="security-title">
-            {t("Collateral or guarantees")}
+            {t("Real assets")}
             <br />{" "}
             {t("behind every loan.")}
           </h2>
           <div className="banxum-role">
             <div>
-              <strong>{t("Loan and asset value on the same scale.")}</strong>
+              <strong>{t("Conservative loan-to-value.")}</strong>
             </div>
           </div>
         </div>
@@ -1172,7 +1174,7 @@ function HowItWorks() {
             {t("Explore")}
             <br /> {t("opportunities")}
           </h3>
-          <div aria-label={t("Example of a public opportunity")} className="step-visual loan-example" role="img">
+          <div aria-label={t("Example of a public opportunity")} className="step-visual loan-example" role="group">
             <div className="mini-top">
               <span>{t("Switzerland · Real estate")}</span>
               <span className="mini-pill">CHF</span>
@@ -1197,9 +1199,10 @@ function HowItWorks() {
                 <small>{t("First-ranking security")}</small>
               </div>
             </div>
-            <div className="mini-details">
+            {/* The design's "View details" is not a link; here it opens the opportunities. */}
+            <HomeSectionLink aria-label={t("View the investment opportunities")} className="mini-details" section="opportunities">
               {t("View details")} <Ni glyph="arrow" />
-            </div>
+            </HomeSectionLink>
           </div>
           <p className="step-outcome">{t("Explore without an account.")}</p>
         </li>
@@ -1241,13 +1244,13 @@ function HowItWorks() {
             <p className="mini-investment">
               <small>CHF</small> 25,000
             </p>
-            <p className="code-label">{t("Your PIN")}</p>
+            <p className="code-label">{t("Your PIN or auth code")}</p>
             <div aria-hidden="true" className="code-example">
               {Array.from({ length: 6 }, (_, index) => (
                 <span key={index}>•</span>
               ))}
             </div>
-            <div className="mini-sign">{t("Confirm with your PIN")}</div>
+            <div className="mini-sign">{t("Confirm PIN/auth code")}</div>
           </div>
           <p className="step-outcome">{t("Every investment needs your approval.")}</p>
         </li>
@@ -1319,7 +1322,7 @@ function questions() {
     {
       q: t("When will I receive interest and repayments?"),
       a: t(
-        "Payments go to your Banxum account on the loan’s schedule: monthly, quarterly, half-yearly, yearly or at the end of the loan, depending on the opportunity. The schedule distinguishes interest from repayment of the money you invested."
+        "Payments go to your Banxum account on the loan’s schedule, for example monthly or at the end of the loan. The schedule distinguishes interest from repayment of the money you invested."
       )
     },
     {

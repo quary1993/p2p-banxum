@@ -89,7 +89,7 @@ test("help ?q= searches on arrival and ?topic= marks and scrolls to the topic", 
 
   // No phone number or support hours (U33-DEC-35); the email and the contact form.
   const contact = screen.getByRole("heading", { name: "Write to us." }).closest("section") as HTMLElement;
-  expect(contact).toHaveTextContent("support@banxum.com");
+  expect(contact).toHaveTextContent("hq@banxum.com");
   expect(contact).not.toHaveTextContent("+41");
   expect(contact).not.toHaveTextContent("Monday");
   expect(within(contact).getByRole("link", { name: "Contact form" })).toHaveAttribute("href", "/contact");
@@ -123,7 +123,7 @@ test("guides list every guide and article, an article links to the others", () =
 
   renderSite("/guides/late-payments");
   expect(screen.getByRole("heading", { level: 1, name: "What happens when a borrower pays late" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "See open projects" })).toHaveAttribute("href", "/projects");
+  expect(screen.getByRole("link", { name: "See the opportunities" })).toHaveAttribute("href", "/opportunities");
   expect(screen.getByRole("link", { name: "Open account" })).toHaveAttribute("href", "/register");
   const others = screen.getByRole("list", { name: "Other guides" });
   expect(within(others).getAllByRole("link")).toHaveLength(3);
@@ -212,8 +212,9 @@ test("newsletter links: confirm, unsubscribe and a link without a token", async 
   expect(document.title).toBe("New projects by email · Banxum");
   expect(screen.getByText("Confirming your subscription…")).toBeInTheDocument();
   expect(await screen.findByRole("heading", { name: "Your subscription is confirmed." })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("link", { name: "See open projects" }));
-  expect(window.location.pathname).toBe("/projects");
+  fireEvent.click(screen.getByRole("link", { name: "See the opportunities" }));
+  expect(window.location.pathname).toBe("/");
+  expect(window.location.hash).toBe("#opportunities");
   confirm.unmount();
 
   const unsubscribe = renderSite("/newsletter/unsubscribe?token=abc");
@@ -228,7 +229,8 @@ test("newsletter links: confirm, unsubscribe and a link without a token", async 
     fireEvent.click(screen.getByRole("link", { name: "Subscribe again" }));
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
-  expect(window.location.pathname).toBe("/projects");
+  // The sign-up is on Guides while All projects is hidden.
+  expect(window.location.pathname).toBe("/guides");
   expect(document.activeElement).toBe(screen.getByLabelText("Email address"));
 });
 

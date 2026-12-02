@@ -4,7 +4,7 @@
 // 2026-09-23).
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 import { App } from "../../App";
 import { siteQueryKeys, type PublicProject } from "../data";
@@ -23,6 +23,9 @@ import {
 
 const ID = (designId: string) => siteDesignProjectIds[designId];
 const fixture = (designId: string) => siteProjectsFixture.find((p) => p.loan_id === ID(designId)) as PublicProject;
+
+// The All projects page is hidden on the site (siteFlags.ts); these tests show it.
+vi.mock("../siteFlags", () => ({ SHOW_ALL_PROJECTS: true }));
 
 function renderSite(path: string, seed?: (client: QueryClient) => void) {
   window.history.pushState({}, "", path);

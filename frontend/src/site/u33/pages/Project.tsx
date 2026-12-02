@@ -17,6 +17,7 @@ import { useSiteTitle } from "../../context";
 import { isNotFound, usePublicProject, usePublicProjects, type PublicProject } from "../../data";
 import { date, dateKey, num, siteToday } from "../../format";
 import { projectView, type ProjectView } from "../../projects";
+import { SHOW_ALL_PROJECTS } from "../../siteFlags";
 import type { SitePageProps } from "../../SitePages";
 import { useNarrow } from "../hooks";
 import {
@@ -74,9 +75,9 @@ export function Project({ params }: SitePageProps) {
             )}
           </p>
           {missing ? (
-            <PublicLink className="text-link" href="/projects">
-              {t("See all projects")} <Ni glyph="arrow" />
-            </PublicLink>
+            <HomeSectionLink className="text-link" section="opportunities">
+              {t("See the opportunities")} <Ni glyph="arrow" />
+            </HomeSectionLink>
           ) : null}
         </section>
       </div>
@@ -88,9 +89,10 @@ export function Project({ params }: SitePageProps) {
   return <ProjectBody index={index} list={list} view={view} />;
 }
 
+/** Back to the opportunities; a closed project goes back to All projects when that page is shown (siteFlags.ts). */
 function Breadcrumb({ open }: { open: boolean }) {
   const t = useT();
-  return open ? (
+  return open || !SHOW_ALL_PROJECTS ? (
     <HomeSectionLink className="breadcrumb" section="opportunities">
       <Ni glyph="arrow" /> {t("All opportunities")}
     </HomeSectionLink>

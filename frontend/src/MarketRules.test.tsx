@@ -130,7 +130,8 @@ test("the public home page reads only the anonymous public projects and shows ti
   expect(within(machining).getByText("Manufacturing")).toBeInTheDocument();
   const invoices = screen.getByRole("heading", { level: 3, name: "Invoice financing, logistics" }).closest("article") as HTMLElement;
   expect(within(invoices).getByText("Netherlands", { selector: "span" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "All projects, including funded and repaid loans" })).toHaveAttribute("href", "/projects");
+  // All projects is hidden (siteFlags.ts): the note links to the opportunities.
+  expect(screen.getByRole("link", { name: "All opportunities" })).toHaveAttribute("href", "/#opportunities");
   expect(screen.queryByText(/Sample Originator BV/)).not.toBeInTheDocument();
   expect(calls.publicList).toBeGreaterThan(0);
   expect(calls.oldPublicList).toBe(0);
@@ -151,7 +152,7 @@ test("an unknown public project shows the project's not-available notice", async
   renderAt("/projects/44444444-4444-4444-8444-444444444444");
 
   expect(await screen.findByRole("heading", { level: 1, name: "This project is not available." }, { timeout: 5000 })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "See all projects" })).toHaveAttribute("href", "/projects");
+  expect(screen.getByRole("link", { name: "See the opportunities" })).toHaveAttribute("href", "/#opportunities");
 }, 30_000);
 
 function holdingWith(base: Holding, overrides: Partial<Holding>, loan: Partial<Holding["loan"]>): Holding {

@@ -56,6 +56,53 @@ export function useInView(ref: RefObject<Element | null>, threshold = 0.55) {
   return inView;
 }
 
+/** How long a page opened at a #section keeps the section in place while it settles. */
+const SETTLE_MS = 2000;
+let cancelSettle: (() => void) | null = null;
+
+/**
+ * Opens a new page at its #section ("/#how-it-works" from About or from the footer). The page
+ * is not final when the route changes: the skin's page classes change in a parent layout effect
+ * after the shell's, and data, fonts and images change heights later. So the scroll waits one
+ * frame, then keeps the section at the top while the layout changes, for up to 2 s, and stops
+ * at the first scroll, click, touch or key of the visitor. Returns false for an invalid id.
+ */
+export function scrollToHashWhenReady(id: string) {
+  if (!/^[\w-]+$/.test(id)) return false;
+  cancelSettle?.();
+  const started = performance.now();
+  let frame = 0;
+  let observer: ResizeObserver | null = null;
+  const align = () => {
+    frame = 0;
+    const element = document.getElementById(id);
+    if (element) element.scrollIntoView({ behavior: "instant", block: "start" });
+    if (performance.now() - started > SETTLE_MS) stop();
+  };
+  const schedule = () => {
+    if (!frame) frame = window.requestAnimationFrame(align);
+  };
+  const stop = () => {
+    if (frame) window.cancelAnimationFrame(frame);
+    frame = 0;
+    observer?.disconnect();
+    window.clearTimeout(timer);
+    for (const name of STOP_EVENTS) window.removeEventListener(name, stop, true);
+    if (cancelSettle === stop) cancelSettle = null;
+  };
+  const timer = window.setTimeout(stop, SETTLE_MS);
+  for (const name of STOP_EVENTS) window.addEventListener(name, stop, { capture: true, passive: true });
+  if (typeof ResizeObserver === "function") {
+    observer = new ResizeObserver(schedule);
+    observer.observe(document.body);
+  }
+  cancelSettle = stop;
+  schedule();
+  return true;
+}
+
+const STOP_EVENTS = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+
 /** Scrolls to a section of the current page (smooth unless the visitor prefers less motion). */
 export function scrollToSection(id: string) {
   const element = document.getElementById(id);

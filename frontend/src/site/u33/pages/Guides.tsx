@@ -137,8 +137,8 @@ export function Guide({ params }: SitePageProps) {
               </nav>
             </>
           ) : null}
-          <PublicLink className="legal-related" href="/projects">
-            {t("See open projects")} <Ni glyph="arrow" />
+          <PublicLink className="legal-related" href="/opportunities">
+            {t("See the opportunities")} <Ni glyph="arrow" />
           </PublicLink>
           {others.length ? (
             <div className="bxp-legal-documents">

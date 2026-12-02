@@ -4,13 +4,15 @@
  * name, email, optional topic and message), sent to the enquiry endpoint (kind "contact").
  *
  * Differences with the design: the form is sent for real (consent, "sent" state with the
- * reference); the address shown is today's configured support address, not investors@banxum.ch
- * (U33-DEC-36); "will be in touch by email shortly" reads "will reply by email" (U33-DEC-35).
+ * reference); the address shown is the "investors" category of src/contactEmails.ts (today
+ * hq@banxum.com) instead of the design's investors@banxum.ch; "will be in touch by email shortly"
+ * reads "will reply by email" (U33-DEC-35); the design's "Preview only. Nothing is sent." note
+ * says that the request goes to the team.
  */
 import { useState } from "react";
 
 import { useT } from "../../../i18n";
-import { siteCompany } from "../../content";
+import { contactEmails } from "../../../contactEmails";
 import { useSiteTitle } from "../../context";
 import { CONTACT_FORM, CONTACT_TOPICS, useEnquiryForm, type EnquirySent } from "../../pages/enquiry";
 import { Consent, Field, FormAlert, Honeypot, SentState, TextArea, TextInput } from "../forms";
@@ -39,8 +41,8 @@ export function Contact() {
             </div>
             <p className="contact-direct-email">
               {t("Email address")}{" "}
-              <a href={`mailto:${siteCompany.email}`}>
-                <span>{siteCompany.email}</span>
+              <a href={`mailto:${contactEmails.investors}`}>
+                <span>{contactEmails.investors}</span>
               </a>
             </p>
           </div>
@@ -123,6 +125,7 @@ function ContactForm({ onSent }: { onSent: (sent: EnquirySent) => void }) {
         <PublicLink className="contact-privacy" href="/legal/privacy">
           {t("Privacy information")} <Ni glyph="arrow" />
         </PublicLink>
+        <span className="contact-preview-note">{t("Sent to the Banxum team. We will get in touch.")}</span>
       </div>
     </form>
   );

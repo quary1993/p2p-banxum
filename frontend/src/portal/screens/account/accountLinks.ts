@@ -1,8 +1,10 @@
 // IP of Webby-Soft SRL.
 // Support contact of the account screens (U33-DEC-35/36: support by email until the Help message and
-// closure-request endpoints exist, Phase 17.2). The address is configurable (AGENTS.md branding rule),
-// the same env value as the rest of the app.
-export const supportEmail: string = import.meta.env.VITE_SUPPORT_EMAIL ?? "support@banxum.com";
+// closure-request endpoints exist, Phase 17.2). The address is configurable (AGENTS.md branding rule):
+// the "support" category of src/contactEmails.ts.
+import { contactEmails } from "../../../contactEmails";
+
+export const supportEmail: string = contactEmails.support;
 
 /**
  * A mailto: link to support with a subject and body. The investor reference (never a name, code or

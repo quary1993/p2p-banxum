@@ -396,7 +396,7 @@ def test_blocked_account_sign_in_explains_only_after_the_right_password(
     assert right.status_code == 403
     assert right.json() == {
         "detail": (
-            f"Your account is {status_word}. Please contact support at support@banxum.com "
+            f"Your account is {status_word}. Please contact support at hq@banxum.com "
             "for further details."
         ),
         "code": f"account_{status_word}",
@@ -430,7 +430,7 @@ def test_registration_link_request_of_a_blocked_account_emails_the_reason(
     assert not EmailLoginToken.objects.filter(user=investor).exists()
     notice = OutboxMessage.objects.get(topic="email.account_login_blocked")
     assert notice.payload["subject"] == "Your BANXUM account is restricted"
-    assert "support@banxum.com" in notice.payload["body_text"]
+    assert "hq@banxum.com" in notice.payload["body_text"]
 
 
 @pytest.mark.django_db
@@ -451,7 +451,7 @@ def test_login_link_of_restricted_account_explains_the_restriction(
     assert response.status_code == 403
     assert response.json() == {
         "detail": (
-            "Your account is restricted. Please contact support at support@banxum.com "
+            "Your account is restricted. Please contact support at hq@banxum.com "
             "for further details."
         ),
         "code": "account_restricted",

@@ -224,6 +224,8 @@ Status: Approved (final).
 
 > Updated 2026-11-13 (Q13): publication blocked until all required documents and a named verification exist; a dedicated verifier role. Details: "Final Answers Of 2026-11-13".
 
+> **Changed 2026-11-30 (public wording only):** the owner chose the design's wording for the public site: "Secured by real assets.", "Real assets / Every loan is secured. / Your investment is protected.", "Business loans in EUR and CHF, secured by real assets.", "Real assets behind every loan. / Conservative loan-to-value.", "backed by real assets" (About), "Loans secured by real assets" and "real assets available to secure the loan" (For borrowers), "asset-backed business loans" (For loan originators). This replaces the second bullet below for the public texts. The eligibility rule (collateral or guarantees, no unsecured exception, verified documents) does not change, and the risk texts stay ("Capital at risk. Collateral does not guarantee repayment." on the project and Help pages, "Recovery may be incomplete" in the questions).
+
 Supersedes: the "unsecured exception" collateral type for new loans (PROD-DEC-002).
 
 Decision:

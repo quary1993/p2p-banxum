@@ -13,11 +13,12 @@ import {
   v1DocumentsTemplatesCurrentArtifactRetrieve,
   type CategoryEnum
 } from "../api/generated/banxumApi";
+import { contactEmails } from "../contactEmails";
 import { isFixturePreview } from "../investorPortal/data";
 
 const platformName = import.meta.env.VITE_PLATFORM_BRAND_NAME ?? "BANXUM";
 const operatorName = import.meta.env.VITE_LEGAL_OPERATOR_NAME ?? "Garanta Finanzgruppe AG";
-export const legalSupportEmail = import.meta.env.VITE_SUPPORT_EMAIL ?? "support@banxum.com";
+export const legalSupportEmail = contactEmails.support;
 
 /** Backend categories and the names shown before the published title is known. */
 export const legalTemplateTitles: Record<CategoryEnum, string> = {

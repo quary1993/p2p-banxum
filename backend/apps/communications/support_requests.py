@@ -84,7 +84,7 @@ class SubmitSupportRequestCommand:
 def support_mailbox() -> str:
     """The support mailbox: platform setting ``platform.support_email``, then SUPPORT_EMAIL."""
     configured = str(get_platform_setting_value("platform.support_email", "") or "").strip()
-    fallback = str(getattr(settings, "SUPPORT_EMAIL", "") or "support@banxum.com").strip()
+    fallback = str(getattr(settings, "SUPPORT_EMAIL", "") or "hq@banxum.com").strip()
     for candidate in (configured, fallback):
         try:
             validate_email(candidate)
