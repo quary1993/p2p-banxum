@@ -1,5 +1,13 @@
 # Admin Console UI/UX TODO
 
+## 2026-12-02: Task view with the work of the task
+
+- Screen or component: Tasks, the open task (`frontend/src/adminConsole/AdminTasksPanel.tsx`, `TaskActions.tsx`).
+- Current first-version behavior: a wide view. Left: the work of the task with its record selected (declaration review, KYC case, payout IBAN, failed return, withdrawal, settlement calendar, Swiss creditor mode, account status for a closure request), or a link to the loan in Manage or to Finance ops. Right: the task record, its form and its history. A task of a declaration review, an IBAN request, a settlement calendar or a failed return does not close alone.
+- Required admin-console improvement: put the loan actions that a task needs (retry of a funding close, resume or close a paused round, default decision) in the task instead of a link; show the name of the account, not only its links; hide "Resolve" for a task that closes with its record, instead of the server's refusal.
+- Manual check (important): with an admin without the compliance role, open a "Compliance review" task. The task must say who decides. With the compliance role, close the review in the task: the task becomes Resolved, the investor can invest, and the investor's notification centre shows the notice.
+- Priority: important.
+
 ## 2026-11-25: Authenticator setup
 
 - The form identifies which code needs correction. An exhausted email code leads back to password entry for a new setup.
