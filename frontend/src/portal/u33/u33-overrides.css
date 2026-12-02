@@ -371,3 +371,82 @@ html.bxu .u04-account .ca-agreements > .ca-field-error { margin: -4px 0 4px 27px
 html.bxu .u04-account .ca-error .ca-error-title { margin: 0 0 4px; font-weight: 600; }
 html.bxu .u04-account .ca-error .ca-error-list { margin: 0; padding-left: 18px; }
 html.bxu .u04-account .ca-error .ca-error-list button { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+
+/* Settings → Declarations (18.10; no design screen): notices in a stack, the saved answers as a
+   list, the form as numbered questions with choice cards and two-column field grids. */
+html.bxu .dc-page { --dc-ink: #111214; --dc-text: #242629; --dc-muted: #59636d; --dc-line: #e8e8e8; --dc-soft: #f5f6f7; --dc-error: #a84136; display: grid; gap: 16px; }
+html.bxu[data-theme="dark"] .dc-page { --dc-ink: #f3f5f4; --dc-text: #e4e8e6; --dc-muted: #a9b0b6; --dc-line: #343a40; --dc-soft: #23272c; --dc-error: #ed9892; }
+html.bxu .dc-page > .acc-notice { margin: 0; }
+html.bxu .dc-page > .ps-panel { margin-bottom: 0; }
+html.bxu .dc-version { color: var(--dc-muted); font-size: 13px; white-space: nowrap; }
+
+html.bxu .dc-summary { margin: 0; border-top: 1px solid var(--dc-line); }
+html.bxu .dc-summary > div { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 8px 32px; padding: 18px 28px; border-bottom: 1px solid var(--dc-line); }
+html.bxu .dc-summary dt { color: var(--dc-muted); font-size: 14px; font-weight: 500; }
+html.bxu .dc-summary dd { margin: 0; color: var(--dc-ink); font-size: 14.5px; font-weight: 500; overflow-wrap: anywhere; }
+html.bxu .dc-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; padding: 18px 28px; }
+html.bxu .dc-footer p { margin: 0; max-width: 520px; color: var(--dc-muted); font-size: 13px; line-height: 1.55; }
+html.bxu .dc-footer .btn { flex: none; }
+
+html.bxu .dc-form-body { min-width: 0; margin: 0; padding: 0; border: 0; }
+html.bxu .dc-subject { display: flex; align-items: center; gap: 14px; margin: 0; padding: 18px 28px; background: var(--dc-soft); border-bottom: 1px solid var(--dc-line); }
+html.bxu .dc-subject-icon { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--ui-white, #fff); color: var(--dc-ink); font-size: 18px; }
+html.bxu[data-theme="dark"] .dc-subject-icon { background: #191c20; }
+html.bxu .dc-subject strong { display: block; color: var(--dc-ink); font-size: 14px; font-weight: 600; }
+html.bxu .dc-subject p { margin: 2px 0 0; color: var(--dc-muted); font-size: 13.5px; }
+
+html.bxu .dc-question { min-width: 0; margin: 0; padding: 24px 28px 26px; border: 0; border-bottom: 1px solid var(--dc-line); }
+html.bxu .dc-question > legend, html.bxu .dc-question > .dc-legend { float: left; display: flex; align-items: flex-start; gap: 12px; width: 100%; margin: 0; padding: 0; }
+html.bxu .dc-question > legend + *, html.bxu .dc-question > .dc-legend + * { clear: both; }
+html.bxu .dc-number { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; margin-top: 1px; border-radius: 999px; background: var(--dc-ink); color: var(--ui-white, #fff); font-size: 12px; font-weight: 600; line-height: 1; }
+html.bxu[data-theme="dark"] .dc-number { color: #111315; }
+html.bxu .dc-question-title { color: var(--dc-ink); font-size: 15px; font-weight: 600; line-height: 1.45; letter-spacing: -0.1px; }
+html.bxu .dc-hint { margin: 6px 0 0 36px; color: var(--dc-muted); font-size: 13.5px; line-height: 1.5; }
+html.bxu .dc-answer { margin: 14px 0 0 36px; }
+
+html.bxu .dc-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+html.bxu .dc-choices-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+html.bxu .dc-choice { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; padding: 10px 16px; border: 1px solid var(--dc-line); border-radius: 12px; background: transparent; color: var(--dc-text); font-size: 14px; font-weight: 500; cursor: pointer; transition: border-color .15s, background-color .15s; }
+html.bxu .dc-choices:not(.dc-choices-grid) .dc-choice { min-width: 96px; }
+html.bxu .dc-choice:hover { border-color: var(--dc-muted); }
+html.bxu .dc-choice:has(input:checked) { border-color: var(--dc-ink); background: var(--dc-soft); color: var(--dc-ink); }
+html.bxu .dc-choice:has(input:focus-visible) { outline: 2px solid var(--dc-ink); outline-offset: 2px; }
+html.bxu .dc-choice input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--dc-ink); }
+html.bxu .dc-form-body:disabled .dc-choice { cursor: default; opacity: .6; }
+
+html.bxu .dc-follow-up { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--dc-line); }
+html.bxu .dc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+html.bxu .dc-field { display: grid; gap: 6px; min-width: 0; }
+html.bxu .dc-field label { margin: 0; color: var(--dc-text); font-size: 13px; font-weight: 500; }
+html.bxu .dc-field .form-control { width: 100%; max-width: none; }
+html.bxu .dc-follow-up:not(.dc-grid) > .dc-field { max-width: 420px; }
+html.bxu .dc-select { max-width: 320px; }
+
+html.bxu .dc-error { margin: 18px 28px 0; padding: 12px 16px; border-radius: 12px; background: #fcece8; color: var(--dc-error); font-size: 13.5px; }
+html.bxu[data-theme="dark"] .dc-error { background: #392320; }
+html.bxu .dc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 22px 28px 26px; }
+
+@media (max-width: 900px) {
+  html.bxu .dc-choices-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  html.bxu .dc-summary > div { grid-template-columns: 1fr; gap: 4px; padding: 16px 20px; }
+  html.bxu .dc-footer { flex-direction: column; align-items: stretch; padding: 16px 20px 20px; }
+  html.bxu .dc-subject { padding: 16px 20px; }
+  html.bxu .dc-question { padding: 20px 20px 22px; }
+  html.bxu .dc-hint { margin-left: 0; }
+  html.bxu .dc-answer { margin-left: 0; }
+  html.bxu .dc-choices-grid, html.bxu .dc-grid { grid-template-columns: 1fr; }
+  html.bxu .dc-choices:not(.dc-choices-grid) .dc-choice { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
+  html.bxu .dc-select { max-width: none; }
+  html.bxu .dc-error { margin: 16px 20px 0; }
+  html.bxu .dc-actions { padding: 18px 20px 22px; }
+  html.bxu .dc-actions .btn { flex: 1 1 auto; }
+}
+
+/* Smart Invest maximum loan-to-value (design 2026-12-02 pass): "70 % of collateral value" as one
+   group (design r53-ltv-amount), and the Review step's info next to "Preferred investment amount". */
+html.bxu .rs65-ltv-input-row { flex-wrap: wrap; }
+html.bxu .r53-ltv-amount { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
+html.bxu .r53-ltv-base { font-size: 14px; color: #5c6670; line-height: 1.4; }
+html.bxu .si-amount-label > label { margin: 0; font: inherit; }

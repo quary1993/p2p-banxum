@@ -1,5 +1,10 @@
 # Claude Design TODO
 
+## 2026-12-02 — Verification history and Smart Invest
+
+- Verification history identifies the declared person and relationship. It shows the provider check date and the manual approval date separately when evidence is available. The Smart Invest count includes guarantees, even when the loan has no stated loan-to-value.
+- Check the reading order on small screens with a long relationship description, two verification dates and a guarantee-only match. Priority is important.
+
 ## 2026-11-24: Unsaved form input
 
 - Public forms and investor declarations now keep typed values during background updates.

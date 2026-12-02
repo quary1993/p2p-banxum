@@ -45,7 +45,8 @@ ASSISTED_RECOVERY_LINKS_JOB = "assisted_recovery_links"
 SAVED_OPPORTUNITY_REMINDERS_JOB = "saved_opportunity_reminders"
 # 18.3: last month's account statement of each investor with money movements (idempotent).
 MONTHLY_INVESTOR_STATEMENTS_JOB = "monthly_investor_statements"
-# 18.10: re-verification notices 30 and 7 days before the date set by compliance.
+# 18.10: re-verification notices 30 and 7 days before the date set by compliance. The same
+# daily run opens the admin task of an open necessary review again if it was closed alone.
 REVERIFICATION_NOTICES_JOB = "reverification_notices"
 
 DEFAULT_SCHEDULED_JOB_NAMES = (
@@ -580,7 +581,10 @@ def _execute_scheduled_job(
         return _saved_opportunity_reminders_summary(as_of=as_of)
     if job_name == REVERIFICATION_NOTICES_JOB:
         compliance: Any = import_module("backend.apps.kyc_compliance.declarations")
-        return dict(compliance.send_reverification_notices(as_of=business_date(as_of)))
+        summary = dict(compliance.send_reverification_notices(as_of=business_date(as_of)))
+        # An open necessary review blocks new investments: it always has an open admin task.
+        summary["review_tasks_opened"] = list(compliance.sync_review_tasks())
+        return summary
     if actor is None:
         raise ScheduledJobValidationError(f"{job_name} requires an admin actor.")
     if job_name == MONTHLY_INVESTOR_STATEMENTS_JOB:

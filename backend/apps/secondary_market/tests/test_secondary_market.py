@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, time
 from importlib import import_module
 from typing import Any, TypedDict, cast
@@ -17,6 +18,7 @@ from django.utils import timezone
 from backend.apps.platform_core.domain.time import now_utc
 from backend.apps.platform_core.models import AuditEvent, Currency, DomainEvent, OutboxMessage
 from backend.apps.platform_core.models.base import AppendOnlyViolation
+from backend.apps.platform_core.services import prompt_email
 from backend.apps.platform_core.services.impersonation import (
     READONLY_IMPERSONATION_HEADER,
     issue_readonly_impersonation_token,
@@ -1312,6 +1314,7 @@ def test_secondary_market_api_refuses_late_listing_and_approve_answers_400(
 def test_postgres_admin_approve_runs_in_its_own_transaction(
     admin_user: Model,
     investor: Model,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """SECONDARY-04: approve used select_for_update outside a transaction (HTTP 500).
 
@@ -1331,15 +1334,18 @@ def test_postgres_admin_approve_runs_in_its_own_transaction(
     client = Client()
     client.force_login(cast(Any, admin_user))
 
-    response = client.post(
-        f"/api/v1/marketplace/secondary/admin/listings/{listing.id}/approve/",
-        {
-            "reason": "Reviewed.",
-            "disclosure_note": "Loan performs again.",
-            "idempotency_key": "secondary-pg-approve-key",
-        },
-        content_type="application/json",
-    )
+    # Finish the listing email's audit write before pytest flushes the database.
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        monkeypatch.setattr(prompt_email, "_executor", pool)
+        response = client.post(
+            f"/api/v1/marketplace/secondary/admin/listings/{listing.id}/approve/",
+            {
+                "reason": "Reviewed.",
+                "disclosure_note": "Loan performs again.",
+                "idempotency_key": "secondary-pg-approve-key",
+            },
+            content_type="application/json",
+        )
 
     assert response.status_code == 200
     assert response.json()["status"] == "active"

@@ -4,7 +4,7 @@
 import { t } from "../../../../i18n";
 import { formatPercent, formatRateBps } from "../../../../investorPortal/format";
 import type { TagTone } from "../../../components";
-import { frequencyWords } from "../../invest/loanFacts";
+import { DESIGN_SECURITY_GROUPS, collateralLabel, frequencyWords, securityGroupLabels } from "../../invest/loanFacts";
 import type { InvestmentState } from "./investmentModel";
 
 /** Status pill of an investment (design INV_STATUS): tone and label. */
@@ -68,44 +68,21 @@ export function cadenceText(repaymentType: string, frequency?: string | null) {
   }
 }
 
-const securityLabels: Record<string, string> = {
-  real_estate: "Property mortgage",
-  equipment: "Equipment pledge",
-  inventory: "Inventory pledge",
-  vehicle: "Vehicle pledge",
-  receivables: "Rights to payments",
-  invoices: "Invoice receivables",
-  share_pledge: "Company share pledge",
-  securities_pledge: "Securities pledge",
-  personal_guarantee: "Personal guarantee",
-  corporate_guarantee: "Company guarantee",
-  cash_collateral: "Cash collateral",
-  asset_backed: "Asset-backed security",
-  mixed_collateral: "Several securities",
-  other: "Other security",
-  unsecured_exception: "No collateral",
-  unsecured: "No collateral"
-};
-
-/** Readable name of a collateral type (the design's security names where it has one). */
+/** Readable name of a collateral type: the investor vocabulary (design names; older types by name). */
 export function securityLabel(collateralType: string) {
-  const label = securityLabels[collateralType];
-  if (label) return t(label);
-  const words = collateralType.replace(/_/g, " ").trim();
-  return words ? words.charAt(0).toUpperCase() + words.slice(1) : t("Security");
+  if (collateralType === "unsecured") return t("No collateral");
+  return collateralLabel(collateralType);
 }
 
 /**
- * The design's Smart Invest security groups. Our collateral types the design does not name stay
- * selectable under their own names: inventory and invoices join the matching group, the rest are in
- * "Other security".
+ * The design's Smart Invest security groups (U33-DEC-21, 2026-12-02): the seven security types of new
+ * loans. A saved preference with an older type keeps it until the investor clears it.
  */
-export const SECURITY_GROUPS: Array<{ key: string; label: string; types: string[] }> = [
-  { key: "physical", label: "Physical assets", types: ["real_estate", "equipment", "inventory", "vehicle"] },
-  { key: "rights", label: "Payment rights & shares", types: ["receivables", "invoices", "share_pledge", "securities_pledge"] },
-  { key: "guarantees", label: "Guarantees", types: ["personal_guarantee", "corporate_guarantee"] },
-  { key: "other", label: "Other security", types: ["cash_collateral", "asset_backed", "mixed_collateral", "other"] }
-];
+export const SECURITY_GROUPS: Array<{ key: string; label: string; types: string[] }> = DESIGN_SECURITY_GROUPS.map(({ group, types }) => ({
+  key: group,
+  label: securityGroupLabels[group],
+  types
+}));
 
 export const ALL_SECURED_TYPES = SECURITY_GROUPS.flatMap((group) => group.types);
 

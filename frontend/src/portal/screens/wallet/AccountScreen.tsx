@@ -157,9 +157,11 @@ function AccountCard({
           <div>
             <dt>
               {t("Reserved for investments")}{" "}
-              <InfoTip label={t("Reserved for investments")} title={t("Reserved for investments")}>
-                {t("Funds reserved for investments awaiting funding completion. If an investment does not proceed, the funds become available again.")}
-              </InfoTip>
+              <InfoTip
+                label={t("Reserved for investments")}
+                paragraphs={[t("Funds reserved for investments awaiting funding completion."), t("If an investment does not proceed, the funds become available again.")]}
+                title={t("Reserved for investments")}
+              />
             </dt>
             <dd>
               {reserved > 0

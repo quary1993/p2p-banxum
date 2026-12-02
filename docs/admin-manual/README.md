@@ -25,6 +25,8 @@ three flows: handle a declaration review, open a manual review or re-verificatio
 a loan. These have no figures yet.
 The re-audit fixes added two steps to "Verify the securities of a loan": upload a loan document and confirm its
 manual check (proof files for Loan Originator claims).
+The regression of 2 December 2026 changed the flow "Handle a declaration review": the review is decided in its task,
+the task does not close alone, and the investor is told at the close.
 `manual.html` was rendered again from this content (`node scripts/render.mjs`). `manual-print.html` and the PDF
 were built before these changes and still show the old sign-in: rebuild them with `bash scripts/build.sh` on a
 Mac with Google Chrome (a build on Linux uses other fonts and changes the layout). The figures are older captures: Finance Operations has

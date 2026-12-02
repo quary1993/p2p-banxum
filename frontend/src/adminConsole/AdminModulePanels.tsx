@@ -258,6 +258,7 @@ import {
   SettlementCalendarsCard
 } from "./ReturnsAndCalendars";
 import { CollectionAccountSelect } from "./CollectionAccountSelect";
+import { securityTypeLabel, securityTypeOptions } from "./securityTypes";
 import { PayoutIbanQueue } from "./PayoutIbans";
 
 type MutationLike = {
@@ -592,10 +593,6 @@ function splitMinorAmount(totalMinor: number, parts: number, index: number) {
   return base + (index < remainder ? 1 : 0);
 }
 
-// U33-DEC-38: every loan needs collateral or guarantees; the unsecured exception is not offered.
-const SECURED_COLLATERAL_TYPES = Object.values(CollateralTypeEnum).filter(
-  (value) => value !== CollateralTypeEnum.unsecured_exception
-);
 
 function previewScheduleRows(loan: Loan, businessDate: string): LoanInstallment[] {
   const term = Math.max(1, loan.term_months || 1);
@@ -1606,7 +1603,7 @@ function KycCaseDetailCard({ detail }: { detail: KycCaseDetail }) {
   );
 }
 
-function ManualKycDecisionForm({ cases, defaultCaseId }: { cases: KycAdminCase[]; defaultCaseId: string }) {
+export function ManualKycDecisionForm({ cases, defaultCaseId }: { cases: KycAdminCase[]; defaultCaseId: string }) {
   const [caseId, setCaseId] = useState(defaultCaseId);
   const [caseQuery, setCaseQuery] = useState(defaultCaseId);
   const [selectedOption, setSelectedOption] = useState<AdminLookupResult | null>(null);
@@ -1668,7 +1665,7 @@ function ManualKycDecisionForm({ cases, defaultCaseId }: { cases: KycAdminCase[]
   );
 }
 
-function AccountAccessForm({
+export function AccountAccessForm({
   defaultUserId = "",
   defaultUserQuery = ""
 }: {
@@ -1885,53 +1882,15 @@ export function FinanceOpsPanel() {
 }
 
 function OriginatorSettlementQueue() {
-  const businessDate = useAdminBusinessDate();
   const queueQuery = useOriginatorClaimsAdminSettlementsOutstandingList({
     query: { enabled: !isFixturePreview, retry: false }
   });
   const rows: OriginatorSettlementQueueRow[] = queueQuery.data ?? [];
-  const [selectedKey, setSelectedKey] = useState("");
-  const selected = rows.find((row) => `${row.originator_id}:${row.currency}` === selectedKey)
-    ?? rows[0];
-  const [bookingDate, setBookingDate] = useState(businessDate);
-  const [valueDate, setValueDate] = useState(businessDate);
-  const [collectionAccount, setCollectionAccount] = useState(defaultCollectionAccount);
-  const [bankReference, setBankReference] = useState("");
-  const [paymentReference, setPaymentReference] = useState("");
-  const [evidenceReference, setEvidenceReference] = useState("");
-  const [notes, setNotes] = useState("");
-  const [preview, setPreview] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | undefined>();
-  const mutation = useOriginatorClaimsAdminSettlementsCreate({
-    mutation: {
-      onSuccess: (response) => {
-        setSuccess(`Settled ${response.currency} ${formatMoneyMinor(response.amount_minor, response.currency)} to the Loan Originator.`);
-        void queueQuery.refetch();
-      }
-    }
-  });
-
-  function settle() {
-    if (!selected) return;
-    const data: OriginatorSettlementRequest = withIdempotencyKey("originator-settlement", {
-      originator_id: selected.originator_id,
-      currency: selected.currency,
-      purchase_ids: selected.purchase_ids,
-      repayment_ids: selected.repayment_ids,
-      booking_date: bookingDate,
-      value_date: valueDate,
-      collection_account_identifier: collectionAccount,
-      bank_reference: bankReference,
-      payment_reference: paymentReference,
-      evidence_reference: evidenceReference,
-      notes
-    });
-    if (isFixturePreview) {
-      setPreview("The selected originator purchase and servicing payables would be settled as one bank batch.");
-      return;
-    }
-    mutation.mutate({ data });
-  }
+  const [selectedKey, setSelectedKey] = useAdminParam("settlement");
+  const selected = selectedKey
+    ? rows.find((row) => `${row.originator_id}:${row.currency}` === selectedKey)
+    : rows[0];
+  const [success, setSuccess] = useState("");
 
   return (
     <Card padded>
@@ -1954,24 +1913,74 @@ function OriginatorSettlementQueue() {
         <Empty icon="checkCircle" title="No Loan Originator payables">Purchase and servicing payables awaiting batch settlement appear here.</Empty>
       )}
       {selected ? (
-        <div className="admin-form-panel" style={{ marginTop: 16 }}>
-          <div className="admin-context-bar"><strong>{selected.originator_name}</strong><span>{selected.currency}</span><Money amountMinor={selected.amount_minor} currency={selected.currency} /><span>Due {formatDateTime(selected.settlement_due_at)}</span></div>
-          <FieldGrid>
-            <TextInput label="Booking date" onChange={setBookingDate} required type="date" value={bookingDate} />
-            <TextInput label="Value date" onChange={setValueDate} required type="date" value={valueDate} />
-            <TextInput label="Collection account" onChange={setCollectionAccount} required value={collectionAccount} />
-            <TextInput label="Bank reference" onChange={setBankReference} value={bankReference} />
-            <TextInput label="Payment reference" onChange={setPaymentReference} value={paymentReference} />
-            <TextInput label="Evidence reference" onChange={setEvidenceReference} value={evidenceReference} />
-          </FieldGrid>
-          <TextAreaInput label="Settlement notes" onChange={setNotes} value={notes} />
-          <Button disabled={mutation.isPending} onClick={settle} variant="primary">{mutation.isPending ? "Settling..." : "Finalize originator batch settlement"}</Button>
-          {mutation.error ? <Banner tone="bad" title="Settlement failed">{errorMessage(mutation.error)}</Banner> : null}
-          {preview ? <Banner tone="info" title="Preview action">{preview}</Banner> : null}
-          {success ? <Banner tone="ok" title="Settlement finalized">{success}</Banner> : null}
-        </div>
+        <OriginatorSettlementForm
+          key={`${selected.originator_id}:${selected.currency}`}
+          selected={selected}
+          onSettled={(message) => { setSuccess(message); void queueQuery.refetch(); }}
+        />
+      ) : selectedKey && queueQuery.isSuccess ? (
+        <Banner tone="info" title="Settlement batch unavailable">This batch is no longer in the outstanding queue.</Banner>
       ) : null}
+      {success ? <Banner tone="ok" title="Settlement finalized">{success}</Banner> : null}
     </Card>
+  );
+}
+
+function OriginatorSettlementForm({ selected, onSettled }: {
+  selected: OriginatorSettlementQueueRow; onSettled: (message: string) => void;
+}) {
+  const businessDate = useAdminBusinessDate();
+  const [bookingDate, setBookingDate] = useState(businessDate);
+  const [valueDate, setValueDate] = useState(businessDate);
+  const [collectionAccount, setCollectionAccount] = useState(defaultCollectionAccount);
+  const [bankReference, setBankReference] = useState("");
+  const [paymentReference, setPaymentReference] = useState("");
+  const [evidenceReference, setEvidenceReference] = useState("");
+  const [notes, setNotes] = useState("");
+  const [preview, setPreview] = useState<string | null>(null);
+  const mutation = useOriginatorClaimsAdminSettlementsCreate({
+    mutation: {
+      onSuccess: (response) => onSettled(`Settled ${response.currency} ${formatMoneyMinor(response.amount_minor, response.currency)} to ${selected.originator_name}.`)
+    }
+  });
+
+  function settle() {
+    const data: OriginatorSettlementRequest = withIdempotencyKey("originator-settlement", {
+      originator_id: selected.originator_id,
+      currency: selected.currency,
+      purchase_ids: selected.purchase_ids,
+      repayment_ids: selected.repayment_ids,
+      booking_date: bookingDate,
+      value_date: valueDate,
+      collection_account_identifier: collectionAccount,
+      bank_reference: bankReference,
+      payment_reference: paymentReference,
+      evidence_reference: evidenceReference,
+      notes
+    });
+    if (isFixturePreview) {
+      setPreview("The selected originator purchase and servicing payables would be settled as one bank batch.");
+      return;
+    }
+    mutation.mutate({ data });
+  }
+
+  return (
+    <div className="admin-form-panel" style={{ marginTop: 16 }}>
+      <div className="admin-context-bar"><strong>{selected.originator_name}</strong><span>{selected.currency}</span><Money amountMinor={selected.amount_minor} currency={selected.currency} /><span>Due {formatDateTime(selected.settlement_due_at)}</span></div>
+      <FieldGrid>
+        <TextInput label="Booking date" onChange={setBookingDate} required type="date" value={bookingDate} />
+        <TextInput label="Value date" onChange={setValueDate} required type="date" value={valueDate} />
+        <TextInput label="Collection account" onChange={setCollectionAccount} required value={collectionAccount} />
+        <TextInput label="Bank reference" onChange={setBankReference} value={bankReference} />
+        <TextInput label="Payment reference" onChange={setPaymentReference} value={paymentReference} />
+        <TextInput label="Evidence reference" onChange={setEvidenceReference} value={evidenceReference} />
+      </FieldGrid>
+      <TextAreaInput label="Settlement notes" onChange={setNotes} value={notes} />
+      <Button disabled={mutation.isPending} onClick={settle} variant="primary">{mutation.isPending ? "Settling..." : "Finalize originator batch settlement"}</Button>
+      {mutation.error ? <Banner tone="bad" title="Settlement failed">{errorMessage(mutation.error)}</Banner> : null}
+      {preview ? <Banner tone="info" title="Preview action">{preview}</Banner> : null}
+    </div>
   );
 }
 
@@ -3155,7 +3164,7 @@ export function LoansPanel() {
                           <span className="mono muted">{loan.id}</span>
                           {loan.security_overview.length ? (
                             <span className="muted">
-                              Securities: {loan.security_overview.map((item) => `${labelize(item.security_type)}${item.status === "released" ? " (released)" : ""}`).join(", ")}
+                              Securities: {loan.security_overview.map((item) => `${securityTypeLabel(item.security_type)}${item.status === "released" ? " (released)" : ""}`).join(", ")}
                             </span>
                           ) : null}
                         </div>
@@ -3649,7 +3658,7 @@ function OriginatorLoanCreateForm({
         <TextInput integer hint="0-10,000 bps. Applied after the investor's pro-rata principal share; 5,000 means investors receive 50% of their proportional penalty." label="Investor penalty participation bps" onChange={setPenaltyParticipationBps} required type="number" value={penaltyParticipationBps} />
         <SelectInput label="Repayment type" onChange={setRepaymentType} options={Object.values(RepaymentTypeEnum)} value={repaymentType} />
         <TextInput integer label="Interest-only months" onChange={setInterestOnlyMonths} value={interestOnlyMonths} />
-        <SelectInput label="Collateral type" onChange={setCollateralType} options={SECURED_COLLATERAL_TYPES} value={collateralType} />
+        <SelectInput label="Collateral type" onChange={setCollateralType} optionLabel={securityTypeLabel} options={securityTypeOptions(detail?.collateral_type)} value={collateralType} />
         <MoneyMinorInput currency={currency} label="Collateral value minor units" onChange={setCollateralValue} required value={collateralValue} />
         <SelectInput label="Risk rating" onChange={setRiskRating} options={Object.values(RiskRatingEnum)} value={riskRating} />
         <TextInput label="Import as-of date" onChange={setAsOfDate} required type="date" value={asOfDate} />
@@ -4414,7 +4423,7 @@ function BorrowerEditForm({ borrower, onSaved }: { borrower: BorrowerEntity; onS
  * 500,000, no creditor limit; 10/20: 10 creditors per financing, 20 per borrower), its external
  * debts and the SNB reference rate used to count EUR amounts in CHF.
  */
-function SwissCreditorModePanel({ uid }: { uid: string }) {
+export function SwissCreditorModePanel({ uid }: { uid: string }) {
   const businessDate = useAdminBusinessDate();
   const queryClient = useQueryClient();
   const overview = useEntitiesAdminCreditorModeRetrieve(uid, { query: { enabled: !isFixturePreview, retry: false } });
@@ -4829,7 +4838,7 @@ function LoanCreateForm({ defaultBorrowerId, onCreated }: { defaultBorrowerId: s
           <SelectInput label="Purpose" onChange={setPurpose} options={Object.values(PurposeEnum)} value={purpose} />
           <SelectInput label="Repayment type" onChange={setRepaymentType} options={NEW_DIRECT_REPAYMENT_TYPES} value={repaymentType} />
           <InterestOnlyMonthsInput onChange={setInterestOnlyMonths} repaymentType={repaymentType} termMonths={termMonths} value={interestOnlyMonths} />
-          <SelectInput label="Collateral type" onChange={setCollateralType} options={SECURED_COLLATERAL_TYPES} value={collateralType} />
+          <SelectInput label="Collateral type" onChange={setCollateralType} optionLabel={securityTypeLabel} options={securityTypeOptions()} value={collateralType} />
           <MoneyMinorInput currency={currency} label="Collateral value minor" onChange={setCollateralValue} required value={collateralValue} />
           <SelectInput label="Risk rating" onChange={setRiskRating} options={Object.values(RiskRatingEnum)} value={riskRating} />
           <SelectInput label="Payment frequency" onChange={setFrequency} options={PAYMENT_FREQUENCIES} value={frequency} />
@@ -5002,7 +5011,7 @@ function LoanEditForm({ loan, onSaved }: { loan: Loan; onSaved?: () => void }) {
           <SelectInput label="Purpose" onChange={setPurpose} options={Object.values(PurposeEnum)} value={purpose} />
           <SelectInput label="Repayment type" onChange={setRepaymentType} options={loan.repayment_type === RepaymentTypeEnum.amortizing_principal_interest ? Object.values(RepaymentTypeEnum) : NEW_DIRECT_REPAYMENT_TYPES} value={repaymentType} />
           <InterestOnlyMonthsInput onChange={setInterestOnlyMonths} repaymentType={repaymentType} termMonths={termMonths} value={interestOnlyMonths} />
-          <SelectInput label="Collateral type" onChange={setCollateralType} options={SECURED_COLLATERAL_TYPES} value={collateralType} />
+          <SelectInput label="Collateral type" onChange={setCollateralType} optionLabel={securityTypeLabel} options={securityTypeOptions(loan.collateral_type)} value={collateralType} />
           <MoneyMinorInput currency={loan.currency} label="Collateral value minor" onChange={setCollateralValue} required value={collateralValue} />
           <SelectInput label="Risk rating" onChange={setRiskRating} options={Object.values(RiskRatingEnum)} value={riskRating} />
           <TextInput
@@ -6509,11 +6518,8 @@ function LoanStatusDaysForm({ loan, onDone }: { loan: Loan; onDone: () => void }
 }
 
 const GUARANTEE_TYPES: string[] = [CollateralTypeEnum.corporate_guarantee, CollateralTypeEnum.personal_guarantee];
-// New entries: no unsecured exception (U33-DEC-38); "mixed" and "asset backed" stay on old records only;
-// invoices are closed for new securities (Q15: record the claim as Receivables with the invoice attached).
-const NEW_SECURITY_TYPES: LoanCollateralType[] = SECURED_COLLATERAL_TYPES.filter(
-  (value) => value !== CollateralTypeEnum.mixed_collateral && value !== CollateralTypeEnum.asset_backed && value !== CollateralTypeEnum.invoices
-);
+// New entries: only the design's seven types (U33-DEC-21, 2026-12-02; securityTypes.ts). A security that
+// already has another type keeps it (Q15: invoices are recorded as Rights to payments with the invoice).
 // F16: the asset types that count in the loan-to-value by default when they have a value.
 const LTV_ASSET_TYPES: string[] = [
   CollateralTypeEnum.real_estate,
@@ -6644,9 +6650,8 @@ function LoanSecuritiesForm({ loan, onDone }: { loan: Loan; onDone: () => void }
   // The box shows the server's choice, or the default of the type for a new security.
   const countsInLtv = draft ? (guarantee ? false : draft.countsInLtv ?? (LTV_ASSET_TYPES.includes(draft.securityType) && Boolean(draft.value.trim() || draft.valuationAmount.trim()))) : false;
   const set = (patch: Partial<SecurityDraft>) => setDraft((current) => (current ? { ...current, ...patch } : current));
-  const typeOptions = draft && !NEW_SECURITY_TYPES.includes(draft.securityType as LoanCollateralType)
-    ? [draft.securityType as LoanCollateralType, ...NEW_SECURITY_TYPES]
-    : NEW_SECURITY_TYPES;
+  const savedType = draft?.id ? securities.find((item) => item.id === draft.id)?.security_type : undefined;
+  const typeOptions: LoanCollateralType[] = securityTypeOptions(savedType);
   const draftError = !draft
     ? ""
     : draft.securityType === CollateralTypeEnum.other && !draft.description.trim()
@@ -6694,7 +6699,7 @@ function LoanSecuritiesForm({ loan, onDone }: { loan: Loan; onDone: () => void }
               {securities.map((security, index) => (
                 <tr key={security.id}>
                   <td>
-                    {labelize(security.security_type)}
+                    {securityTypeLabel(security.security_type)}
                     {security.is_main ? <> <span className="admin-pill">Main</span></> : null}
                     {security.description ? <small className="muted"> · {security.description}</small> : null}
                   </td>
@@ -6717,8 +6722,8 @@ function LoanSecuritiesForm({ loan, onDone }: { loan: Loan; onDone: () => void }
                   <td>
                     {canMove ? (
                       <>
-                        <button aria-label={`Move ${labelize(security.security_type)} up`} className="link" disabled={busy || index === 0} onClick={() => moveSecurity(security.id, "up")} type="button">↑</button>{" "}
-                        <button aria-label={`Move ${labelize(security.security_type)} down`} className="link" disabled={busy || index === securities.length - 1} onClick={() => moveSecurity(security.id, "down")} type="button">↓</button>{" · "}
+                        <button aria-label={`Move ${securityTypeLabel(security.security_type)} up`} className="link" disabled={busy || index === 0} onClick={() => moveSecurity(security.id, "up")} type="button">↑</button>{" "}
+                        <button aria-label={`Move ${securityTypeLabel(security.security_type)} down`} className="link" disabled={busy || index === securities.length - 1} onClick={() => moveSecurity(security.id, "down")} type="button">↓</button>{" · "}
                       </>
                     ) : null}
                     <button className="link" onClick={() => setDraft(securityDraft(security))} type="button">Edit</button>
@@ -6751,7 +6756,7 @@ function LoanSecuritiesForm({ loan, onDone }: { loan: Loan; onDone: () => void }
       {draft ? (
         <div className="admin-form-panel">
           <FieldGrid>
-            <SelectInput<LoanCollateralType> label="Security type" onChange={(value) => set({ securityType: value })} options={typeOptions} value={draft.securityType as LoanCollateralType} />
+            <SelectInput<LoanCollateralType> label="Security type" onChange={(value) => set({ securityType: value })} optionLabel={securityTypeLabel} options={typeOptions} value={draft.securityType as LoanCollateralType} />
             <TextInput label={guarantee ? "Guarantor" : "Owner / rights holder"} onChange={(value) => set({ holderName: value })} value={draft.holderName} />
             <TextInput hint="1 is first rank." integer label="Rank" onChange={(value) => set({ rank: value })} value={draft.rank} />
             <SelectInput<SecurityStatusOption> label="Status" onChange={(value) => set({ status: value })} optionLabel={(option) => securityStatusText[option]} options={SECURITY_STATUS_OPTIONS} value={draft.status} />

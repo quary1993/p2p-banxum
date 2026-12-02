@@ -3479,6 +3479,84 @@ table.tbl tfoot.schedule-totals th.num,
   gap: 18px;
 }
 
+/* Task view: a wide drawer. The work of the task is on the left (the controls of its record);
+   the task record, its form and its history are on the right. */
+.modal.drawer.xwide {
+  max-height: 100vh;
+  max-width: min(1280px, calc(100vw - 32px));
+}
+
+.admin-task-view {
+  align-items: start;
+  display: grid;
+  gap: 24px 28px;
+  grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+}
+
+/* One column that cannot grow past its track: a wide table or card inside scrolls or wraps. */
+.admin-task-main,
+.admin-task-side,
+.admin-task-side > form,
+.admin-task-action {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.admin-task-action .table-wrap,
+.admin-task-action table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.admin-task-side {
+  border-left: 1px solid var(--line);
+  padding-left: 28px;
+}
+
+.admin-task-about p {
+  color: var(--ink-2);
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+}
+
+.admin-task-action {
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.admin-task-action h4,
+.admin-task-about h4,
+.admin-task-account h4 {
+  margin: 0;
+}
+
+.admin-task-account {
+  display: grid;
+  gap: 8px;
+}
+
+@media (max-width: 1080px) {
+  .admin-task-view {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-task-side {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding-left: 0;
+    padding-top: 20px;
+  }
+}
+
+@media (max-width: 560px) {
+  .modal.drawer.xwide {
+    max-width: 100%;
+  }
+}
+
 .admin-detail-grid,
 .admin-meta {
   border: 1px solid var(--line);

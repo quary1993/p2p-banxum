@@ -130,6 +130,7 @@ def test_a_trigger_opens_a_necessary_review_that_blocks_until_compliance_closes_
             actor=officer,
             review_id=str(review.id),
             decision="more_information",
+            expected_declaration_version=2,
             investor_message="Please describe the function of the person.",
         )
     )
@@ -137,7 +138,11 @@ def test_a_trigger_opens_a_necessary_review_that_blocks_until_compliance_closes_
     assert OutboxMessage.objects.filter(topic="email.compliance_more_information").exists()
     services.decide_review(
         services.DecideReviewCommand(
-            actor=officer, review_id=str(review.id), decision="close", note="No PEP link found."
+            actor=officer,
+            review_id=str(review.id),
+            decision="close",
+            expected_declaration_version=2,
+            note="No PEP link found.",
         )
     )
     assert services.investment_block(investor) is None
@@ -167,7 +172,11 @@ def test_only_the_compliance_role_decides_and_only_a_superadmin_grants_roles() -
     with pytest.raises(services.DeclarationsPermissionError):
         services.decide_review(
             services.DecideReviewCommand(
-                actor=plain_admin, review_id=str(review.id), decision="close", note="ok ok ok"
+                actor=plain_admin,
+                review_id=str(review.id),
+                decision="close",
+                expected_declaration_version=1,
+                note="ok ok ok",
             )
         )
     with pytest.raises(services.DeclarationsPermissionError):
@@ -186,7 +195,11 @@ def test_only_the_compliance_role_decides_and_only_a_superadmin_grants_roles() -
     plain_admin.refresh_from_db()
     services.decide_review(
         services.DecideReviewCommand(
-            actor=plain_admin, review_id=str(review.id), decision="close", note="Checked by deputy."
+            actor=plain_admin,
+            review_id=str(review.id),
+            decision="close",
+            expected_declaration_version=1,
+            note="Checked by deputy.",
         )
     )
     with pytest.raises(services.DeclarationsError, match="admin accounts"):
@@ -273,7 +286,11 @@ def test_api_for_investor_and_compliance() -> None:
     review_id = reviews.json()[0]["id"]
     closed = staff.post(
         f"/api/v1/kyc/admin/compliance/reviews/{review_id}/decision/",
-        {"decision": "close", "note": "Volume explained by a property sale."},
+        {
+            "decision": "close",
+            "expected_declaration_version": 1,
+            "note": "Volume explained by a property sale.",
+        },
         content_type="application/json",
     )
     assert closed.status_code == 200 and closed.json()["status"] == "closed"
@@ -377,6 +394,7 @@ def test_one_unresolved_necessary_review_with_its_history() -> None:
             actor=officer,
             review_id=str(joined.id),
             decision="more_information",
+            expected_declaration_version=1,
             investor_message="Please describe the function of the person.",
         )
     )
@@ -389,7 +407,11 @@ def test_one_unresolved_necessary_review_with_its_history() -> None:
     ]
     services.decide_review(
         services.DecideReviewCommand(
-            actor=officer, review_id=str(joined.id), decision="close", note="Function explained."
+            actor=officer,
+            review_id=str(joined.id),
+            decision="close",
+            expected_declaration_version=2,
+            note="Function explained.",
         )
     )
     task = task_model.objects.get(

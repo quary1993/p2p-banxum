@@ -16,7 +16,7 @@ from urllib.request import Request, urlopen
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
-from django.db.models import Model
+from django.db.models import F, Model, Q
 from django.utils import timezone
 
 from backend.apps.kyc_compliance.models import (
@@ -424,6 +424,77 @@ def _verified_identity(payload: dict[str, Any]) -> dict[str, Any]:
     if name:
         identity["verified_full_name"] = name
     return identity
+
+
+# The Didit decision sections the investor reads as checks (Verification details). Only which checks
+# were made is shown, never their findings: AML results stay with compliance.
+VERIFICATION_CHECK_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("id_document", ("id_verification", "id_verifications")),
+    ("liveness", ("liveness", "liveness_checks")),
+    ("face_match", ("face_match", "face_matches")),
+    ("aml_screening", ("aml", "aml_screening", "aml_screenings")),
+    ("proof_of_address", ("poa", "poa_verification", "poa_verifications")),
+)
+
+
+def verification_checks(payload: dict[str, Any]) -> list[str]:
+    """The checks a Didit decision contains, in the order of VERIFICATION_CHECK_SECTIONS."""
+    containers = [payload, _decision_payload(payload)]
+    checks: list[str] = []
+    for check, keys in VERIFICATION_CHECK_SECTIONS:
+        values = [container.get(key) for container in containers for key in keys]
+        if any(isinstance(value, dict | list) and value for value in values):
+            checks.append(check)
+    return checks
+
+
+def investor_verification_summary(case: KycVerificationCase | None) -> dict[str, Any]:
+    """What Settings > Verification details shows for an approved identity check.
+
+    The date of the Didit decision, the checks it contains and, when our compliance team approved
+    the case by hand, the date of that approval. Empty values until the case is approved.
+    """
+    empty: dict[str, Any] = {
+        "verified_at": None,
+        "verification_checks": [],
+        "compliance_approved_at": None,
+    }
+    if case is None or case.status != KycStatus.APPROVED:
+        return empty
+    approval = KycManualReviewDecision.objects.filter(
+        case=case, decision=KycManualReviewDecisionType.APPROVE, decided_at=case.decision_at
+    ).first()
+    # A callback without a session ID can still be attributed if it set the case decision.
+    session_match = Q(provider_session_id=case.provider_session_id) | Q(
+        provider_session_id="", processed_at=case.decision_at
+    )
+    events = (
+        KycProviderEvent.objects.filter(session_match, case=case)
+        .exclude(session__purpose=KycSessionPurpose.ACCOUNT_RECOVERY)
+        .filter(
+            Q(session__superseded_at__isnull=True)
+            | Q(processed_at__lte=F("session__superseded_at"))
+        )
+        .filter(normalized_status__in=TERMINAL_DECISION_STATUSES)
+        .order_by("processed_at", "id")
+    )
+    if approval:
+        events = events.filter(processed_at__lte=approval.decided_at)
+    verified_at = None
+    checks: set[str] = set()
+    for event in events.iterator():
+        # A successful provider check can still require an officer to clear a risk flag.
+        if normalize_didit_status(provider_status=event.provider_status) == KycStatus.APPROVED:
+            if verified_at is None:
+                verified_at = event.processed_at
+            checks.update(verification_checks(event.raw_payload))
+        elif approval and event.normalized_status in MANUAL_REVIEW_STATUSES:
+            checks.update(verification_checks(event.raw_payload))
+    return {
+        "verified_at": verified_at,
+        "verification_checks": [name for name, _ in VERIFICATION_CHECK_SECTIONS if name in checks],
+        "compliance_approved_at": approval.decided_at if approval is not None else None,
+    }
 
 
 def verified_document_name(payload: dict[str, Any]) -> str:

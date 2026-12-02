@@ -5,7 +5,9 @@
  * loan (security verifier). The server checks each role; these screens only show the actions.
  */
 import { useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { useAdminParam } from "./adminRoute";
+import { ApiClientError } from "../api/client/httpClient";
 
 import {
   useV1AdminOpsLookupsInvestorsList,
@@ -31,6 +33,7 @@ import {
 import { isFixturePreview } from "../investorPortal/data";
 import { formatDate, formatDateTime, formatMoneyMinor } from "../investorPortal/format";
 import { Banner, Button, Card, Chip, Empty, Field } from "../investorPortal/ui";
+import { securityTypeLabel } from "./securityTypes";
 
 function errorMessage(error: unknown) {
   if (error instanceof Error) return error.message;
@@ -50,10 +53,17 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 
 export function DeclarationReviewsCard() {
-  const [filter, setFilter] = useState<"open" | "closed">("open");
+  // The filter and the open review live in the URL (/admin/compliance?reviews=closed&review=<id>),
+  // so a task or a shared link opens the same review.
+  const [filterParam, setFilterParam] = useAdminParam("reviews", "open");
+  const filter: "open" | "closed" = filterParam === "closed" ? "closed" : "open";
+  const setFilter = (next: "open" | "closed") => setFilterParam(next);
   const query = useV1KycAdminComplianceReviewsList({ status: filter }, { query: { enabled: !isFixturePreview, retry: false } });
   const reviews = query.data ?? [];
-  const [selected, setSelected] = useState<ComplianceReview | null>(null);
+  const [selectedId, setSelectedId] = useAdminParam("review");
+  // Read from the list, so the status on the screen is the current one after a decision.
+  const selected = reviews.find((review) => review.id === selectedId) ?? null;
+  const setSelected = (review: ComplianceReview | null) => setSelectedId(review?.id ?? "");
   if (isFixturePreview) return <Banner tone="info" title="Declaration reviews">Shown with live data only.</Banner>;
   return (
     <Card padded>
@@ -99,12 +109,31 @@ export function DeclarationReviewsCard() {
       ) : (
         <Empty title={filter === "open" ? "No open review" : "No closed review"}>Reviews appear here when an investor's answers need one.</Empty>
       )}
-      {selected ? <ReviewFile onDone={() => setSelected(null)} review={selected} /> : null}
+      {selected ? <ReviewFile key={selected.id} onDone={() => setSelected(null)} review={selected} /> : null}
     </Card>
   );
 }
 
-function ReviewFile({ review, onDone }: { review: ComplianceReview; onDone: () => void }) {
+/** The investor's file and the decision of one review. Used in Compliance and in the review's task. */
+export function ReviewFile({ review, onDone }: { review: ComplianceReview; onDone: () => void }) {
+  return (
+    <div className="admin-form-panel" style={{ marginTop: 16 }}>
+      <InvestorFile
+        key={review.id}
+        email={review.investor_email}
+        investorId={review.investor_id}
+        name={review.investor_name}
+        afterAnswers={(version, reload) => (
+          <ReviewDecision key={version ?? "empty"} onDone={onDone} reload={reload} review={review} version={version} />
+        )}
+      />
+    </div>
+  );
+}
+
+function ReviewDecision({ review, onDone, version, reload }: {
+  review: ComplianceReview; onDone: () => void; version: number | null; reload: () => void;
+}) {
   const queryClient = useQueryClient();
   const [note, setNote] = useState("");
   const [message, setMessage] = useState("");
@@ -112,33 +141,53 @@ function ReviewFile({ review, onDone }: { review: ComplianceReview; onDone: () =
   const decision = useV1KycAdminComplianceReviewsDecisionCreate({
     mutation: {
       onSuccess: (data) => {
-        setResult(data.status === "closed" ? "The review is closed." : "The investor was asked for more information.");
+        setResult(
+          data.status === "closed"
+            ? (data.necessary ? "The review is closed and its task is resolved." : "The review is closed.")
+            : "The investor was asked for more information. The review waits for the new declaration."
+        );
+        setMessage("");
         void queryClient.invalidateQueries();
         if (data.status === "closed") onDone();
       }
     }
   });
+  const trimmedMessage = message.trim();
+  const stale = decision.error instanceof ApiClientError && decision.error.status === 409;
   return (
-    <div className="admin-form-panel" style={{ marginTop: 16 }}>
-      <InvestorFile investorId={review.investor_id} name={review.investor_name} email={review.investor_email} />
+    <>
       {review.status !== "closed" ? (
-        <form className="admin-action-form" onSubmit={(event: FormEvent) => { event.preventDefault(); decision.mutate({ reviewId: review.id, data: { decision: "close", note } }); }}>
+        <form
+          className="admin-action-form"
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault();
+            // A message written here goes to the investor with the closing notice.
+            decision.mutate({ reviewId: review.id, data: { decision: "close", expected_declaration_version: version, note, ...(trimmedMessage ? { investor_message: trimmedMessage } : {}) } });
+          }}
+        >
           <h4>Decision</h4>
-          <Field label="Outcome (recorded with your name)">
+          {review.status === "more_information" ? (
+            <p className="muted">You asked the investor for more information: &ldquo;{review.investor_message}&rdquo; The review opens again when the investor sends a new declaration.</p>
+          ) : null}
+          <Field hint="Internal. Needed to close the review." label="Outcome (recorded with your name)">
             <textarea aria-label="Outcome" onChange={(event) => setNote(event.target.value)} rows={2} value={note} />
           </Field>
-          <Field hint="Sent to the investor by email." label="Message to the investor">
+          <Field
+            hint={`Sent to the investor by email and as a portal notice. Optional when you close the review${review.necessary ? " (the investor always hears that the review is closed)" : ""}; needed when you ask for more information.`}
+            label="Message to the investor"
+          >
             <textarea aria-label="Message to the investor" onChange={(event) => setMessage(event.target.value)} rows={2} value={message} />
           </Field>
           <div className="row gap-8 wrap">
-            <Button disabled={note.trim().length < 5 || decision.isPending} type="submit" variant="primary">Close the review</Button>
-            <Button disabled={message.trim().length < 5 || decision.isPending} onClick={() => decision.mutate({ reviewId: review.id, data: { decision: "more_information", investor_message: message } })}>Ask for more information</Button>
+            <Button disabled={note.trim().length < 5 || decision.isPending || stale} type="submit" variant="primary">{trimmedMessage ? "Close the review and send the message" : "Close the review"}</Button>
+            <Button disabled={trimmedMessage.length < 5 || decision.isPending || stale} onClick={() => decision.mutate({ reviewId: review.id, data: { decision: "more_information", expected_declaration_version: version, investor_message: trimmedMessage } })}>Ask for more information</Button>
           </div>
         </form>
       ) : <p className="muted">Closed {review.closed_at ? formatDateTime(review.closed_at) : ""}: {review.outcome_note}</p>}
       {decision.error ? <Banner tone="bad" title="Action failed">{errorMessage(decision.error)}</Banner> : null}
+      {stale ? <Button onClick={reload}>Reload declaration</Button> : null}
       {result ? <Banner tone="ok" title="Done">{result}</Banner> : null}
-    </div>
+    </>
   );
 }
 
@@ -146,11 +195,24 @@ function ReviewFile({ review, onDone }: { review: ComplianceReview; onDone: () =
  * re-verification date without an existing review. */
 export function InvestorComplianceCard() {
   const [search, setSearch] = useState("");
-  const [chosen, setChosen] = useState<{ id: string; label: string; meta: string } | null>(null);
+  // The open file lives in the URL (/admin/compliance?investor=<id>): a task opens the screen with
+  // its investor selected.
+  const [investorId, setInvestorId] = useAdminParam("investor");
+  const [picked, setPicked] = useState<{ id: string; label: string; meta: string } | null>(null);
   const term = search.trim();
   const lookup = useV1AdminOpsLookupsInvestorsList({ q: term, limit: 10 }, { query: { enabled: !isFixturePreview && term.length >= 2, retry: false } });
+  const known = picked?.id === investorId ? picked : null;
+  const named = useV1AdminOpsLookupsInvestorsList({ q: investorId, limit: 5 }, { query: { enabled: !isFixturePreview && Boolean(investorId) && !known, retry: false } });
   if (isFixturePreview) return null;
   const results = lookup.data ?? [];
+  const fromLink = named.data?.find((item) => item.id === investorId);
+  const chosen = !investorId
+    ? null
+    : known ?? { id: investorId, label: fromLink?.label ?? "Investor", meta: fromLink?.meta ?? investorId };
+  const setChosen = (item: { id: string; label: string; meta: string }) => {
+    setPicked(item);
+    setInvestorId(item.id);
+  };
   return (
     <Card padded>
       <h3>Investor compliance file</h3>
@@ -174,7 +236,7 @@ export function InvestorComplianceCard() {
         </ul>
       ) : null}
       {chosen ? (
-        <div className="admin-form-panel" style={{ marginTop: 16 }}>
+        <div key={chosen.id} className="admin-form-panel" style={{ marginTop: 16 }}>
           <InvestorFile investorId={chosen.id} name={chosen.label} email={chosen.meta} />
           <ManualReviewForm investorId={chosen.id} />
         </div>
@@ -210,8 +272,20 @@ function ManualReviewForm({ investorId }: { investorId: string }) {
   );
 }
 
-/** The investor's declarations and the re-verification date (used with or without a review). */
-function InvestorFile({ investorId, name, email }: { investorId: string; name: string; email: string }) {
+const BAND_LABELS: Record<string, string> = {
+  under_10k: "Under 10,000",
+  "10k_50k": "10,000 - 50,000",
+  "50k_250k": "50,000 - 250,000",
+  over_250k: "Over 250,000"
+};
+const PEP_LABELS: Record<string, string> = { no: "No", yes: "Yes", not_sure: "Not sure" };
+
+/** The investor's declarations and the re-verification date (used with or without a review).
+ * `afterAnswers` (the decision of a review) is shown between the answers and the date. */
+function InvestorFile({ investorId, name, email, afterAnswers }: {
+  investorId: string; name: string; email: string;
+  afterAnswers?: (version: number | null, reload: () => void) => ReactNode;
+}) {
   const queryClient = useQueryClient();
   const file = useV1KycAdminComplianceInvestorsRetrieve(investorId, { query: { retry: false } });
   const [dueDate, setDueDate] = useState("");
@@ -237,11 +311,12 @@ function InvestorFile({ investorId, name, email }: { investorId: string; name: s
         <dl className="admin-review-list">
           <div className="admin-review-row"><span>Beneficial owner</span><strong>{latest.beneficial_owner_is_self ? "The investor" : latest.beneficial_owner_name}</strong></div>
           <div className="admin-review-row"><span>Sources of funds</span><strong>{latest.sources_of_funds.map((key) => SOURCE_LABELS[key] ?? key).join(", ")}{latest.savings_origin ? ` (savings: ${latest.savings_origin})` : ""}{latest.source_other_text ? ` (other: ${latest.source_other_text})` : ""}</strong></div>
-          <div className="admin-review-row"><span>PEP</span><strong>{latest.pep_status}{latest.pep_person ? ` · ${latest.pep_person}, ${latest.pep_relation}, ${latest.pep_function}, ${latest.pep_country}` : ""}</strong></div>
-          <div className="admin-review-row"><span>Yearly volume</span><strong>{latest.yearly_volume_band}</strong></div>
+          <div className="admin-review-row"><span>PEP</span><strong>{PEP_LABELS[latest.pep_status] ?? latest.pep_status}{latest.pep_person ? ` · ${latest.pep_person}, ${latest.pep_relation}, ${latest.pep_function}, ${latest.pep_country}` : ""}</strong></div>
+          <div className="admin-review-row"><span>Yearly volume</span><strong>{BAND_LABELS[latest.yearly_volume_band] ?? latest.yearly_volume_band}</strong></div>
           {latest.subject_type === "company" ? <div className="admin-review-row"><span>Company</span><strong>{Object.values(latest.company_details).join(" · ")}</strong></div> : null}
         </dl>
       ) : null}
+      {file.isSuccess && afterAnswers?.(latest?.version ?? null, () => { void file.refetch(); })}
       {file.data ? (
         <form className="admin-action-form" onSubmit={(event: FormEvent) => { event.preventDefault(); reverify.mutate({ investorId, data: { due_date: dueDate, reason } }); }}>
           <h4>Re-verification date</h4>
@@ -483,7 +558,7 @@ function SecurityProofRow({ security, currency }: { security: SecurityProofStatu
     <div className="admin-review-list" style={{ marginTop: 12 }}>
       <div className="admin-review-row">
         <span>
-          <strong>{security.security_type_label || security.security_type.replace("_", " ")}</strong>
+          <strong>{securityTypeLabel(security.security_type)}</strong>
           {security.is_main ? <> <Chip tone="info">Main</Chip></> : null}
           {securityDetails(security, currency).length ? <span className="muted"> · {securityDetails(security, currency).join(" · ")}</span> : null}
         </span>

@@ -26,7 +26,6 @@ from django.db import transaction
 from django.db.models import Model
 
 from backend.apps.loans.models import (
-    CLOSED_FOR_NEW_SECURITY_TYPES,
     GUARANTEE_SECURITY_TYPES,
     LTV_ASSET_SECURITY_TYPES,
     CollateralType,
@@ -37,6 +36,7 @@ from backend.apps.loans.models import (
     LoanStatus,
 )
 from backend.apps.platform_core.domain.access import actor_ref_for_user, is_admin_actor
+from backend.apps.platform_core.domain.security_types import closed_type_message
 from backend.apps.platform_core.models.files import FileScanStatus
 from backend.apps.platform_core.services.audit import AuditCommand, record_audit_event
 
@@ -251,17 +251,11 @@ def _validated(
         raise LoanSecurityValidationError("Unknown security type.")
     if security_type == CollateralType.UNSECURED_EXCEPTION:
         raise LoanSecurityValidationError("An unsecured exception is not a security.")
-    if security_type in CLOSED_FOR_NEW_SECURITY_TYPES and (
-        current is None or current.security_type != security_type
-    ):
-        if security_type == CollateralType.INVOICES:
-            raise LoanSecurityValidationError(
-                "Invoices are closed for new securities: record the pledged claim as Receivables "
-                "and attach the invoice as a document."
-            )
-        raise LoanSecurityValidationError(
-            "Record each security of a mixed or asset-backed package on its own, with its type."
-        )
+    closed = closed_type_message(
+        security_type, current=current.security_type if current is not None else None
+    )
+    if closed:
+        raise LoanSecurityValidationError(closed)
     description = _clean(command.description)
     if security_type == CollateralType.OTHER and not description:
         raise LoanSecurityValidationError("Describe a security of the type Other.")

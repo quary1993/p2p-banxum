@@ -10,6 +10,13 @@
 - Compliance (role ``compliance`` or ``compliance_deputy``) closes reviews, asks for more
   information, opens a review by hand and sets re-verification dates. A daily job sends the
   notices 30 and 7 days before the date.
+- The admin task of a necessary review mirrors the review: it cannot be closed alone
+  (``admin_ops`` refuses it), it opens again when a new trigger joins the review, and the daily
+  job opens it again if it is closed while the review is open (``sync_review_tasks``).
+- Answers that compliance already cleared open no new review: a declaration with the same
+  answers as the version of the last closed necessary review is only a new version.
+- When a necessary review closes, the investor gets one email and one portal notice, with the
+  message of compliance when there is one.
 """
 
 from __future__ import annotations
@@ -22,7 +29,7 @@ from typing import Any, cast
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.db.models import Max, Model
+from django.db.models import Model
 
 from backend.apps.kyc_compliance.models import (
     ComplianceReview,
@@ -70,6 +77,10 @@ class DeclarationsError(ValueError):
 
 class DeclarationsPermissionError(PermissionError):
     pass
+
+
+class DeclarationVersionConflict(DeclarationsError):
+    """The declaration changed after the officer read the file."""
 
 
 class InvestmentComplianceBlock(ValueError):
@@ -181,49 +192,172 @@ def _event(kind: str, **values: Any) -> dict[str, Any]:
     return {"type": kind, "at": now_utc().isoformat(), **values}
 
 
-def _open_review_task(review: ComplianceReview, *, actor: Model) -> None:
+def _same_text(value: Any) -> str:
+    """Text for a comparison of two answers: spacing and letter case do not make a new answer."""
+    return " ".join(str(value or "").split()).casefold()
+
+
+def _answer_fingerprint(source: Any) -> tuple[Any, ...]:
+    """All the answers of one declaration (validated answers or a stored version)."""
+    company = dict(getattr(source, "company_details", None) or {})
+    return (
+        str(source.subject_type),
+        bool(source.beneficial_owner_is_self),
+        _same_text(source.beneficial_owner_name),
+        tuple(sorted(str(item) for item in source.sources_of_funds)),
+        _same_text(source.savings_origin),
+        _same_text(source.source_other_text),
+        str(source.pep_status),
+        _same_text(source.pep_person),
+        _same_text(source.pep_relation),
+        _same_text(source.pep_function),
+        _same_text(source.pep_country),
+        str(source.yearly_volume_band),
+        tuple(sorted((str(key), _same_text(value)) for key, value in company.items())),
+    )
+
+
+def last_closed_necessary_review(user_id: Any) -> ComplianceReview | None:
+    return (
+        ComplianceReview.objects.filter(
+            user_id=user_id, necessary=True, status=ComplianceReviewStatus.CLOSED
+        )
+        .select_related("declaration")
+        .order_by("-closed_at", "-created_at")
+        .first()
+    )
+
+
+def _review_that_cleared(
+    user_id: Any, answers: rules.DeclarationAnswers, previous: InvestorDeclaration | None
+) -> ComplianceReview | None:
+    """The last closed necessary review, when compliance closed it on these same answers.
+
+    A new version with unchanged answers then opens no new review: compliance decided on
+    exactly this file. Any changed answer, or a review closed on other answers, gives None and
+    the Q12 triggers open a review as usual. The re-verification date stays the tool for a
+    later check of unchanged answers.
+    """
+    fingerprint = _answer_fingerprint(answers)
+    if previous is None or _answer_fingerprint(previous) != fingerprint:
+        return None
+    review = last_closed_necessary_review(user_id)
+    if review is None or review.declaration is None:
+        return None
+    if _answer_fingerprint(review.declaration) != fingerprint:
+        return None
+    return review
+
+
+REVIEW_TASK_TYPE = "compliance_review"
+REVIEW_TASK_RELATED_TYPE = "ComplianceReview"
+
+
+def _open_review_task(review: ComplianceReview, *, actor: Model) -> bool:
     """Audit step 7 (D3): one admin task and one email to the compliance team when a
-    necessary review opens; later triggers update the same task."""
+    necessary review opens; later triggers update the same task.
+
+    The task mirrors the review. A task that was closed while the review is open opens again
+    here (with a new email), so an open necessary review is never without an open task.
+    Returns True when the task was opened or opened again.
+    """
     user = cast(Any, review.user)
     reasons = ", ".join(rules.TRIGGER_LABELS.get(t, t) for t in review.triggers or []) or "manual"
     admin_ops: Any = import_module("backend.apps.admin_ops.services")
-    _task, opened = admin_ops.ensure_related_admin_task(
+    task_key = {
+        "task_type": REVIEW_TASK_TYPE,
+        "related_object_type": REVIEW_TASK_RELATED_TYPE,
+        "related_object_id": str(review.id),
+    }
+    opened_again = admin_ops.find_related_admin_task(**task_key) is not None
+    task, opened = admin_ops.ensure_related_admin_task(
         actor=actor,
-        task_type="compliance_review",
-        related_object_type="ComplianceReview",
-        related_object_id=str(review.id),
+        **task_key,
         title=f"Compliance review: {user.full_name}",
         priority="high",
-        notes=f"Reasons: {reasons}. New investments of this investor wait for the review.",
+        notes=(
+            f"Reasons: {reasons}. New investments of this investor wait for the review. "
+            "Decide the review in this task or in Compliance > Declaration reviews. This task "
+            "closes when the review is closed."
+        ),
         raised_by_platform=True,
+        reopen_closed=True,
     )
     if not opened:
-        return
+        return False
     brand = settings.PLATFORM_BRAND_NAME
     recipient = str(
         getattr(settings, "COMPLIANCE_ALERT_EMAIL", "")
         or getattr(settings, "OPERATIONS_ALERT_EMAIL", "")
         or "hq@banxum.com"
     ).strip()
+    if opened_again:
+        key = f"email:compliance-review-opened:{review.id}:again:{task.updated_at.isoformat()}"
+        subject = f"{brand} compliance review is still open"
+        headline = "A compliance review is still open"
+        body = (
+            f"The necessary compliance review of investor {user.full_name} ({review.user_id}) "
+            f"is still open, but its admin task was closed. The task is open again. Reasons: "
+            f"{reasons}. New investments of this investor wait for the review. Open the admin "
+            "console, Tasks or Compliance, and close the review."
+        )
+    else:
+        key = f"email:compliance-review-opened:{review.id}"
+        subject = f"{brand} compliance review opened"
+        headline = "A compliance review was opened"
+        body = (
+            f"A necessary compliance review was opened for investor {user.full_name} "
+            f"({review.user_id}). Reasons: {reasons}. New investments of this investor "
+            "wait for the review. Open the admin console, Compliance."
+        )
     enqueue_outbox_message(
         OutboxCommand(
-            idempotency_key=f"email:compliance-review-opened:{review.id}",
+            idempotency_key=key,
             topic="email.compliance_review_opened",
             payload={
                 "email": recipient,
-                "subject": f"{brand} compliance review opened",
+                "subject": subject,
                 "notice_label": "Compliance alert",
-                "headline": "A compliance review was opened",
+                "headline": headline,
                 "status_label": "Review needed",
                 "status_tone": "warning",
-                "body_text": (
-                    f"A necessary compliance review was opened for investor {user.full_name} "
-                    f"({review.user_id}). Reasons: {reasons}. New investments of this investor "
-                    "wait for the review. Open the admin console, Compliance."
-                ),
+                "body_text": body,
             },
         )
     )
+    return True
+
+
+def sync_review_tasks() -> list[str]:
+    """Daily job: every open necessary review has an open admin task.
+
+    The investment block reads the review, so a review without an open task would block the
+    investor with nothing in the queue (tasks closed by hand before the task guard, or a task
+    that was never created). Returns the ids of the reviews whose task was opened (again).
+    """
+    opened: list[str] = []
+    rows = list(
+        ComplianceReview.objects.filter(necessary=True)
+        .exclude(status=ComplianceReviewStatus.CLOSED)
+        .order_by("created_at")
+        .values_list("id", "user_id")
+    )
+    for review_id, user_id in rows:
+        with transaction.atomic():
+            # The same lock as a decision or a new declaration (audit S7-2), then the review.
+            lock_investor(user_id)
+            review = (
+                ComplianceReview.objects.select_related("user")
+                .filter(pk=review_id, necessary=True)
+                .exclude(status=ComplianceReviewStatus.CLOSED)
+                .first()
+            )
+            if review is None:
+                continue
+            # The platform acts for the review; the task keeps the investor as its author.
+            if _open_review_task(review, actor=cast(Model, review.user)):
+                opened.append(str(review.id))
+    return opened
 
 
 @dataclass(frozen=True)
@@ -260,10 +394,10 @@ def submit_declaration(command: SubmitDeclarationCommand) -> InvestorDeclaration
     with transaction.atomic():
         # Serialize the versions of one investor.
         get_user_model().objects.select_for_update().filter(pk=actor.pk).first()
-        last = InvestorDeclaration.objects.filter(user_id=actor.pk).aggregate(v=Max("version"))
+        previous = latest_declaration(actor.pk)
         declaration = InvestorDeclaration.objects.create(
             user_id=actor.pk,
-            version=int(last["v"] or 0) + 1,
+            version=previous.version + 1 if previous else 1,
             subject_type=answers.subject_type,
             beneficial_owner_is_self=answers.beneficial_owner_is_self,
             beneficial_owner_name=answers.beneficial_owner_name,
@@ -281,6 +415,12 @@ def submit_declaration(command: SubmitDeclarationCommand) -> InvestorDeclaration
             submitted_at=now_utc(),
         )
         review = open_necessary_review(actor.pk)
+        # The same answers that compliance already cleared open no new review.
+        cleared_by = (
+            _review_that_cleared(actor.pk, answers, previous)
+            if triggers and review is None
+            else None
+        )
         event = _event(
             "declaration",
             declaration_id=str(declaration.id),
@@ -301,7 +441,7 @@ def submit_declaration(command: SubmitDeclarationCommand) -> InvestorDeclaration
                 update_fields=["declaration", "triggers", "trigger_events", "status", "updated_at"]
             )
             _open_review_task(review, actor=actor)
-        elif triggers:
+        elif triggers and cleared_by is None:
             review = ComplianceReview.objects.create(
                 user_id=actor.pk,
                 declaration=declaration,
@@ -311,12 +451,13 @@ def submit_declaration(command: SubmitDeclarationCommand) -> InvestorDeclaration
                 trigger_events=[event],
             )
             _open_review_task(review, actor=actor)
-        _audit(
-            actor,
-            "compliance.declaration_submitted",
-            declaration,
-            {"version": declaration.version, "triggers": list(triggers)},
-        )
+        metadata: dict[str, Any] = {"version": declaration.version, "triggers": list(triggers)}
+        if cleared_by is not None:
+            # Evidence of why these triggers opened no review.
+            metadata["no_new_review"] = "same_answers_as_closed_review"
+            metadata["closed_review_id"] = str(cleared_by.id)
+            metadata["reviewed_version"] = cast(Any, cleared_by.declaration).version
+        _audit(actor, "compliance.declaration_submitted", declaration, metadata)
     return cast(InvestorDeclaration, declaration)
 
 
@@ -469,12 +610,67 @@ def open_review(command: OpenReviewCommand) -> ComplianceReview:
     return review
 
 
+def _notify_review_closed(review: ComplianceReview, *, message: str) -> None:
+    """One email and one portal notice to the investor when a review closes.
+
+    A necessary review paused the investor's new investments, so the investor always hears
+    that it is closed. A nonblocking review also sends a closing notice if compliance has
+    contacted the investor. Called inside the decision's transaction.
+    """
+    if not review.necessary and not (message or review.investor_message):
+        return
+    brand = settings.PLATFORM_BRAND_NAME
+    remaining = investment_block(review.user)
+    if not review.necessary:
+        status_text = "Our compliance team completed a review of your declarations."
+        headline, status_label, tone = "Review completed", "Information", "info"
+    elif remaining is None:
+        status_text = (
+            "Our compliance team completed the review of your declarations. "
+            "The investment restriction for this review has been lifted."
+        )
+        headline, status_label, tone = (
+            "Declaration review completed",
+            "Review completed",
+            "confirmation",
+        )
+    else:
+        status_text = (
+            "Our compliance team completed the review of your declarations. "
+            + BLOCK_MESSAGES[remaining]
+        )
+        headline, status_label, tone = "Review completed", "Action needed", "warning"
+    body = status_text
+    if message:
+        body += f"\n\nMessage from our compliance team:\n{message}"
+    enqueue_investor_notice(
+        InvestorNotice(
+            investor_user_id=str(review.user_id),
+            topic="email.compliance_review_closed",
+            idempotency_key=f"email:compliance-review-closed:{review.id}",
+            subject=f"{brand}: the review of your declarations is complete",
+            body_text=body,
+            template_key="compliance.review_closed.v1",
+            headline=headline,
+            status_label=status_label,
+            status_tone=tone,
+            metadata={
+                "review_id": str(review.id),
+                # The tone of the portal notice.
+                "category": "positive" if review.necessary and remaining is None else "neutral",
+            },
+        )
+    )
+
+
 @dataclass(frozen=True)
 class DecideReviewCommand:
     actor: Model
     review_id: str
     decision: str  # "close" | "more_information"
+    expected_declaration_version: int | None
     note: str = ""
+    # Required for "more_information"; optional for "close" (sent with the closing notice).
     investor_message: str = ""
 
 
@@ -492,14 +688,27 @@ def decide_review(command: DecideReviewCommand) -> ComplianceReview:
         review = ComplianceReview.objects.select_for_update().get(pk=command.review_id)
         if review.status == ComplianceReviewStatus.CLOSED:
             raise DeclarationsError("This review is already closed.")
+        newest = latest_declaration(investor_id)
+        if (newest.version if newest else None) != command.expected_declaration_version:
+            raise DeclarationVersionConflict(
+                "The declaration changed. Reload the file and review the current answers."
+            )
         actor_id = cast(Any, command.actor).pk
+        close_message = ""
+        reviewed_version: int | None = None
         if command.decision == "close":
             if len(command.note.strip()) < 5:
                 raise DeclarationsError("Record the outcome of the review.")
+            close_message = command.investor_message.strip()
             review.status = ComplianceReviewStatus.CLOSED
             review.outcome_note = command.note.strip()
             review.closed_by_user_id = actor_id
             review.closed_at = now_utc()
+            if newest is not None:
+                review.declaration = newest
+                reviewed_version = newest.version
+            if close_message:
+                review.investor_message = close_message
         elif command.decision == "more_information":
             message = command.investor_message.strip()
             if len(message) < 5:
@@ -510,9 +719,14 @@ def decide_review(command: DecideReviewCommand) -> ComplianceReview:
             raise DeclarationsError("Unknown decision.")
         review.assigned_to_user_id = actor_id
         review.save()
+        event_values: dict[str, Any] = {"by_user_id": str(actor_id)}
+        if reviewed_version is not None:
+            event_values["version"] = reviewed_version
+        if close_message:
+            event_values["investor_message"] = close_message
         review.trigger_events = [
             *list(review.trigger_events or []),
-            _event(command.decision, by_user_id=str(actor_id)),
+            _event(command.decision, **event_values),
         ]
         review.save(update_fields=["trigger_events", "updated_at"])
         _audit(
@@ -524,10 +738,11 @@ def decide_review(command: DecideReviewCommand) -> ComplianceReview:
         if command.decision == "close":
             import_module("backend.apps.admin_ops.services").resolve_related_admin_task(
                 actor=command.actor,
-                related_object_type="ComplianceReview",
+                related_object_type=REVIEW_TASK_RELATED_TYPE,
                 related_object_id=str(review.id),
                 completion_note=f"Review closed: {review.outcome_note}",
             )
+            _notify_review_closed(review, message=close_message)
     if command.decision == "more_information":
         brand = settings.PLATFORM_BRAND_NAME
         enqueue_investor_notice(

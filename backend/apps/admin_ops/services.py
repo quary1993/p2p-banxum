@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from importlib import import_module
 from typing import Any, cast
+from uuid import UUID
 
 from django.apps import apps
 from django.conf import settings
@@ -68,6 +70,8 @@ BALANCE_FROZEN_STATUS = "frozen"
 BALANCE_PENALTY_MODE_STATUS = "penalty_mode"
 SECONDARY_APPROVAL_REQUESTED_STATUS = "approval_requested"
 OUTBOX_DEAD_LETTER_STATUS = "dead_letter"
+# 18.10: the task of a necessary declaration review (kyc_compliance.ComplianceReview).
+COMPLIANCE_REVIEW_RELATED_OBJECT_TYPE = "ComplianceReview"
 FINANCE_ADMIN_TASK_TYPES = frozenset(
     {
         AdminTaskType.PAYMENT_RECONCILIATION,
@@ -368,6 +372,10 @@ class UpdateAdminTaskCommand:
     clear_due_at: bool = False
     notes: str | None = None
     completion_note: str | None = None
+    # Set only by ensure_related_admin_task: the platform opens its own task again for an
+    # account that is not an admin (an investor whose new declaration joins an open review).
+    # The API never sets it.
+    by_platform: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -472,6 +480,65 @@ def closure_request_investor_ids(request_ids: list[str]) -> dict[str, str]:
         return {}
     support = import_module("backend.apps.communications.support_requests")
     return dict(support.support_request_investor_ids(request_ids))
+
+
+def _uuid_text(value: Any) -> str:
+    try:
+        return str(UUID(str(value)))
+    except (TypeError, ValueError):
+        return ""
+
+
+def task_subject_user_ids(tasks: Iterable[AdminTask]) -> dict[str, str]:
+    """Task id -> the account a task is about, when its related object names one.
+
+    The task screen uses it to start with that account selected (the investor's compliance
+    file, account access, help messages). One query per related object type, not per task.
+    """
+    # Related object type -> where the account id of that object is (app, model, field).
+    sources: dict[str, tuple[str, str, str]] = {
+        COMPLIANCE_REVIEW_RELATED_OBJECT_TYPE: ("kyc_compliance", "ComplianceReview", "user_id"),
+        KYC_REVIEW_RELATED_OBJECT_TYPE: ("kyc_compliance", "KycVerificationCase", "user_id"),
+        "InvestorPayoutInstruction": ("ledger", "InvestorPayoutInstruction", "investor_user_id"),
+        "BalanceReturnFailure": ("ledger", "BalanceReturnFailure", "investor_user_id"),
+        "InvestorWithdrawalRequest": ("ledger", "InvestorWithdrawalRequest", "investor_user_id"),
+        "ForcedReturnNotMade": ("ledger", "InvestorWithdrawalRequest", "investor_user_id"),
+        "BalanceLotReturnDeadline": ("ledger", "InvestorBalanceLot", "investor_user_id"),
+    }
+    subject_ids: dict[str, str] = {}
+    by_type: dict[str, dict[str, list[str]]] = {}
+    for task in tasks:
+        object_type = str(task.related_object_type)
+        object_id = str(task.related_object_id)
+        if object_type in {"User", "Investor"}:
+            user_id = _uuid_text(object_id)
+        elif object_type == "InvestorMonthlyStatement":
+            # "<investor id>:<month>" (reporting.investor_reports).
+            user_id = _uuid_text(object_id.split(":", 1)[0])
+        else:
+            user_id = ""
+            if object_type == ACCOUNT_CLOSURE_REQUEST_RELATED_OBJECT_TYPE or (
+                object_type in sources and _uuid_text(object_id)
+            ):
+                by_type.setdefault(object_type, {}).setdefault(object_id, []).append(str(task.id))
+        if user_id:
+            subject_ids[str(task.id)] = user_id
+    for object_type, task_ids_by_object in by_type.items():
+        if object_type == ACCOUNT_CLOSURE_REQUEST_RELATED_OBJECT_TYPE:
+            found = closure_request_investor_ids(list(task_ids_by_object))
+        else:
+            app_label, model_name, field = sources[object_type]
+            found = {
+                str(object_id): str(user_id)
+                for object_id, user_id in _model(app_label, model_name)
+                .objects.filter(pk__in=list(task_ids_by_object))
+                .values_list("pk", field)
+                if user_id
+            }
+        for object_id, user_id in found.items():
+            for task_id in task_ids_by_object.get(str(object_id), []):
+                subject_ids[task_id] = str(user_id)
+    return subject_ids
 
 
 def list_admin_user_documents(command: ListAdminUserDocumentsCommand) -> dict[str, Any]:
@@ -608,6 +675,17 @@ def create_admin_task(command: CreateAdminTaskCommand) -> AdminTask:
     return task
 
 
+def find_related_admin_task(
+    *, task_type: str, related_object_type: str, related_object_id: str
+) -> AdminTask | None:
+    """The single task of one object and one task type, or None (18.4)."""
+    return AdminTask.objects.filter(
+        task_type=_task_type(task_type),
+        related_object_type=related_object_type,
+        related_object_id=related_object_id,
+    ).first()
+
+
 @transaction.atomic
 def ensure_related_admin_task(
     *,
@@ -637,9 +715,10 @@ def ensure_related_admin_task(
     }
     existing = AdminTask.objects.select_for_update().filter(**task_filter).first()
     if existing is not None:
-        if raised_by_platform and not is_admin_actor(actor):
-            return existing, False
+        by_platform = raised_by_platform and not is_admin_actor(actor)
         if reopen_closed and existing.status in TERMINAL_ADMIN_TASK_STATUSES:
+            # A task raised by the platform also opens again for an actor that is not an admin
+            # (for example the investor whose new declaration joins an open review).
             reopened = update_admin_task(
                 UpdateAdminTaskCommand(
                     actor=actor,
@@ -649,6 +728,7 @@ def ensure_related_admin_task(
                     priority=priority,
                     notes=notes,
                     due_at=due_at or now_utc(),
+                    by_platform=by_platform,
                 )
             )
             return reopened, True
@@ -1267,7 +1347,8 @@ def resolve_originator_subscription_activation_task(
 
 @transaction.atomic
 def update_admin_task(command: UpdateAdminTaskCommand) -> AdminTask:
-    _require_admin_actor(command.actor)
+    if not command.by_platform:
+        _require_admin_actor(command.actor)
     task = AdminTask.objects.select_for_update().filter(id=command.task_id).first()
     if task is None:
         raise AdminTaskValidationError("Admin task does not exist.")
@@ -1443,6 +1524,26 @@ def _task_close_blocker(task: AdminTask) -> str:
             return (
                 "The failed return is still open. Send the money again to a verified account; "
                 "this task closes when no money of the failed return is left on the balance."
+            )
+    if task.related_object_type == COMPLIANCE_REVIEW_RELATED_OBJECT_TYPE:
+        # The investment block reads the review, not this task: a task closed alone would
+        # leave the investor blocked with nothing in the queue. The object type alone decides,
+        # so a changed task type cannot remove the guard.
+        try:
+            review_open = bool(
+                _model("kyc_compliance", "ComplianceReview")
+                .objects.filter(pk=task.related_object_id)
+                .exclude(status="closed")
+                .exists()
+            )
+        except (ValueError, DjangoValidationError):
+            review_open = False
+        if review_open:
+            return (
+                "The compliance review is still open, and the new investments of this "
+                "investor stay paused. Close the review first: use the decision in this task, "
+                "or Compliance > Declaration reviews. This task closes when the review is "
+                "closed."
             )
     return ""
 

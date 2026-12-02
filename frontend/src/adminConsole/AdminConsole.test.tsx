@@ -252,11 +252,17 @@ test("each security of a loan is managed on its own; a guarantee has a scope and
   expect(within(dialog).getByText(/A guarantee has a scope and a limit, never an asset value/)).toBeInTheDocument();
   fireEvent.click(within(dialog).getByRole("button", { name: "Add a security" }));
   const type = within(dialog).getByLabelText("Security type");
-  // "Mixed" and "asset backed" are not offered for new entries; "unsecured" never.
-  const options = Array.from((type as HTMLSelectElement).options).map((option) => option.value);
-  expect(options).not.toContain("mixed_collateral");
-  expect(options).not.toContain("asset_backed");
-  expect(options).not.toContain("unsecured_exception");
+  // U33-DEC-21 (2026-12-02): new entries offer only the design's seven types, with their names.
+  const options = Array.from((type as HTMLSelectElement).options).map((option) => [option.value, option.textContent]);
+  expect(options).toEqual([
+    ["real_estate", "Property mortgage"],
+    ["equipment", "Equipment pledge"],
+    ["vehicle", "Vehicle mortgage"],
+    ["receivables", "Rights to payments"],
+    ["share_pledge", "Company share pledge"],
+    ["personal_guarantee", "Personal guarantee"],
+    ["corporate_guarantee", "Company guarantee"]
+  ]);
   expect(within(dialog).getByLabelText("Value minor units")).toBeInTheDocument();
 
   fireEvent.change(type, { target: { value: "personal_guarantee" } });
@@ -264,9 +270,7 @@ test("each security of a loan is managed on its own; a guarantee has a scope and
   expect(within(dialog).getByLabelText("Guarantee limit minor units")).toBeInTheDocument();
   expect(within(dialog).getByLabelText("Guarantor")).toBeInTheDocument();
 
-  fireEvent.change(type, { target: { value: "other" } });
-  expect(within(dialog).getByText("Describe a security of the type Other.")).toBeInTheDocument();
-  expect(within(dialog).getByRole("button", { name: "Add security" })).toBeDisabled();
+  fireEvent.change(type, { target: { value: "receivables" } });
   fireEvent.change(within(dialog).getByLabelText("Description"), { target: { value: "Assignment of rental income" } });
   fireEvent.click(within(dialog).getByRole("button", { name: "Add security" }));
   expect(within(dialog).getByText(/A security would be added/)).toBeInTheDocument();

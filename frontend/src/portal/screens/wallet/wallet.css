@@ -57,7 +57,8 @@ html.bxu[data-theme="dark"] .wl-list-note,
 html.bxu[data-theme="dark"] .wl-summary-empty { color: #a9b0b6; }
 
 /* Reports: PDF and CSV links side by side in the action column (the design has one "View" link). */
-html.bxu .wl-report-actions { display: inline-flex; gap: 18px; justify-content: flex-end; }
+/* View, CSV and ZIP stay inside the cell: they wrap to a second line before they overflow. */
+html.bxu .wl-report-actions { display: inline-flex; flex-wrap: wrap; gap: 6px 16px; justify-content: flex-end; max-width: 100%; }
 html.bxu .wl-report-actions .tr-link { white-space: nowrap; }
 
 /* Documents: the CSV download next to "Download" (PDF). */

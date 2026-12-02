@@ -12,7 +12,7 @@
  * C05 (2026-11-13): saved opportunities come first, as in the design; the chosen sort ("Closing
  * soonest" by default) orders the saved group and the other group.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { SmartInvestRepaymentEnum, type MarketplaceLoanPreview } from "../../../api/generated/banxumApi";
 import { useT } from "../../../i18n";
@@ -23,7 +23,8 @@ import { Button, EmptyState, InfoTip, NiIcon, PageHead, PortalLink, usePortalNav
 import { CountryFlag } from "../../components/CountryFlag";
 import { countryKey } from "../../../investorPortal/countries";
 import {
-  collateralGroup,
+  DESIGN_COUNTRIES,
+  DESIGN_SECURITY_GROUPS,
   collateralIcon,
   collateralLabel,
   closesInLabel,
@@ -43,10 +44,14 @@ import {
   placesInfo,
   projectIcon,
   securityGroupLabels,
+  securityTypesOf,
   securityHelpText,
+  securityOptionHelp,
+  ltvVocabParagraphs,
+  originatorVocabText,
+  repaymentVocabText,
   securityVocabText,
-  usesImmediateClaimAssignment,
-  type SecurityGroup
+  usesImmediateClaimAssignment
 } from "./loanFacts";
 import { isOpenOrder } from "../portfolio/parts/investmentModel";
 import { repaymentOption } from "../portfolio/parts/smartInvestModel";
@@ -70,12 +75,6 @@ const repaymentGroups: Array<[value: string, label: string]> = [
   [SmartInvestRepaymentEnum.interest_only, "Periodic interest; principal at maturity"],
   [SmartInvestRepaymentEnum.at_maturity, "Principal and interest at maturity"]
 ];
-const groupOrder: SecurityGroup[] = ["physical", "rights", "guarantees", "other"];
-
-/** U33-DEC-21: every security type in force; the collateral type for older payloads. */
-function securityTypesOf(loan: MarketplaceLoanPreview) {
-  return loan.security_types && loan.security_types.length > 0 ? loan.security_types : [loan.collateral_type];
-}
 
 type NumberFilter = "minRate" | "maxTerm" | "maxLtv";
 
@@ -174,6 +173,30 @@ export function OpportunitiesScreen({ initialMatchesOnly = false }: { initialMat
   const [moreOpen, setMoreOpen] = useState(false);
   const [sort, setSort] = useState<Sort>("closing");
   const [matchesOnly, setMatchesOnly] = useState(initialMatchesOnly);
+  // The two multi-select menus (<details>) close on a click or tap outside them, as in the design.
+  const securityMenu = useRef<HTMLDetailsElement>(null);
+  const repaymentMenu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const closeOutside = (event: PointerEvent) => {
+      for (const menu of [securityMenu.current, repaymentMenu.current]) {
+        if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      for (const menu of [securityMenu.current, repaymentMenu.current]) {
+        if (!menu?.open) continue;
+        menu.open = false;
+        menu.querySelector("summary")?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, []);
 
   const setLayout = (next: Layout) => {
     setLayoutState(next);
@@ -227,11 +250,11 @@ export function OpportunitiesScreen({ initialMatchesOnly = false }: { initialMat
   const sortedOpen = sortLoans(openLoans.filter(shown), sort);
   const visible = [...sortedOpen.filter((loan) => savedIds.has(loan.loan_id)), ...sortedOpen.filter((loan) => !savedIds.has(loan.loan_id)), ...visibleSoon];
   const currencies = Array.from(new Set(["EUR", "CHF", ...listedLoans.map((loan) => loan.currency)]));
-  const securityTypes = Array.from(new Set(listedLoans.flatMap(securityTypesOf)));
   const originators = Array.from(
     new Map(listedLoans.filter((loan) => isOriginatorClaimLoan(loan) && loan.originator_id).map((loan) => [loan.originator_id as string, loan.originator_name ?? ""])).entries()
   ).sort((a, b) => a[1].localeCompare(b[1]));
-  const countries = Array.from(new Set(listedLoans.map((loan) => countryKey(loan.borrower_country)).filter(Boolean)))
+  // The design's countries, and any other country of a listed opportunity so that it stays findable.
+  const countries = Array.from(new Set([...DESIGN_COUNTRIES, ...listedLoans.map((loan) => countryKey(loan.borrower_country)).filter(Boolean)]))
     .map((code) => [code, countryName(code)] as const)
     .sort((a, b) => a[1].localeCompare(b[1]));
   const panelCount = [
@@ -344,23 +367,20 @@ export function OpportunitiesScreen({ initialMatchesOnly = false }: { initialMat
             <div className="bxm-op-field">
               <span className="bxm-op-label" id="op-collateral-label">
                 {t("Security type")}
-                <InfoTip label={t("Security type")} title={t("Security type")}>
-                  {t("The collateral or guarantee recorded for the loan. Select one or more types; at least one must match.")}
-                </InfoTip>
+                <InfoTip label={t("Security type")} title={t("Security")}>{securityVocabText()}</InfoTip>
               </span>
-              <details className="bxm-op-multi" id="op-collateral-menu">
+              <details className="bxm-op-multi" id="op-collateral-menu" ref={securityMenu}>
                 <summary aria-labelledby="op-collateral-label op-collateral-value" className="bxm-op-select" id="op-collateral-toggle">
                   <span id="op-collateral-value" title={securitySummary}>{securitySummary}</span>
                 </summary>
                 <div className="bxm-op-options" data-r75-groups="true">
                   <p className="bxm-op-hint">{t("Select one or more security types. At least one must match.")}</p>
-                  {groupOrder.map((group) => {
-                    const types = securityTypes.filter((type) => collateralGroup(type) === group).sort((a, b) => collateralLabel(a).localeCompare(collateralLabel(b)));
-                    if (types.length === 0) return null;
-                    return (
-                      <fieldset key={group}>
-                        <legend>{t(securityGroupLabels[group])}</legend>
-                        {types.map((type) => (
+                  {DESIGN_SECURITY_GROUPS.map(({ group, types }) => (
+                    <fieldset key={group}>
+                      <legend>{t(securityGroupLabels[group])}</legend>
+                      {types.map((type) => {
+                        const help = securityOptionHelp(type);
+                        return (
                           <div className="bxm-op-option-row" key={type}>
                             <label className="bxm-op-check" htmlFor={`op-collateral-${type}`}>
                               <input
@@ -373,20 +393,19 @@ export function OpportunitiesScreen({ initialMatchesOnly = false }: { initialMat
                               />
                               <span>{collateralLabel(type)}</span>
                             </label>
+                            {help ? <InfoTip label={help.title} title={help.title}>{help.text}</InfoTip> : null}
                           </div>
-                        ))}
-                      </fieldset>
-                    );
-                  })}
+                        );
+                      })}
+                    </fieldset>
+                  ))}
                 </div>
               </details>
             </div>
             <div className="bxm-op-field">
               <label htmlFor="op-minCover">
                 {t("Maximum loan-to-value")}
-                <InfoTip label={t("About loan-to-value")} title={t("Loan-to-value")}>
-                  {t("The loan amount divided by the value of the assets that count for the loan-to-value. A lower figure leaves more room if an asset sells for less. An opportunity without a stated loan-to-value does not match a limit.")}
-                </InfoTip>
+                <InfoTip label={t("About loan-to-value")} paragraphs={ltvVocabParagraphs()} title={t("Loan-to-value")} />
               </label>
               <select className="bxm-op-select" id="op-minCover" {...numberSelect("maxLtv", ltvOptions)}>
                 <option value="">{t("No preference")}</option>
@@ -413,9 +432,7 @@ export function OpportunitiesScreen({ initialMatchesOnly = false }: { initialMat
             <div className="bxm-op-field">
               <label htmlFor="op-originator">
                 {t("Originator")}
-                <InfoTip label={t("Originator")} title={t("Originator")}>
-                  {t("Banxum lends directly, or offers existing claims of a loan originator. The originator is named on each opportunity.")}
-                </InfoTip>
+                <InfoTip label={t("Originator")} title={t("Originator")}>{originatorVocabText()}</InfoTip>
               </label>
               <select className="bxm-op-select" id="op-originator" onChange={(event) => update({ originator: event.target.value })} value={filters.originator}>
                 <option value="">{t("All originators")}</option>
@@ -426,11 +443,9 @@ export function OpportunitiesScreen({ initialMatchesOnly = false }: { initialMat
             <div className="bxm-op-field">
               <span className="bxm-op-label" id="op-repayment-label">
                 {t("Repayment structure")}
-                <InfoTip label={t("About Repayment structure")} title={t("Repayment structure")}>
-                  {t("How the borrower pays back: regular payments of principal and interest, regular interest with the principal at maturity, or everything at maturity. An opportunity matches any structure you select.")}
-                </InfoTip>
+                <InfoTip label={t("About Repayment structure")} title={t("Repayment structure")}>{repaymentVocabText()}</InfoTip>
               </span>
-              <details className="bxm-op-multi" id="op-repayment-menu">
+              <details className="bxm-op-multi" id="op-repayment-menu" ref={repaymentMenu}>
                 <summary aria-labelledby="op-repayment-label op-repayment-value" className="bxm-op-select" id="op-repayment-toggle">
                   <span id="op-repayment-value" title={repaymentSummary}>{repaymentSummary}</span>
                 </summary>

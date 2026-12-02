@@ -42,6 +42,7 @@ _PROMPT_TOPICS = frozenset(
         "email.payout_account_status",
         "email.compliance_review_opened",
         "email.compliance_more_information",
+        "email.compliance_review_closed",
     }
 )
 # Threads start on first use. Bound both concurrent sends and queued work in each process.

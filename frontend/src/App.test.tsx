@@ -1106,13 +1106,31 @@ test("opportunity filters use today's data: security type, rate, term, loan-to-v
   const panel = screen.getByRole("region", { name: "Investment filters" });
   expect(panel).not.toHaveTextContent(/rating|purpose|loan type/i);
 
-  // Security type: several can be ticked; at least one must match.
-  fireEvent.click(within(panel).getByRole("checkbox", { name: "No collateral" }));
+  // Security type: the design's seven types (U33-DEC-21, 2026-12-02); several can be ticked and at
+  // least one must match. Older or free-text types are not offered.
+  expect(within(panel).getAllByRole("checkbox", { name: /mortgage|pledge|Rights to payments|guarantee/ }).map((box) => box.getAttribute("id"))).toEqual([
+    "op-collateral-real_estate",
+    "op-collateral-equipment",
+    "op-collateral-vehicle",
+    "op-collateral-receivables",
+    "op-collateral-share_pledge",
+    "op-collateral-personal_guarantee",
+    "op-collateral-corporate_guarantee"
+  ]);
+  expect(within(panel).queryByRole("checkbox", { name: "No collateral" })).not.toBeInTheDocument();
+  expect(within(panel).getByRole("button", { name: "About Rights to payments" })).toBeInTheDocument();
+  expect(within(panel).getByRole("button", { name: "About Company guarantee" })).toBeInTheDocument();
+  fireEvent.click(within(panel).getByRole("checkbox", { name: "Personal guarantee" }));
   expect(resultLine()).toHaveTextContent("1 opportunity");
-  expect(screen.getByRole("heading", { name: "Léman BioTech SA" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Helvetia Logistik AG" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: /^Filters \(1\)/ })).toBeInTheDocument();
-  fireEvent.click(within(panel).getByRole("checkbox", { name: "Commercial real estate" }));
-  expect(resultLine()).toHaveTextContent("2 opportunities");
+  fireEvent.click(within(panel).getByRole("checkbox", { name: "Property mortgage" }));
+  expect(resultLine()).toHaveTextContent("1 opportunity");
+  // A click outside the menu closes it (as the Repayment structure menu).
+  const securityMenu = document.getElementById("op-collateral-menu") as HTMLDetailsElement;
+  securityMenu.open = true;
+  fireEvent.pointerDown(document.body);
+  expect(securityMenu.open).toBe(false);
   fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
   expect(resultLine()).toHaveTextContent("6 opportunities · 5 open · 1 coming soon");
 
@@ -1156,7 +1174,17 @@ test("opportunity filters use today's data: security type, rate, term, loan-to-v
   expect(resultLine()).toHaveTextContent("2 opportunities");
   fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
 
-  // Borrower country and repayment structure, under More filters.
+  // Borrower country and repayment structure, under More filters: the design's countries and any other
+  // country of a listed opportunity.
+  expect(within(within(panel).getByRole("combobox", { name: "Borrower country" })).getAllByRole("option").map((option) => option.textContent)).toEqual([
+    "All countries",
+    "Austria",
+    "France",
+    "Germany",
+    "Italy",
+    "Romania",
+    "Switzerland"
+  ]);
   fireEvent.change(within(panel).getByRole("combobox", { name: "Borrower country" }), { target: { value: "DE" } });
   expect(resultLine()).toHaveTextContent("1 opportunity");
   expect(screen.getByRole("heading", { name: "Nordwind Energie GmbH" })).toBeInTheDocument();
@@ -1195,6 +1223,60 @@ test("Smart Invest preferences save several security types and an originator", a
   expect(screen.getByText("Your preferences").nextElementSibling).toHaveTextContent(
     "EUR / CHF · 8,5% per year or more · Up to 36 months · Property mortgage, Company guarantee · Banxum direct loans"
   );
+});
+
+test("the collapsed menu shows each label in a tooltip, as in the design", () => {
+  renderApp();
+  loginDemo();
+  fireEvent.click(screen.getByRole("button", { name: "Collapse the menu" }));
+  const menu = screen.getByRole("navigation", { name: "Investor portal navigation" });
+  const link = within(menu).getByRole("link", { name: /^Smart Invest/ });
+  fireEvent.mouseEnter(link.closest("li") as HTMLElement);
+  expect(screen.getByRole("tooltip")).toHaveTextContent("Smart Invest");
+  fireEvent.mouseLeave(link.closest("li") as HTMLElement);
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Expand the menu" }));
+  fireEvent.mouseEnter(within(menu).getByRole("link", { name: /^Smart Invest/ }).closest("li") as HTMLElement);
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+});
+
+test("Smart Invest follows the design: seven security types, the LTV figure, the countries, the amount help and the alerts", () => {
+  renderApp();
+  loginDemo();
+  clickNav("Smart Invest");
+  fireEvent.click(screen.getByRole("button", { name: "Edit preferences" }));
+  const steps = screen.getByRole("list", { name: "Smart Invest setup" });
+
+  // Currency cards sit in the design's two-column group (space between EUR and CHF).
+  expect(screen.getByRole("checkbox", { name: /EUR/ }).closest("[data-si-group]")).toHaveAttribute("data-si-group", "currencies");
+
+  fireEvent.click(within(steps).getByRole("button", { name: "Security" }));
+  const security = screen.getByRole("group", { name: "Security type" });
+  expect(within(security).getAllByRole("checkbox", { name: /mortgage|pledge|Rights to payments|guarantee/ }).map((box) => (box as HTMLInputElement).value)).toEqual([
+    "real_estate", "equipment", "vehicle", "receivables", "share_pledge", "personal_guarantee", "corporate_guarantee"
+  ]);
+  expect(screen.getByText("An opportunity needs to match at least one selected security type.")).toBeInTheDocument();
+  expect(screen.queryByText(/Every new loan is secured/)).not.toBeInTheDocument();
+  // Maximum loan-to-value: the chosen limit against the collateral value, and "of collateral value".
+  fireEvent.click(within(screen.getByRole("region", { name: "Maximum loan-to-value" })).getByRole("button", { name: "Set a limit" }));
+  fireEvent.click(within(screen.getByRole("group", { name: "Loan-to-value limits" })).getByRole("button", { name: "70%" }));
+  expect(screen.getByRole("group", { name: "Maximum loan-to-value 70%. Collateral value is the 100% reference. Both bars use the same scale." })).toBeInTheDocument();
+  expect(screen.getByText("of collateral value")).toBeInTheDocument();
+  expect(screen.getByText("Only loans with a stated LTV")).toBeInTheDocument();
+
+  fireEvent.click(within(steps).getByRole("button", { name: "Review & save" }));
+  expect(within(screen.getByLabelText("Borrower country")).getAllByRole("option").map((option) => option.textContent)).toEqual(
+    expect.arrayContaining(["No preference", "Austria", "France", "Italy", "Romania", "Switzerland"])
+  );
+  fireEvent.click(screen.getByRole("button", { name: "About Originator" }));
+  expect(screen.getByRole("dialog", { name: "Originator" })).toHaveTextContent("The company that originally provided or arranged the financing.");
+  fireEvent.click(within(screen.getByRole("dialog", { name: "Originator" })).getByRole("button", { name: "Close" }));
+  fireEvent.click(screen.getByRole("button", { name: "About preferred investment amount" }));
+  expect(screen.getByRole("dialog", { name: "Preferred investment amount" })).toHaveTextContent("We never increase it automatically.");
+  fireEvent.click(within(screen.getByRole("dialog", { name: "Preferred investment amount" })).getByRole("button", { name: "Close" }));
+  const alerts = screen.getByRole("group", { name: "Notify me about matching investment opportunities" });
+  expect(within(alerts).getByRole("checkbox", { name: "In the app" })).toBeChecked();
+  expect(within(alerts).getByRole("checkbox", { name: "By email" })).toBeChecked();
 });
 
 test("the opportunity page shows the summary, security, funding with its minimum and hands the amount to Review & sign", () => {
@@ -1823,8 +1905,9 @@ test("resale market shows the offers table and explains how resale works", () =>
   fireEvent.change(example, { target: { value: "2" } });
   expect(within(help).getByText("2% premium", { selector: "strong" })).toBeInTheDocument();
   expect(within(help).getByText("The premium increases the price by EUR 20.")).toBeInTheDocument();
-  expect(within(help).getByText("Accrued interest is excluded from the fee. Buyers pay no fee.")).toBeInTheDocument();
-  expect(within(help).getByText("A listing is not a completed sale. A buyer must purchase the investment.")).toBeInTheDocument();
+  expect(within(help).getByText("Buyers pay no fee.")).toBeInTheDocument();
+  expect(within(help).getByText("Accrued interest is excluded.")).toBeInTheDocument();
+  expect(within(help).getByText("A buyer must accept the offer.")).toBeInTheDocument();
 });
 
 test("My investments shows the summary, current investments, insights and the payment schedule", () => {
@@ -2480,6 +2563,28 @@ test("account page shows one card per currency whose actions open that currency"
   const withdraw = screen.getByRole("dialog", { name: "Withdraw" });
   expect(within(withdraw).getByRole("button", { name: "EUR" })).toHaveAttribute("aria-pressed", "true");
   expect(within(withdraw).getByText("Available EUR 7.420,00")).toBeInTheDocument();
+});
+
+test("the Declarations tab shows numbered questions and, after saving, the saved answers (preview)", () => {
+  renderApp("/settings/declarations");
+  const form = screen.getByRole("form", { name: "Declarations" });
+  // Choice cards are real radio buttons and checkboxes with their own names.
+  const owner = within(form).getByRole("group", { name: /Are you the beneficial owner/ });
+  fireEvent.click(within(owner).getByRole("radio", { name: "No" }));
+  expect(within(owner).getByRole("textbox", { name: "Name of the beneficial owner" })).toBeInTheDocument();
+  fireEvent.click(within(owner).getByRole("radio", { name: "Yes" }));
+  fireEvent.click(within(form).getByRole("checkbox", { name: "Salary" }));
+  fireEvent.click(within(form).getByRole("radio", { name: "Not sure" }));
+  fireEvent.change(within(form).getByRole("combobox", { name: "Expected yearly investment volume" }), { target: { value: "10k_50k" } });
+  fireEvent.click(within(form).getByRole("button", { name: "Save declarations" }));
+
+  expect(screen.getByText("Your declarations are saved.")).toBeInTheDocument();
+  const summary = screen.getByRole("region", { name: "Your declarations" });
+  expect(within(summary).getByText("Sources of funds").nextElementSibling).toHaveTextContent("Salary");
+  expect(within(summary).getByText(/^Version 1 · /)).toBeInTheDocument();
+  fireEvent.click(within(summary).getByRole("button", { name: "Update declarations" }));
+  expect(screen.getByRole("form", { name: "Declarations" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
 });
 
 test("profile and settings keep every section reachable from its tabs and the account menu", () => {

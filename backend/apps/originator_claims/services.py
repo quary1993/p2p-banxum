@@ -79,6 +79,7 @@ from backend.apps.platform_core.domain.payment_waterfall import (
     PaymentWaterfallObligations,
     allocate_payment_waterfall,
 )
+from backend.apps.platform_core.domain.security_types import closed_type_message
 from backend.apps.platform_core.domain.story import StoryValidationError, validate_story
 from backend.apps.platform_core.domain.time import business_date, business_timezone, now_utc
 from backend.apps.platform_core.selectors.settings import loan_status_thresholds
@@ -1498,15 +1499,13 @@ UNSECURED_LOAN_MESSAGE = (
 
 
 def _require_secured(collateral_type: str, *, current: str | None = None) -> None:
-    """U33-DEC-38: no unsecured exception for a new or draft originator loan. Q15: no new
-    "Invoices" security (a draft that has it keeps it)."""
+    """U33-DEC-38: no unsecured exception for a new or draft originator loan. U33-DEC-21
+    (2026-12-02): only the design's seven security types for a new value (a draft keeps its own)."""
     if str(collateral_type) == "unsecured_exception":
         raise OriginatorClaimsValidationError(UNSECURED_LOAN_MESSAGE)
-    if str(collateral_type) == "invoices" and current != "invoices":
-        raise OriginatorClaimsValidationError(
-            "Invoices are closed for new securities: record the pledged claim as Receivables "
-            "and attach the invoice as a document."
-        )
+    closed = closed_type_message(str(collateral_type), current=current)
+    if closed:
+        raise OriginatorClaimsValidationError(closed)
 
 
 @transaction.atomic
@@ -2233,7 +2232,7 @@ def publish_originator_loan(command: PublishOriginatorLoanCommand) -> Originator
         )
     if profile.originator.status != LoanOriginatorStatus.ACTIVE:
         raise OriginatorClaimsValidationError("Loan Originator is not active.")
-    _require_secured(loan.collateral_type)
+    _require_secured(loan.collateral_type, current=loan.collateral_type)
     if profile.current_import_id is None:
         raise OriginatorClaimsValidationError("A validated schedule/payment import is required.")
     if profile.current_outstanding_principal_minor <= 0:

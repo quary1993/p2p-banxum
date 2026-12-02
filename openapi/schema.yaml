@@ -4979,6 +4979,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ComplianceReview'
           description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeclarationVersionConflict'
+          description: ''
   /api/v1/kyc/admin/manual-reviews/:
     get:
       operationId: v1_kyc_admin_manual_reviews_list
@@ -12771,6 +12777,13 @@ components:
       - pep_status
       - sources_of_funds
       - yearly_volume_band
+    DeclarationVersionConflict:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
     DefaultRestoreTargetEnum:
       enum:
       - seed
@@ -16039,6 +16052,18 @@ components:
         verified_nationality:
           type: string
           default: ''
+        verified_at:
+          type: string
+          format: date-time
+          nullable: true
+        verification_checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/VerificationChecksEnum'
+        compliance_approved_at:
+          type: string
+          format: date-time
+          nullable: true
       required:
       - detected_flags
       - financial_access_allowed
@@ -23486,6 +23511,10 @@ components:
       properties:
         decision:
           $ref: '#/components/schemas/ComplianceReviewDecisionEnum'
+        expected_declaration_version:
+          type: integer
+          minimum: 1
+          nullable: true
         note:
           type: string
           default: ''
@@ -23494,6 +23523,7 @@ components:
           default: ''
       required:
       - decision
+      - expected_declaration_version
     RevokeOtherSessionsResponse:
       type: object
       properties:
@@ -26185,6 +26215,20 @@ components:
       - pin_set
       - second_factor
       - status
+    VerificationChecksEnum:
+      enum:
+      - id_document
+      - liveness
+      - face_match
+      - aml_screening
+      - proof_of_address
+      type: string
+      description: |-
+        * `id_document` - id_document
+        * `liveness` - liveness
+        * `face_match` - face_match
+        * `aml_screening` - aml_screening
+        * `proof_of_address` - proof_of_address
     VerificationHistory:
       type: object
       properties:

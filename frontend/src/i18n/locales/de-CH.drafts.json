@@ -1,4 +1,8 @@
 {
+  "No political exposure declared": "Keine politische Exponiertheit angegeben",
+  "Political exposure declared": "Politische Exponiertheit angegeben",
+  "Political exposure declared for {person} ({relation})": "Politische Exponiertheit angegeben für {person} ({relation})",
+  "Political exposure uncertain": "Politische Exponiertheit unklar",
   " and possible capital loss.": " und den möglichen Kapitalverlust zur Kenntnis.",
   ", including its integral annexes.": ", einschliesslich ihrer integrierenden Anhänge.",
   "/ year": "/ Jahr",

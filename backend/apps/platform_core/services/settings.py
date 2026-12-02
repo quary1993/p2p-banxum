@@ -285,15 +285,15 @@ DEFAULT_PLATFORM_SETTINGS = (
         "secondary_market.maker_fee_bps",
         200,
         "integer",
-        "Seller fee rate in basis points (2%, U33-DEC-07). The fee is the smaller of this "
-        "rate on the sale price of the principal and this rate on the outstanding "
-        "principal. There is no fee on accrued interest.",
+        "Historical seller fee setting. New and repriced listings use the approved 2% rate "
+        "on the lower of the principal price and the outstanding principal.",
     ),
     SettingDefinition(
         "secondary_market.taker_fee_bps",
         0,
         "integer",
-        "Buyer/taker fee in basis points of the sale price (none, owner decision 2026-10-16).",
+        "Not used: buyers pay no fee (owner decision 2026-10-16; design resale mechanism "
+        "2026-12-02). A value here has no effect.",
     ),
     SettingDefinition(
         "secondary_market.minimum_maker_fee_minor_by_currency",
@@ -306,7 +306,7 @@ DEFAULT_PLATFORM_SETTINGS = (
         "secondary_market.minimum_taker_fee_minor_by_currency",
         {},
         "json",
-        "Optional buyer/taker minimum fee by currency in minor units.",
+        "Not used: buyers pay no fee (design resale mechanism 2026-12-02).",
     ),
     SettingDefinition("payments.lender_payment_fee_minor", 0, "integer", "Lender payment fee."),
     SettingDefinition(

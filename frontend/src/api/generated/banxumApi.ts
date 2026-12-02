@@ -2104,6 +2104,10 @@ export interface DeclarationSubmit {
   company_details?: DeclarationSubmitCompanyDetails;
 }
 
+export interface DeclarationVersionConflict {
+  detail: string;
+}
+
 /**
  * * `seed` - seed
  * * `snapshot` - snapshot
@@ -3721,6 +3725,24 @@ export interface KycSessionResponse {
   already_approved: boolean;
 }
 
+/**
+ * * `id_document` - id_document
+ * * `liveness` - liveness
+ * * `face_match` - face_match
+ * * `aml_screening` - aml_screening
+ * * `proof_of_address` - proof_of_address
+ */
+export type VerificationChecksEnum = typeof VerificationChecksEnum[keyof typeof VerificationChecksEnum];
+
+
+export const VerificationChecksEnum = {
+  id_document: 'id_document',
+  liveness: 'liveness',
+  face_match: 'face_match',
+  aml_screening: 'aml_screening',
+  proof_of_address: 'proof_of_address',
+} as const;
+
 export interface KycStatusResponse {
   status: KycStatusEnum;
   financial_access_allowed: boolean;
@@ -3736,6 +3758,11 @@ export interface KycStatusResponse {
   /** @nullable */
   verified_birth_date?: string | null;
   verified_nationality?: string;
+  /** @nullable */
+  verified_at?: string | null;
+  verification_checks?: VerificationChecksEnum[];
+  /** @nullable */
+  compliance_approved_at?: string | null;
 }
 
 /**
@@ -7282,6 +7309,11 @@ export interface ReverificationRequest {
 
 export interface ReviewDecisionRequest {
   decision: ComplianceReviewDecisionEnum;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  expected_declaration_version: number | null;
   note?: string;
   investor_message?: string;
 }
@@ -22298,7 +22330,7 @@ return httpClient<ComplianceReview>(getV1KycAdminComplianceReviewsDecisionCreate
 
 export const getV1KycAdminComplianceReviewsDecisionCreateMutationKey = () => ['v1KycAdminComplianceReviewsDecisionCreate'] as const;
 
-export const getV1KycAdminComplianceReviewsDecisionCreateMutationOptions = <TError = unknown,
+export const getV1KycAdminComplianceReviewsDecisionCreateMutationOptions = <TError = DeclarationVersionConflict,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof v1KycAdminComplianceReviewsDecisionCreate>>, TError,V1KycAdminComplianceReviewsDecisionCreateMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
 ): UseMutationOptions<Awaited<ReturnType<typeof v1KycAdminComplianceReviewsDecisionCreate>>, TError,V1KycAdminComplianceReviewsDecisionCreateMutationVariables, TContext> => {
 
@@ -22327,10 +22359,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type V1KycAdminComplianceReviewsDecisionCreateMutationResult = NonNullable<Awaited<ReturnType<typeof v1KycAdminComplianceReviewsDecisionCreate>>>
     export type V1KycAdminComplianceReviewsDecisionCreateMutationBody = ReviewDecisionRequest
-    export type V1KycAdminComplianceReviewsDecisionCreateMutationError = unknown
+    export type V1KycAdminComplianceReviewsDecisionCreateMutationError = DeclarationVersionConflict
     export type V1KycAdminComplianceReviewsDecisionCreateMutationVariables = {reviewId: string;data: ReviewDecisionRequest}
 
-    export const useV1KycAdminComplianceReviewsDecisionCreate = <TError = unknown,
+    export const useV1KycAdminComplianceReviewsDecisionCreate = <TError = DeclarationVersionConflict,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof v1KycAdminComplianceReviewsDecisionCreate>>, TError,V1KycAdminComplianceReviewsDecisionCreateMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof v1KycAdminComplianceReviewsDecisionCreate>>,
@@ -34362,7 +34394,7 @@ export const getV1KycDeclarationsCreateResponseMock = (overrideResponse: Partial
 
 export const getV1KycSessionCreateResponseMock = (overrideResponse: Partial<Extract<KycSessionResponse, object>> = {}): KycSessionResponse => ({status: faker.helpers.arrayElement(Object.values(KycStatusEnum)), provider_session_id: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), verification_url: faker.helpers.arrayElement([faker.internet.url(), null]), already_approved: faker.datatype.boolean(), ...overrideResponse})
 
-export const getV1KycStatusRetrieveResponseMock = (overrideResponse: Partial<Extract<KycStatusResponse, object>> = {}): KycStatusResponse => ({status: faker.helpers.arrayElement(Object.values(KycStatusEnum)), financial_access_allowed: faker.datatype.boolean(), phone_verified: faker.datatype.boolean(), provider: faker.string.alpha({length: {min: 10, max: 20}}), provider_session_id: faker.string.alpha({length: {min: 10, max: 20}}), verification_url: faker.helpers.arrayElement([faker.internet.url(), null]), manual_review_required: faker.datatype.boolean(), detected_flags: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), risk_classification: faker.string.alpha({length: {min: 10, max: 20}}), verified_address: faker.string.alpha({length: {min: 10, max: 20}}), verified_birth_date: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]), undefined]), verified_nationality: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+export const getV1KycStatusRetrieveResponseMock = (overrideResponse: Partial<Extract<KycStatusResponse, object>> = {}): KycStatusResponse => ({status: faker.helpers.arrayElement(Object.values(KycStatusEnum)), financial_access_allowed: faker.datatype.boolean(), phone_verified: faker.datatype.boolean(), provider: faker.string.alpha({length: {min: 10, max: 20}}), provider_session_id: faker.string.alpha({length: {min: 10, max: 20}}), verification_url: faker.helpers.arrayElement([faker.internet.url(), null]), manual_review_required: faker.datatype.boolean(), detected_flags: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), risk_classification: faker.string.alpha({length: {min: 10, max: 20}}), verified_address: faker.string.alpha({length: {min: 10, max: 20}}), verified_birth_date: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]), undefined]), verified_nationality: faker.string.alpha({length: {min: 10, max: 20}}), verified_at: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), undefined]), verification_checks: faker.helpers.arrayElement([faker.helpers.arrayElements(Object.values(VerificationChecksEnum)), undefined]), compliance_approved_at: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), undefined]), ...overrideResponse})
 
 export const getV1KycWebhooksDiditCreateResponseMock = (overrideResponse: Partial<Extract<DiditWebhookResponse, object>> = {}): DiditWebhookResponse => ({status: faker.helpers.arrayElement(Object.values(KycStatusEnum)), idempotent: faker.datatype.boolean(), ...overrideResponse})
 

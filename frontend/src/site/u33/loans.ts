@@ -102,6 +102,7 @@ export function securityGlyph(collateralType: string): GlyphName {
     case "real_estate":
       return "building";
     case "equipment":
+    case "vehicle":
     case "inventory":
       return "gear";
     case "receivables":
@@ -125,27 +126,32 @@ export function projectAssetName(project: { collateral_type: string; security_pu
   return project.security_public_name?.trim() || assetName(project.collateral_type);
 }
 
-/** The secured asset or right in a few words ("Property", "Equipment", "Personal guarantee"). */
+/**
+ * The secured asset or right in a few words, with the design's group words ("Property", "Equipment",
+ * "Vehicles", "Rights to payments", "Company shares", "Personal guarantee", "Company guarantee").
+ */
 export function assetName(collateralType: string) {
   switch (collateralType) {
     case "real_estate":
       return t("Property");
     case "equipment":
       return t("Equipment");
+    case "vehicle":
+      return t("Vehicles");
     case "inventory":
       return t("Inventory");
     case "receivables":
-      return t("Receivables");
+      return t("Rights to payments");
     case "invoices":
       return t("Invoices");
     case "securities_pledge":
       return t("Pledged securities");
     case "share_pledge":
-      return t("Pledged shares");
+      return t("Company shares");
     case "cash_collateral":
       return t("Cash collateral");
     case "corporate_guarantee":
-      return t("Corporate guarantee");
+      return t("Company guarantee");
     case "personal_guarantee":
       return t("Personal guarantee");
     default:
@@ -157,6 +163,7 @@ export function assetName(collateralType: string) {
 export function assetValueLabel(collateralType: string) {
   if (collateralType === "real_estate") return t("Property value");
   if (collateralType === "equipment") return t("Equipment value");
+  if (collateralType === "vehicle") return t("Vehicle value");
   return t("Collateral value");
 }
 

@@ -235,6 +235,11 @@ def test_didit_decision_keeps_the_verified_address_birth_date_and_nationality() 
     case.refresh_from_db()
     assert case.verified_address.startswith("Bahnhofstrasse 1")
     assert case.verified_full_name == "Anna Maria Müller-Keller"
+    # Verification details: the checks of the decision stay after a later event without them.
+    status = serialize_kyc_status(user=user, case=case, latest_session=None)
+    assert status["verified_at"] is not None
+    assert status["verification_checks"] == ["id_document", "proof_of_address"]
+    assert status["compliance_approved_at"] is None
 
 
 def test_the_document_name_comes_only_from_the_id_verification() -> None:

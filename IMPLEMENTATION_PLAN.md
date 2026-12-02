@@ -2708,6 +2708,17 @@ Audit step 7 fixes for 18.10 (2026-11-20):
 - Known gap for the reseed at the end of Phase 18: the QA and demo seeds publish loans without security verifications, so with the always-on proof rule they need verified securities (or the reseed) before they run on staging.
 - Not run here: PostgreSQL concurrency tests for the new locks and constraints.
 
+Regression of 2 December 2026 (the review and its admin task; owner decisions of the same day):
+
+- Cause: an admin resolved the task "Compliance review: <investor>" in Tasks. The investment block reads the review, not the task, so the investor stayed blocked and no open task was left.
+- The task mirrors the review: `admin_ops` refuses to resolve or cancel a task of a `ComplianceReview` while the review is open (the related object type decides; a changed task type does not remove the guard). The review decision closes the task. A task closed alone opens again, with a new email to the compliance address, when a new trigger joins the review; the daily job `reverification_notices` opens it again for every open necessary review and creates a missing task (`sync_review_tasks`).
+- Closing a review requires the version of the declaration the officer read. An explicit null means the investor had no declaration. If a submission changes the version, the server returns HTTP 409 and keeps the review and its task open. The officer reloads the file and reviews the current answers.
+- Repeating the previous answers opens no second review when compliance already cleared those answers. Returning to a cleared risk level after an intervening change opens a new review if the submission has a Q12 trigger.
+- A necessary review sends one closing email and one portal notice. The notice confirms the release of the declaration restriction or identifies a remaining declaration requirement. A nonblocking review also sends a closing notice if compliance previously contacted the investor or included a closing message.
+- Tasks screen: the task opens as a wide view. The left side has the work of the task, with its record selected: the decision of a declaration review (file, outcome, message, more information, re-verification date), the KYC decision, the payout IBAN, a failed return, a withdrawal, a settlement calendar year, the Swiss creditor mode, and the account status for a closure request. Loans and finance queues are full screens: the task links to the loan in Manage or to Finance ops. The right side has the task record, its form and its history. The task API gives `subject_user_id` for more kinds of task (declaration reviews, KYC cases, payout IBANs, failed returns, withdrawals, statements). Compliance reads `?investor=<id>`, `?review=<id>` and `?reviews=closed` from the URL.
+- The decision API requires `expected_declaration_version`. Settlement tasks open Finance with the exact originator and currency in `?settlement=<originator-id>:<currency>`.
+- Not done: no data repair is needed (the daily job opens the stuck tasks again); the investor's Declarations screen does not yet say that unchanged answers need no new review (investor screens are in the design pass).
+
 #### 18.11 States without an HTML reference and kept public pages (Q23, Q24)
 
 - The seven cases: funding closed / payout pending; funding failed or cancelled; written-off claim; restricted, locked or closed account; re-verification in progress; security for accounts (password + factor + PIN); company investor and representative (team-managed).
