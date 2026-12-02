@@ -14,11 +14,12 @@ function fixture(id: string): Holding {
 
 describe("scheduleCsv", () => {
   test("has the design's columns, the received total and the remaining payments", () => {
-    const lines = scheduleCsv(fixture("H-2410"), "european", (text) => text).split("\r\n");
+    const holding = fixture("H-2410");
+    const lines = scheduleCsv(holding, "european", (text) => text).split("\r\n");
     expect(lines[0]).toBe("#;Due;Principal;Interest;Total;Principal left;Status");
     // Older records without per-payment rows: one "Received to date" line (as on the page).
     expect(lines[1]).toBe(";Received to date;337,00;83,00;420,00;;Paid");
-    expect(lines[2]).toMatch(/^\d+;2026-11-26;170,40;39,66;210,06;[\d,]+;Scheduled$/);
+    expect(lines[2]).toBe(`3;${holding.investment_schedule[0].due_date};170,40;39,66;210,06;5039,60;Scheduled`);
     expect(lines.length).toBeGreaterThan(3);
   });
 
