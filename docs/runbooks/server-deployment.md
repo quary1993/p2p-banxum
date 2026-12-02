@@ -488,12 +488,35 @@ separate existing superadmin. `--create-missing-investors` explicitly creates mi
 synthetic active, phone-verified, manually KYC-approved staging test investors with
 unusable passwords. These are labelled synthetic decisions, not provider verification.
 It does not fabricate legal acceptances, phone numbers, payout IBANs or send seed emails.
-The staging regression seed adds **Compliance** and **Security verifier** to the named admin.
+The staging regression seed gives the named regular admin all four staff roles: **Compliance**,
+**Compliance deputy**, **Security verifier** and **Security verifier deputy**.
 It keeps that admin's other roles, password and authenticator. It does not change any other
 admin. The grant is audited. **Restore seed** restores the roles saved in that seed;
 a snapshot made before this change keeps its original roles. To grant the roles on a running
 staging site without a reset, a superadmin can use **Compliance > Staff roles**.
 The production seed does not grant these roles.
+
+To update sign-in access on **staging** without resetting the dataset, use the existing
+private account mapping with its `investor_password`. From the staging release directory:
+
+```bash
+docker compose --project-name banxum_staging --env-file infra/deploy/.env \
+  -f infra/deploy/docker-compose.yml run --rm --no-deps -T -e QA_DATA_RESET_ALLOWED=true \
+  backend .venv/bin/python backend/manage.py configure_qa_seed_access \
+  --actor-email "$SUPERADMIN_EMAIL" --confirm "CONFIGURE STAGING QA SEED ACCESS" \
+  < /PRIVATE/PATH/regression-accounts.json
+```
+
+The command checks the registered seed and the five existing account IDs. It stores
+only the tester password hashes, account IDs and mapping fingerprint in a private file
+in the staging snapshot volume. It does not replace the seed or manual checkpoint.
+With this profile installed, **Restore seed** keeps the current authenticator, verified
+phone, PIN and recovery-code state of the five accounts. It uses the configured staging
+superadmin password hash, the three tester password hashes and the regular admin's current
+password. The regular admin receives the four staff roles and does not become a superadmin.
+Sign in again after a restore. **Restore snapshot** still restores its own saved state.
+Production does not load the profile. Keep the private access file with the snapshot
+volume backups. Re-run the command to change the tester passwords.
 
 ```bash
 python3 infra/deploy/reset_qa_environment.py --environment staging \
