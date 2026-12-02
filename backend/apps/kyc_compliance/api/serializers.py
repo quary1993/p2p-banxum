@@ -13,6 +13,8 @@ from backend.apps.kyc_compliance.models import (
     KycVerificationCase,
 )
 from backend.apps.kyc_compliance.services import (
+    VERIFICATION_CHECK_SECTIONS,
+    investor_verification_summary,
     investor_visible_kyc_status,
     user_can_access_financial_features,
 )
@@ -32,6 +34,17 @@ class KycStatusResponseSerializer(serializers.Serializer[Any]):
     verified_address = serializers.CharField(allow_blank=True, required=False, default="")
     verified_birth_date = serializers.DateField(allow_null=True, required=False, default=None)
     verified_nationality = serializers.CharField(allow_blank=True, required=False, default="")
+    # Verification details (design pass 2026-12-02): when the identity check was approved, which
+    # checks the Didit decision contains, and the date of a manual approval by compliance.
+    verified_at = serializers.DateTimeField(allow_null=True, required=False, default=None)
+    verification_checks = serializers.ListField(
+        child=serializers.ChoiceField(choices=[key for key, _ in VERIFICATION_CHECK_SECTIONS]),
+        required=False,
+        default=list,
+    )
+    compliance_approved_at = serializers.DateTimeField(
+        allow_null=True, required=False, default=None
+    )
 
 
 class KycSessionResponseSerializer(serializers.Serializer[Any]):
@@ -149,4 +162,5 @@ def serialize_kyc_status(
         "verified_address": str(case.verified_address) if case is not None else "",
         "verified_birth_date": case.verified_birth_date if case is not None else None,
         "verified_nationality": str(case.verified_nationality) if case is not None else "",
+        **investor_verification_summary(case),
     }

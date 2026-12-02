@@ -22,30 +22,8 @@ import { isFixturePreview } from "../../../../investorPortal/data";
 import { formatDate } from "../../../../investorPortal/format";
 import { NiIcon } from "../../../components";
 import { Notice, PsPanel } from "../parts/ui";
+import { BANDS, PEP, SOURCES, label } from "./declarationLabels";
 import type { AccountData } from "./useAccountData";
-
-const SOURCES: Array<[string, string]> = [
-  ["salary", "Salary"],
-  ["savings", "Savings"],
-  ["sale_of_property", "Sale of property"],
-  ["inheritance", "Inheritance"],
-  ["business_income", "Business income"],
-  ["dividends", "Dividends"],
-  ["investment_income", "Investment income"],
-  ["rent", "Rent"],
-  ["other", "Other"]
-];
-const BANDS: Array<[string, string]> = [
-  ["under_10k", "Under 10,000"],
-  ["10k_50k", "10,000 - 50,000"],
-  ["50k_250k", "50,000 - 250,000"],
-  ["over_250k", "Over 250,000"]
-];
-const PEP: Array<[string, string]> = [
-  ["no", "No"],
-  ["yes", "Yes"],
-  ["not_sure", "Not sure"]
-];
 
 type FormState = {
   subject_type: "person" | "company";
@@ -87,10 +65,6 @@ function initialForm(declaration?: Declaration | null, subject?: "person" | "com
     representative_authority: company.representative_authority ?? "",
     controlling_persons: company.controlling_persons ?? ""
   };
-}
-
-function label(options: Array<[string, string]>, value: string) {
-  return options.find(([key]) => key === value)?.[1] ?? value;
 }
 
 /** The preview has no compliance data: an investor without declarations (the form first). */

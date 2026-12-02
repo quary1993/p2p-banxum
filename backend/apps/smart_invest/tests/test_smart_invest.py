@@ -302,6 +302,10 @@ def test_matching_accepts_any_of_several_ticked_values() -> None:
     # Two countries.
     assert matches(_DIRECT, countries=["CH", "RO"]) is True
     assert matches(_ORIGINATOR, countries=["CH", "RO"]) is True
+    # Every spelling of a country counts the same (the design's country list saves ISO codes).
+    assert matches(_DIRECT, countries=["Switzerland"]) is True
+    assert matches({**_DIRECT, "borrower_country": "Switzerland"}, countries=["CH"]) is True
+    assert matches({**_DIRECT, "borrower_country": "Switzerland"}, countries=["AT"]) is False
 
 
 @pytest.mark.django_db

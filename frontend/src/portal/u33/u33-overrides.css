@@ -443,3 +443,10 @@ html.bxu .dc-actions { display: flex; flex-wrap: wrap; align-items: center; gap:
   html.bxu .dc-actions { padding: 18px 20px 22px; }
   html.bxu .dc-actions .btn { flex: 1 1 auto; }
 }
+
+/* Smart Invest maximum loan-to-value (design 2026-12-02 pass): "70 % of collateral value" as one
+   group (design r53-ltv-amount), and the Review step's info next to "Preferred investment amount". */
+html.bxu .rs65-ltv-input-row { flex-wrap: wrap; }
+html.bxu .r53-ltv-amount { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
+html.bxu .r53-ltv-base { font-size: 14px; color: #5c6670; line-height: 1.4; }
+html.bxu .si-amount-label > label { margin: 0; font: inherit; }

@@ -156,6 +156,12 @@ def test_manual_review_approval_activates_pending_kyc_user() -> None:
         event_type="KycManualReviewDecisionRecorded",
         aggregate_id=str(event_result.case.id),
     ).exists()
+    # Verification details: the manual approval by compliance has its date; no risk detail.
+    from backend.apps.kyc_compliance.api.serializers import serialize_kyc_status
+
+    status = serialize_kyc_status(user=user, case=event_result.case, latest_session=None)
+    assert status["compliance_approved_at"] == decision.decided_at
+    assert status["risk_classification"] == ""
 
 
 @pytest.mark.django_db

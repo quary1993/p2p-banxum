@@ -2,18 +2,41 @@
 // Profile & Settings -> Personal details (design: .ps-personal-grid with Contact details and
 // Identity, the "Verification details" disclosure with "Next review by" (the 18.10 re-verification
 // date) and the "Accepted agreements" row to Documents). Verified data is read-only with "Contact
-// support to change" (U33-DEC-26); the address, date of birth and nationality are shown when Didit
-// verified them (18.3, Vlad E-08), never asked for or invented. Declarations have their own tab (18.10).
+// support to change" (U33-DEC-26); the address (Contact details), date of birth and nationality
+// (Identity) are shown when Didit verified them (18.3, Vlad E-08), never asked for or invented.
+// Verification details follow the design: identity verified (date and the checks of the Didit
+// decision), self-declaration (date and summary), approval by compliance (only after a manual
+// approval), next periodic review, and the Update / Verify again rows. Declarations have their own
+// tab (18.10).
+import { useV1KycDeclarationsRetrieve, useV1KycStatusRetrieve } from "../../../../api/generated/banxumApi";
 import { t, useT } from "../../../../i18n";
 import { useReverificationDate } from "../../../../investorPortal/complianceBlock";
+import { isFixturePreview } from "../../../../investorPortal/data";
 import { formatDate } from "../../../../investorPortal/format";
 import { NiIcon, PortalLink } from "../../../components";
 import { supportMailto } from "../accountLinks";
 import { PsPanel, PsStatus } from "../parts/ui";
+import { declarationSummary } from "./declarationLabels";
 import type { SettingsSection } from "./settingsTabs";
 import { investorTypeLabel, kycStatusView, type AccountData } from "./useAccountData";
 
-const historyIcon = { done: "check-circle", pending: "clock", action: "alert-circle" } as const;
+const historyIcon = { done: "check-circle", pending: "clock", action: "alert-circle", calendar: "calendar" } as const;
+
+// The checks of the Didit decision, in the design's words.
+const CHECK_NAMES: Record<string, string> = {
+  id_document: "identity document",
+  liveness: "liveness check (confirming a real person is present)",
+  face_match: "face match",
+  aml_screening: "anti-money-laundering checks",
+  proof_of_address: "proof of address"
+};
+
+/** "Identity document, face match and proof of address." (design sentence). */
+function checksSentence(names: string[]) {
+  if (names.length === 0) return "";
+  const list = names.length === 1 ? names[0] : t("{items} and {last}", { items: names.slice(0, -1).join(", "), last: names[names.length - 1] });
+  return `${list.charAt(0).toUpperCase()}${list.slice(1)}.`;
+}
 
 // Didit gives ISO 3166 alpha-3 codes; the common ones read as names, others stay as the code.
 const NATIONALITIES: Record<string, string> = {
@@ -28,7 +51,7 @@ function nationalityName(code: string) {
 
 function HistoryItem({ tone, title, status, description }: { tone: keyof typeof historyIcon; title: string; status: string; description?: string }) {
   return (
-    <li className={`acc-history-${tone}`}>
+    <li className={tone === "calendar" ? "acc-history-done" : `acc-history-${tone}`}>
       <span>
         <NiIcon name={historyIcon[tone]} />
         {title}
@@ -51,11 +74,17 @@ export function PersonalTab({ account, section }: { account: AccountData; sectio
     body: t("Please tell us which detail should change. We will verify your identity before we change anything."),
     reference: account.reference
   });
+  // The same queries as the account data and the compliance hooks (shared cache, no extra request).
+  const kycDetails = useV1KycStatusRetrieve({ query: { enabled: !isFixturePreview && !account.readonly, retry: false, staleTime: 0 } }).data;
+  const declaration = useV1KycDeclarationsRetrieve({ query: { enabled: !isFixturePreview, retry: false, staleTime: 30_000 } }).data?.declaration ?? null;
+  const verifiedAt = kycDetails?.verified_at ?? null;
+  const checks = (kycDetails?.verification_checks ?? []).map((key) => t(CHECK_NAMES[key] ?? key));
+  const complianceApprovedAt = kycDetails?.compliance_approved_at ?? null;
+  const reverificationRequested = account.kycStatus === "reverification_required";
   const identityRows = [
     { label: t("Full name"), value: account.name },
     { label: t("Date of birth"), value: account.verifiedBirthDate ? formatDate(account.verifiedBirthDate) : "" },
     { label: t("Nationality"), value: nationalityName(account.verifiedNationality) },
-    { label: t("Address"), value: account.verifiedAddress },
     { label: t("Investor type"), value: investorTypeLabel(account.accountType) ? t(investorTypeLabel(account.accountType)) : "" },
     { label: t("Investor ID"), value: account.reference ?? "" }
   ].filter((row) => row.value);
@@ -84,6 +113,14 @@ export function PersonalTab({ account, section }: { account: AccountData; sectio
                         : t("Verified")
                       : t("Not verified yet")}
                   </strong>
+                </div>
+              </div>
+            ) : null}
+            {account.verifiedAddress ? (
+              <div className="ps-contact-row">
+                <div>
+                  <span>{t("Address")}</span>
+                  <strong>{account.verifiedAddress}</strong>
                 </div>
               </div>
             ) : null}
@@ -128,29 +165,72 @@ export function PersonalTab({ account, section }: { account: AccountData; sectio
         </summary>
         <div className="ps-disclosure-body">
           <ol className="ps-check-history">
-            <HistoryItem status={t("Done")} title={t("Account created")} tone="done" description={t("Email confirmed and registration terms accepted.")} />
-            {account.phoneVerified !== undefined ? (
+            {verified ? (
               <HistoryItem
-                description={account.phoneVerified ? t("Confirmed with an SMS code.") : t("Confirm your mobile number with an SMS code.")}
-                status={account.phoneVerified ? t("Done") : t("Not done yet")}
-                title={t("Phone verified")}
-                tone={account.phoneVerified ? "done" : "action"}
+                description={checksSentence(checks) || undefined}
+                status={verifiedAt ? formatDate(verifiedAt) : t("Done")}
+                title={t("Identity verified")}
+                tone="done"
               />
-            ) : null}
-            {kyc.label ? (
+            ) : kyc.label ? (
               <HistoryItem description={t(kyc.description)} status={t(kyc.label)} title={t("Identity check with Didit")} tone={kyc.tone} />
             ) : null}
-            {account.kycStatus ? (
+            {declaration ? (
               <HistoryItem
-                description={account.financialAccess ? t("You can add funds, invest and withdraw.") : t("Adding funds and investing open after your identity check is approved.")}
-                status={account.financialAccess ? t("Open") : t("Not open yet")}
-                title={t("Financial access")}
-                tone={account.financialAccess ? "done" : "pending"}
+                description={`${declarationSummary(declaration).join("; ")}.`}
+                status={formatDate(declaration.submitted_at)}
+                title={t("Self-declaration")}
+                tone="done"
+              />
+            ) : account.kycStatus ? (
+              <HistoryItem description={t("Complete your declarations before your next investment.")} status={t("Not done yet")} title={t("Self-declaration")} tone="action" />
+            ) : null}
+            {verified && complianceApprovedAt ? (
+              <HistoryItem status={formatDate(complianceApprovedAt)} title={t("Approved by compliance")} tone="done" />
+            ) : null}
+            {reviewDate ? (
+              <HistoryItem
+                description={t("We will ask you to confirm your details.")}
+                status={t("By {date}", { date: formatDate(reviewDate) })}
+                title={t("Next periodic review")}
+                tone="calendar"
               />
             ) : null}
           </ol>
-          {!verified ? (
-            <div className="ps-update-rows">
+          <div className="ps-update-rows">
+            {account.kycStatus ? (
+              <div className="card-inner">
+                <div className="between-center flex-wrap flex-md-nowrap g-3">
+                  <div className="bxm-row-text">
+                    <h6>{t("Self-declaration")}</h6>
+                    <p>{t("Update your source of funds, expected amounts or political exposure when your situation changes.")}</p>
+                  </div>
+                  <div className="bxm-row-actions">
+                    {declaration ? <span className="bxm-row-note">{t("Last updated {date}", { date: formatDate(declaration.submitted_at) })}</span> : null}
+                    <PortalLink className="btn btn-outline-light" params={{ tab: "declarations" }} to="settings">{declaration ? t("Update") : t("Complete")}</PortalLink>
+                  </div>
+                </div>
+              </div>
+            ) : null}
+            {verified || reverificationRequested ? (
+              <div className="card-inner">
+                <div className="between-center flex-wrap flex-md-nowrap g-3">
+                  <div className="bxm-row-text">
+                    <h6>{t("Identity document")}</h6>
+                    <p>{t("Update it when your document expires or your name changes.")}</p>
+                  </div>
+                  <div className="bxm-row-actions">
+                    {verified && verifiedAt ? <span className="bxm-row-note">{t("Verified {date}", { date: formatDate(verifiedAt) })}</span> : null}
+                    {/* A new identity check opens only when our team asks for it (Didit re-verification). */}
+                    {reverificationRequested ? (
+                      <PortalLink className="btn btn-outline-light" to="kyc">{t("Verify again")}</PortalLink>
+                    ) : (
+                      <a className="btn btn-outline-light" href={changeHref}>{t("Contact support")}</a>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : (
               <div className="card-inner">
                 <div className="between-center flex-wrap flex-md-nowrap g-3">
                   <div className="bxm-row-text">
@@ -162,8 +242,8 @@ export function PersonalTab({ account, section }: { account: AccountData; sectio
                   </div>
                 </div>
               </div>
-            </div>
-          ) : null}
+            )}
+          </div>
         </div>
       </details>
 

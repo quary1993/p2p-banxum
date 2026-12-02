@@ -432,9 +432,9 @@ GUARANTEE_SECURITY_TYPES = frozenset(
 LEGACY_ONLY_SECURITY_TYPES = frozenset(
     {CollateralType.MIXED_COLLATERAL, CollateralType.ASSET_BACKED}
 )
-# Q15 (2026-11-13): invoices are closed for new securities; the pledged claim is recorded as
-# "Receivables" with the invoice attached as a document. Existing records keep their type.
-CLOSED_FOR_NEW_SECURITY_TYPES = LEGACY_ONLY_SECURITY_TYPES | {CollateralType.INVOICES}
+# Q15 (2026-11-13): invoices are closed for new securities. U33-DEC-21 (2026-12-02): only the
+# design's seven types are open for new values (platform_core.domain.security_types); existing
+# records keep their type.
 # C06 / F16 (2026-11-16): asset types that count in the loan-to-value by default when they have a
 # documented valuation. Receivables count only once the admin confirms they are valued (an invoice
 # nominal is not enough); guarantees never count; other types only by the admin's choice.

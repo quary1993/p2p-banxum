@@ -299,7 +299,7 @@ describe("project page helpers", () => {
     expect(planRepaymentOf("interest_only_then_bullet")).toBe("interest-only");
     expect(planRepaymentOf("full_at_maturity")).toBe("bullet");
     expect(planRepaymentOf("custom_schedule")).toBe("annuity");
-    expect(securityText({ collateral_description: " ", collateral_type: "real_estate" })).toBe("Real estate");
+    expect(securityText({ collateral_description: " ", collateral_type: "real_estate" })).toBe("Property mortgage");
     expect(purposeItems({ purpose_description: "A\n\n B \n", purpose: "capex" })).toEqual(["A", "B"]);
     expect(purposeItems({ purpose_description: "", purpose: "capex" })).toEqual(["Capex / business expansion"]);
     expect(ltvText(6250)).toBe("62.5%");

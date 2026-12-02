@@ -31,6 +31,7 @@ import {
 import { isFixturePreview } from "../investorPortal/data";
 import { formatDate, formatDateTime, formatMoneyMinor } from "../investorPortal/format";
 import { Banner, Button, Card, Chip, Empty, Field } from "../investorPortal/ui";
+import { securityTypeLabel } from "./securityTypes";
 
 function errorMessage(error: unknown) {
   if (error instanceof Error) return error.message;
@@ -483,7 +484,7 @@ function SecurityProofRow({ security, currency }: { security: SecurityProofStatu
     <div className="admin-review-list" style={{ marginTop: 12 }}>
       <div className="admin-review-row">
         <span>
-          <strong>{security.security_type_label || security.security_type.replace("_", " ")}</strong>
+          <strong>{securityTypeLabel(security.security_type)}</strong>
           {security.is_main ? <> <Chip tone="info">Main</Chip></> : null}
           {securityDetails(security, currency).length ? <span className="muted"> · {securityDetails(security, currency).join(" · ")}</span> : null}
         </span>

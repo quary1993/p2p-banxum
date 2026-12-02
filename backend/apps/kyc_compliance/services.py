@@ -426,6 +426,62 @@ def _verified_identity(payload: dict[str, Any]) -> dict[str, Any]:
     return identity
 
 
+# The Didit decision sections the investor reads as checks (Verification details). Only which checks
+# were made is shown, never their findings: AML results stay with compliance.
+VERIFICATION_CHECK_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("id_document", ("id_verification", "id_verifications")),
+    ("liveness", ("liveness", "liveness_checks")),
+    ("face_match", ("face_match", "face_matches")),
+    ("aml_screening", ("aml", "aml_screening", "aml_screenings")),
+    ("proof_of_address", ("poa", "poa_verification", "poa_verifications")),
+)
+
+
+def verification_checks(payload: dict[str, Any]) -> list[str]:
+    """The checks a Didit decision contains, in the order of VERIFICATION_CHECK_SECTIONS."""
+    containers = [payload, _decision_payload(payload)]
+    checks: list[str] = []
+    for check, keys in VERIFICATION_CHECK_SECTIONS:
+        values = [container.get(key) for container in containers for key in keys]
+        if any(isinstance(value, dict | list) and value for value in values):
+            checks.append(check)
+    return checks
+
+
+def investor_verification_summary(case: KycVerificationCase | None) -> dict[str, Any]:
+    """What Settings > Verification details shows for an approved identity check.
+
+    The date of the Didit decision, the checks it contains and, when our compliance team approved
+    the case by hand, the date of that approval. Empty values until the case is approved.
+    """
+    empty: dict[str, Any] = {
+        "verified_at": None,
+        "verification_checks": [],
+        "compliance_approved_at": None,
+    }
+    if case is None or case.status != KycStatus.APPROVED:
+        return empty
+    events = list(
+        KycProviderEvent.objects.filter(case=case, normalized_status=KycStatus.APPROVED).order_by(
+            "-processed_at", "-id"
+        )[:20]
+    )
+    # A later status event can come without the decision: the newest event with checks counts.
+    checks = next(
+        (found for event in events if (found := verification_checks(event.raw_payload or {}))), []
+    )
+    approval = (
+        KycManualReviewDecision.objects.filter(case=case, new_status=KycStatus.APPROVED)
+        .order_by("-decided_at", "-id")
+        .first()
+    )
+    return {
+        "verified_at": case.decision_at or (events[-1].processed_at if events else None),
+        "verification_checks": checks,
+        "compliance_approved_at": approval.decided_at if approval is not None else None,
+    }
+
+
 def verified_document_name(payload: dict[str, Any]) -> str:
     """Audit S3-6: the legal name on the identity document of a Didit decision, or "".
 

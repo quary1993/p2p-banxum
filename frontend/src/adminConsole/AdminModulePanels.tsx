@@ -258,6 +258,7 @@ import {
   SettlementCalendarsCard
 } from "./ReturnsAndCalendars";
 import { CollectionAccountSelect } from "./CollectionAccountSelect";
+import { securityTypeLabel, securityTypeOptions } from "./securityTypes";
 import { PayoutIbanQueue } from "./PayoutIbans";
 
 type MutationLike = {
@@ -592,10 +593,6 @@ function splitMinorAmount(totalMinor: number, parts: number, index: number) {
   return base + (index < remainder ? 1 : 0);
 }
 
-// U33-DEC-38: every loan needs collateral or guarantees; the unsecured exception is not offered.
-const SECURED_COLLATERAL_TYPES = Object.values(CollateralTypeEnum).filter(
-  (value) => value !== CollateralTypeEnum.unsecured_exception
-);
 
 function previewScheduleRows(loan: Loan, businessDate: string): LoanInstallment[] {
   const term = Math.max(1, loan.term_months || 1);
@@ -3155,7 +3152,7 @@ export function LoansPanel() {
                           <span className="mono muted">{loan.id}</span>
                           {loan.security_overview.length ? (
                             <span className="muted">
-                              Securities: {loan.security_overview.map((item) => `${labelize(item.security_type)}${item.status === "released" ? " (released)" : ""}`).join(", ")}
+                              Securities: {loan.security_overview.map((item) => `${securityTypeLabel(item.security_type)}${item.status === "released" ? " (released)" : ""}`).join(", ")}
                             </span>
                           ) : null}
                         </div>
@@ -3649,7 +3646,7 @@ function OriginatorLoanCreateForm({
         <TextInput integer hint="0-10,000 bps. Applied after the investor's pro-rata principal share; 5,000 means investors receive 50% of their proportional penalty." label="Investor penalty participation bps" onChange={setPenaltyParticipationBps} required type="number" value={penaltyParticipationBps} />
         <SelectInput label="Repayment type" onChange={setRepaymentType} options={Object.values(RepaymentTypeEnum)} value={repaymentType} />
         <TextInput integer label="Interest-only months" onChange={setInterestOnlyMonths} value={interestOnlyMonths} />
-        <SelectInput label="Collateral type" onChange={setCollateralType} options={SECURED_COLLATERAL_TYPES} value={collateralType} />
+        <SelectInput label="Collateral type" onChange={setCollateralType} optionLabel={securityTypeLabel} options={securityTypeOptions(detail?.collateral_type)} value={collateralType} />
         <MoneyMinorInput currency={currency} label="Collateral value minor units" onChange={setCollateralValue} required value={collateralValue} />
         <SelectInput label="Risk rating" onChange={setRiskRating} options={Object.values(RiskRatingEnum)} value={riskRating} />
         <TextInput label="Import as-of date" onChange={setAsOfDate} required type="date" value={asOfDate} />
@@ -4829,7 +4826,7 @@ function LoanCreateForm({ defaultBorrowerId, onCreated }: { defaultBorrowerId: s
           <SelectInput label="Purpose" onChange={setPurpose} options={Object.values(PurposeEnum)} value={purpose} />
           <SelectInput label="Repayment type" onChange={setRepaymentType} options={NEW_DIRECT_REPAYMENT_TYPES} value={repaymentType} />
           <InterestOnlyMonthsInput onChange={setInterestOnlyMonths} repaymentType={repaymentType} termMonths={termMonths} value={interestOnlyMonths} />
-          <SelectInput label="Collateral type" onChange={setCollateralType} options={SECURED_COLLATERAL_TYPES} value={collateralType} />
+          <SelectInput label="Collateral type" onChange={setCollateralType} optionLabel={securityTypeLabel} options={securityTypeOptions()} value={collateralType} />
           <MoneyMinorInput currency={currency} label="Collateral value minor" onChange={setCollateralValue} required value={collateralValue} />
           <SelectInput label="Risk rating" onChange={setRiskRating} options={Object.values(RiskRatingEnum)} value={riskRating} />
           <SelectInput label="Payment frequency" onChange={setFrequency} options={PAYMENT_FREQUENCIES} value={frequency} />
@@ -5002,7 +4999,7 @@ function LoanEditForm({ loan, onSaved }: { loan: Loan; onSaved?: () => void }) {
           <SelectInput label="Purpose" onChange={setPurpose} options={Object.values(PurposeEnum)} value={purpose} />
           <SelectInput label="Repayment type" onChange={setRepaymentType} options={loan.repayment_type === RepaymentTypeEnum.amortizing_principal_interest ? Object.values(RepaymentTypeEnum) : NEW_DIRECT_REPAYMENT_TYPES} value={repaymentType} />
           <InterestOnlyMonthsInput onChange={setInterestOnlyMonths} repaymentType={repaymentType} termMonths={termMonths} value={interestOnlyMonths} />
-          <SelectInput label="Collateral type" onChange={setCollateralType} options={SECURED_COLLATERAL_TYPES} value={collateralType} />
+          <SelectInput label="Collateral type" onChange={setCollateralType} optionLabel={securityTypeLabel} options={securityTypeOptions(loan.collateral_type)} value={collateralType} />
           <MoneyMinorInput currency={loan.currency} label="Collateral value minor" onChange={setCollateralValue} required value={collateralValue} />
           <SelectInput label="Risk rating" onChange={setRiskRating} options={Object.values(RiskRatingEnum)} value={riskRating} />
           <TextInput
@@ -6509,11 +6506,8 @@ function LoanStatusDaysForm({ loan, onDone }: { loan: Loan; onDone: () => void }
 }
 
 const GUARANTEE_TYPES: string[] = [CollateralTypeEnum.corporate_guarantee, CollateralTypeEnum.personal_guarantee];
-// New entries: no unsecured exception (U33-DEC-38); "mixed" and "asset backed" stay on old records only;
-// invoices are closed for new securities (Q15: record the claim as Receivables with the invoice attached).
-const NEW_SECURITY_TYPES: LoanCollateralType[] = SECURED_COLLATERAL_TYPES.filter(
-  (value) => value !== CollateralTypeEnum.mixed_collateral && value !== CollateralTypeEnum.asset_backed && value !== CollateralTypeEnum.invoices
-);
+// New entries: only the design's seven types (U33-DEC-21, 2026-12-02; securityTypes.ts). A security that
+// already has another type keeps it (Q15: invoices are recorded as Rights to payments with the invoice).
 // F16: the asset types that count in the loan-to-value by default when they have a value.
 const LTV_ASSET_TYPES: string[] = [
   CollateralTypeEnum.real_estate,
@@ -6644,9 +6638,8 @@ function LoanSecuritiesForm({ loan, onDone }: { loan: Loan; onDone: () => void }
   // The box shows the server's choice, or the default of the type for a new security.
   const countsInLtv = draft ? (guarantee ? false : draft.countsInLtv ?? (LTV_ASSET_TYPES.includes(draft.securityType) && Boolean(draft.value.trim() || draft.valuationAmount.trim()))) : false;
   const set = (patch: Partial<SecurityDraft>) => setDraft((current) => (current ? { ...current, ...patch } : current));
-  const typeOptions = draft && !NEW_SECURITY_TYPES.includes(draft.securityType as LoanCollateralType)
-    ? [draft.securityType as LoanCollateralType, ...NEW_SECURITY_TYPES]
-    : NEW_SECURITY_TYPES;
+  const savedType = draft?.id ? securities.find((item) => item.id === draft.id)?.security_type : undefined;
+  const typeOptions: LoanCollateralType[] = securityTypeOptions(savedType);
   const draftError = !draft
     ? ""
     : draft.securityType === CollateralTypeEnum.other && !draft.description.trim()
@@ -6694,7 +6687,7 @@ function LoanSecuritiesForm({ loan, onDone }: { loan: Loan; onDone: () => void }
               {securities.map((security, index) => (
                 <tr key={security.id}>
                   <td>
-                    {labelize(security.security_type)}
+                    {securityTypeLabel(security.security_type)}
                     {security.is_main ? <> <span className="admin-pill">Main</span></> : null}
                     {security.description ? <small className="muted"> · {security.description}</small> : null}
                   </td>
@@ -6717,8 +6710,8 @@ function LoanSecuritiesForm({ loan, onDone }: { loan: Loan; onDone: () => void }
                   <td>
                     {canMove ? (
                       <>
-                        <button aria-label={`Move ${labelize(security.security_type)} up`} className="link" disabled={busy || index === 0} onClick={() => moveSecurity(security.id, "up")} type="button">↑</button>{" "}
-                        <button aria-label={`Move ${labelize(security.security_type)} down`} className="link" disabled={busy || index === securities.length - 1} onClick={() => moveSecurity(security.id, "down")} type="button">↓</button>{" · "}
+                        <button aria-label={`Move ${securityTypeLabel(security.security_type)} up`} className="link" disabled={busy || index === 0} onClick={() => moveSecurity(security.id, "up")} type="button">↑</button>{" "}
+                        <button aria-label={`Move ${securityTypeLabel(security.security_type)} down`} className="link" disabled={busy || index === securities.length - 1} onClick={() => moveSecurity(security.id, "down")} type="button">↓</button>{" · "}
                       </>
                     ) : null}
                     <button className="link" onClick={() => setDraft(securityDraft(security))} type="button">Edit</button>
@@ -6751,7 +6744,7 @@ function LoanSecuritiesForm({ loan, onDone }: { loan: Loan; onDone: () => void }
       {draft ? (
         <div className="admin-form-panel">
           <FieldGrid>
-            <SelectInput<LoanCollateralType> label="Security type" onChange={(value) => set({ securityType: value })} options={typeOptions} value={draft.securityType as LoanCollateralType} />
+            <SelectInput<LoanCollateralType> label="Security type" onChange={(value) => set({ securityType: value })} optionLabel={securityTypeLabel} options={typeOptions} value={draft.securityType as LoanCollateralType} />
             <TextInput label={guarantee ? "Guarantor" : "Owner / rights holder"} onChange={(value) => set({ holderName: value })} value={draft.holderName} />
             <TextInput hint="1 is first rank." integer label="Rank" onChange={(value) => set({ rank: value })} value={draft.rank} />
             <SelectInput<SecurityStatusOption> label="Status" onChange={(value) => set({ status: value })} optionLabel={(option) => securityStatusText[option]} options={SECURITY_STATUS_OPTIONS} value={draft.status} />

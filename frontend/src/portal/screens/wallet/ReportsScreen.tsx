@@ -380,7 +380,7 @@ export function ReportsScreen() {
             <div className="bxm-empty"><NiIcon name="file-text" /><p>{rows.length === 0 ? t("No reports yet.") : t("No reports for these filters.")}</p></div>
           ) : (
             <table className="tr-table tr-reports-table mobile-records" data-mobile-table="true">
-              <colgroup><col style={{ width: "44%" }} /><col style={{ width: "26%" }} /><col style={{ width: "15%" }} /><col style={{ width: "15%" }} /></colgroup>
+              <colgroup><col style={{ width: "40%" }} /><col style={{ width: "24%" }} /><col style={{ width: "14%" }} /><col style={{ width: "22%" }} /></colgroup>
               <thead><tr><th>{t("Report")}</th><th>{t("Period")}</th><th>{t("Issued")}</th><th><span className="visually-hidden">{t("Action")}</span></th></tr></thead>
               <tbody>
                 {visible.map((row) => {

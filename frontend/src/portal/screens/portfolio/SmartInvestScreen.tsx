@@ -10,6 +10,7 @@ import { useState } from "react";
 
 import {
   getV1InvestorSmartInvestRetrieveQueryKey,
+  useV1InvestorSmartInvestNotificationsCreate,
   useV1InvestorSmartInvestPauseCreate,
   useV1InvestorSmartInvestResumeCreate,
   useV1InvestorSmartInvestUpdate,
@@ -22,7 +23,7 @@ import { formatDecimal, formatMoneyLabel, useNumberFormat } from "../../../inves
 import { Button, Dialog, EmptyState, NiIcon, PageHead } from "../../components";
 import { OpportunityList } from "../invest/OpportunitiesScreen";
 import { readStored, writeStored } from "../invest/storage";
-import { SmartInvestWizard } from "./SmartInvestWizard";
+import { SmartInvestWizard, type SmartChannels } from "./SmartInvestWizard";
 import { errorMessage, isReadonlyView } from "./parts/errors";
 import { OpportunityCard } from "./parts/OpportunityCard";
 import { SmartInvestChannelsDialog } from "./parts/SmartInvestChannelsDialog";
@@ -67,6 +68,7 @@ export function SmartInvestScreen() {
   const updateMutation = useV1InvestorSmartInvestUpdate();
   const pauseMutation = useV1InvestorSmartInvestPauseCreate();
   const resumeMutation = useV1InvestorSmartInvestResumeCreate();
+  const channelsMutation = useV1InvestorSmartInvestNotificationsCreate();
   const preview = usePreviewVariant();
   const [wizard, setWizard] = useState<"setup" | "edit" | null>(null);
   const [whyOpen, setWhyOpen] = useState(false);
@@ -99,20 +101,26 @@ export function SmartInvestScreen() {
   const originators = Array.from(
     new Map(loans.filter((loan) => loan.originator_id && loan.originator_name).map((loan) => [loan.originator_id as string, loan.originator_name as string])).entries()
   ).map(([id, name]) => ({ id, name })).sort((left, right) => left.name.localeCompare(right.name));
-  const saving = updateMutation.isPending || pauseMutation.isPending || resumeMutation.isPending;
+  const saving = updateMutation.isPending || pauseMutation.isPending || resumeMutation.isPending || channelsMutation.isPending;
   const readonly = isReadonlyView();
 
-  const save = async (next: SmartPreferences) => {
+  // The preferences first; then the alert channels (U33-DEC-30) when the investor changed them.
+  const save = async (next: SmartPreferences, channels: SmartChannels) => {
     setError("");
     if (readonly) {
       setError(t("Smart Invest cannot be changed in a read-only view."));
       return;
     }
+    const channelsChanged = channels.in_app !== data.notification_channels.in_app || channels.email !== data.notification_channels.email;
     try {
-      const response = isFixturePreview
-        ? previewResponse(next, previewLoans, rule, undefined, data.notification_channels)
+      let response = isFixturePreview
+        ? previewResponse(next, previewLoans, rule, undefined, channels)
         : await updateMutation.mutateAsync({ data: requestFromPreferences(next) });
       queryClient.setQueryData(getV1InvestorSmartInvestRetrieveQueryKey(), response);
+      if (channelsChanged && !isFixturePreview) {
+        response = await channelsMutation.mutateAsync({ data: { in_app: channels.in_app, email: channels.email } });
+        queryClient.setQueryData(getV1InvestorSmartInvestRetrieveQueryKey(), response);
+      }
       setWizard(null);
     } catch (failure) {
       setError(errorMessage(failure));
@@ -143,13 +151,14 @@ export function SmartInvestScreen() {
       <SmartInvestWizard
         error={error}
         initial={wizard === "edit" ? preferences : { ...preferences, currencies: [...SMART_CURRENCIES] }}
+        initialChannels={data.notification_channels}
         loans={loans}
         mode={wizard}
         onCancel={() => {
           setError("");
           setWizard(null);
         }}
-        onSave={(next) => void save(next)}
+        onSave={(next, channels) => void save(next, channels)}
         originators={originators}
         saving={saving}
       />

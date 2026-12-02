@@ -134,3 +134,74 @@ test("18.11: the Overview shows a re-verification date and a review in progress"
   expect(await screen.findByText("Re-verification due by 15 Dec 2026.", {}, { timeout: 5000 })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Open declarations" })).toHaveAttribute("href", "/settings/declarations");
 }, 30_000);
+
+test("design pass 2026-12-02: Personal details show what Didit verified and the verification details", async () => {
+  server.use(
+    http.get("*/api/v1/kyc/status/", () =>
+      HttpResponse.json({
+        status: "approved",
+        financial_access_allowed: true,
+        phone_verified: true,
+        provider: "didit",
+        provider_session_id: "s1",
+        verification_url: null,
+        manual_review_required: false,
+        detected_flags: [],
+        risk_classification: "",
+        verified_address: "Bahnhofstrasse 1, 8001 Zürich",
+        verified_birth_date: "1984-05-17",
+        verified_nationality: "CHE",
+        verified_at: "2025-12-12T10:00:00Z",
+        verification_checks: ["id_document", "liveness", "face_match", "aml_screening", "proof_of_address"],
+        compliance_approved_at: "2025-12-15T09:00:00Z"
+      })
+    ),
+    ...investorShellHandlers(calls),
+    http.get("*/api/v1/kyc/declarations/", () =>
+      HttpResponse.json({
+        ...EMPTY,
+        declaration: {
+          id: "d1",
+          version: 1,
+          subject_type: "person",
+          beneficial_owner_is_self: true,
+          beneficial_owner_name: "",
+          sources_of_funds: ["salary", "savings"],
+          savings_origin: "Salary",
+          source_other_text: "",
+          pep_status: "no",
+          pep_person: "",
+          pep_relation: "",
+          pep_function: "",
+          pep_country: "",
+          yearly_volume_band: "10k_50k",
+          company_details: {},
+          review_triggers: [],
+          submitted_at: "2025-12-10T08:00:00Z"
+        },
+        investment_block: null,
+        investment_block_message: "",
+        reverification_due_date: "2027-12-15"
+      })
+    )
+  );
+  renderLiveApp(App, "/settings");
+  // The address is a contact detail; date of birth and nationality belong to the identity.
+  expect(await screen.findByText("Bahnhofstrasse 1, 8001 Zürich", {}, { timeout: 5000 })).toBeInTheDocument();
+  expect(screen.getByText("Address").closest(".ps-panel")).toHaveTextContent("Contact details");
+  expect(screen.getByText("Date of birth").closest(".ps-panel")).toHaveTextContent("Identity");
+  expect(screen.getByText("Swiss")).toBeInTheDocument();
+
+  const details = screen.getByText("Verification details").closest("details") as HTMLElement;
+  expect(await within(details).findByText("Identity verified")).toBeInTheDocument();
+  expect(within(details).getByText("Identity document, liveness check (confirming a real person is present), face match, anti-money-laundering checks and proof of address.")).toBeInTheDocument();
+  expect(within(details).getByText("You are the beneficial owner of the funds; Not a politically exposed person; Source of funds: salary and savings; Expected yearly volume: 10,000 - 50,000.")).toBeInTheDocument();
+  expect(within(details).getByText("Approved by compliance")).toBeInTheDocument();
+  expect(within(details).getByText("By 15 Dec 2027")).toBeInTheDocument();
+  expect(within(details).getByText("Last updated 10 Dec 2025")).toBeInTheDocument();
+  expect(within(details).getByText("Verified 12 Dec 2025")).toBeInTheDocument();
+  expect(within(details).getByRole("link", { name: "Update" })).toHaveAttribute("href", "/settings/declarations");
+  // A new identity check opens only when our team asks for it.
+  expect(within(details).queryByRole("link", { name: "Verify again" })).not.toBeInTheDocument();
+  expect(within(details).getByRole("link", { name: "Contact support" }).getAttribute("href")).toMatch(/^mailto:/);
+}, 30_000);

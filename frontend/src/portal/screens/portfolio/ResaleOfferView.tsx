@@ -320,7 +320,7 @@ function OfferPage({ detail, back, onMine, refetch, refreshing }: { detail: Seco
           </button>
         </div>
       </section>
-      {helpOpen ? <ResaleHelpDialog buyerFeeFree={detail.taker_fee_bps === 0 && detail.taker_fee_minor === 0} onClose={() => setHelpOpen(false)} /> : null}
+      {helpOpen ? <ResaleHelpDialog onClose={() => setHelpOpen(false)} /> : null}
       {buying ? <PurchaseDialog detail={detail} onClose={() => setBuying(false)} refetch={refetch} refreshing={refreshing} /> : null}
     </main>
   );

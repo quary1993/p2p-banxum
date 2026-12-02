@@ -144,6 +144,53 @@ test("U33-DEC-19: a Smart-Invest match opens its opportunity page; there is no b
   expect(calls.acceptances).toHaveLength(0);
 }, 30_000);
 
+test("design pass 2026-12-02: the Review step saves the preferences, then the alert channels the investor changed", async () => {
+  const rule = {
+    id: "rule-1",
+    is_active: true,
+    state: "active",
+    revision: 1,
+    minimum_yield_bps: null,
+    maximum_term_months: null,
+    maximum_ltv_bps: null,
+    preferred_amount_minor: null,
+    originators: [],
+    collateral: [],
+    currencies: ["CHF"],
+    countries: [],
+    repayment: [],
+    activated_at: "2026-10-01T00:00:00Z",
+    deactivated_at: null,
+    created_at: "2026-10-01T00:00:00Z",
+    updated_at: "2026-10-01T00:00:00Z"
+  };
+  const smart = { rule, notification_channels: { in_app: true, email: true }, match_count: 1, open_opportunity_count: 1, matches: [preview] };
+  const order: string[] = [];
+  server.use(
+    ...investorShellHandlers(calls, { marketplaceLoans: () => [preview] }),
+    http.get("*/api/v1/investor/smart-invest/", () => HttpResponse.json(smart)),
+    http.put("*/api/v1/investor/smart-invest/", async ({ request }) => {
+      order.push("preferences");
+      const body = (await request.json()) as Record<string, unknown>;
+      return HttpResponse.json({ ...smart, rule: { ...rule, ...body } });
+    }),
+    http.post("*/api/v1/investor/smart-invest/notifications/", async ({ request }) => {
+      const body = (await request.json()) as { in_app: boolean; email: boolean };
+      order.push("channels");
+      calls.channels.push(body);
+      return HttpResponse.json({ ...smart, notification_channels: body });
+    })
+  );
+  renderLiveApp(App, "/smart-invest");
+  fireEvent.click(await screen.findByRole("button", { name: "Edit preferences" }, { timeout: 5000 }));
+  fireEvent.click(within(screen.getByRole("list", { name: "Smart Invest setup" })).getByRole("button", { name: "Review & save" }));
+  const alerts = screen.getByRole("group", { name: "Notify me about matching investment opportunities" });
+  fireEvent.click(within(alerts).getByRole("checkbox", { name: "By email" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
+  await waitFor(() => expect(order).toEqual(["preferences", "channels"]));
+  expect(calls.channels).toEqual([{ in_app: true, email: false }]);
+}, 30_000);
+
 test("A-39: the opportunity page names the borrower and what can be invested here, and its amount parses", async () => {
   server.use(
     ...investorShellHandlers(calls, {

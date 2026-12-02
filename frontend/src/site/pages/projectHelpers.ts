@@ -141,21 +141,24 @@ export function expectedInterest(p: PublicProject, amount: number, today = siteT
 // ---------------------------------------------------------------------------------------------
 // Project page labels for the API's values (the backend's choice labels).
 
+// U33-DEC-21 (2026-12-02): the investor design's names for the seven security types of new loans;
+// older types keep their own names.
 const COLLATERAL_LABELS: Record<string, string> = {
-  real_estate: "Real estate",
-  corporate_guarantee: "Corporate guarantee",
+  real_estate: "Property mortgage",
+  equipment: "Equipment pledge",
+  vehicle: "Vehicle mortgage",
+  receivables: "Rights to payments",
+  share_pledge: "Company share pledge",
   personal_guarantee: "Personal guarantee",
-  receivables: "Receivables",
+  corporate_guarantee: "Company guarantee",
   invoices: "Invoices",
-  equipment: "Equipment",
-  inventory: "Inventory",
+  inventory: "Inventory pledge",
   securities_pledge: "Securities pledge",
   cash_collateral: "Cash collateral",
-  share_pledge: "Share pledge",
-  asset_backed: "Asset backed",
+  asset_backed: "Asset-backed",
   mixed_collateral: "Mixed collateral",
-  unsecured_exception: "Unsecured exception",
-  other: "Other"
+  unsecured_exception: "No collateral",
+  other: "Other security"
 };
 
 const PURPOSE_LABELS: Record<string, string> = {

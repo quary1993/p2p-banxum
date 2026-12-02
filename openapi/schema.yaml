@@ -16039,6 +16039,18 @@ components:
         verified_nationality:
           type: string
           default: ''
+        verified_at:
+          type: string
+          format: date-time
+          nullable: true
+        verification_checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/VerificationChecksEnum'
+        compliance_approved_at:
+          type: string
+          format: date-time
+          nullable: true
       required:
       - detected_flags
       - financial_access_allowed
@@ -26185,6 +26197,20 @@ components:
       - pin_set
       - second_factor
       - status
+    VerificationChecksEnum:
+      enum:
+      - id_document
+      - liveness
+      - face_match
+      - aml_screening
+      - proof_of_address
+      type: string
+      description: |-
+        * `id_document` - id_document
+        * `liveness` - liveness
+        * `face_match` - face_match
+        * `aml_screening` - aml_screening
+        * `proof_of_address` - proof_of_address
     VerificationHistory:
       type: object
       properties:

@@ -3,15 +3,19 @@
 // Steps: Currency, Interest & duration, Security (types and maximum loan-to-value), Repayments (18.3:
 // No preference, Periodic repayments with interest only / principal and interest, Payment at maturity;
 // U33-DEC-11 groups), Review (with borrower country, originator and the optional usual amount under
-// "More preferences"). Editing starts from the saved preferences and saves at the end.
+// "More preferences") and the match alert channels (design rs33-notifications). Editing starts from the
+// saved preferences and saves at the end. Security types: the design's seven (U33-DEC-21, 2026-12-02);
+// an older type of a saved preference stays listed until the investor clears it.
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import type { MarketplaceLoanPreview } from "../../../api/generated/banxumApi";
 import { useT } from "../../../i18n";
 import { formatDecimal, formatMoneyLabel, useNumberFormat } from "../../../investorPortal/format";
 import { Dialog, InfoTip, NiIcon } from "../../components";
-import { countryName } from "../invest/loanFacts";
-import { SECURITY_GROUPS, securityLabel, securityPreferenceText } from "./parts/labels";
+import { countryKey } from "../../../investorPortal/countries";
+import { DESIGN_COUNTRIES, countryName, originatorVocabText } from "../invest/loanFacts";
+import { LtvPreferenceFigure } from "../invest/parts/LtvFigure";
+import { ALL_SECURED_TYPES, SECURITY_GROUPS, securityLabel, securityPreferenceText } from "./parts/labels";
 import { preferenceSummary, repaymentPreferenceText } from "./parts/smartSummary";
 import { BANXUM_SOURCE, SMART_CURRENCIES, hasEffectiveCriterion, isOpenOpportunity, matchesPreferences, type SmartPreferences } from "./parts/smartInvestModel";
 
@@ -26,6 +30,9 @@ const STEPS: Array<{ key: StepKey; label: string }> = [
 const PERIODIC_OPTIONS = ["interest_only", "principal_and_interest"];
 
 const CURRENCY_NAMES: Record<string, string> = { EUR: "Euro", CHF: "Swiss franc" };
+
+/** U33-DEC-30: the in-app and email alerts for matching opportunities. */
+export type SmartChannels = { in_app: boolean; email: boolean };
 
 function parseNumber(text: string) {
   const value = Number(text.trim().replace(/['’\s]/g, "").replace(",", "."));
@@ -141,8 +148,12 @@ function RangeField({
   );
 }
 
-/** Design .rs65-ltv: "Maximum loan-to-value" with No preference / Set a limit, presets and a value. */
-function LtvField({ value, onChange }: { value: number | null; onChange: (value: number | null) => void }) {
+/**
+ * Design .rs65-ltv: "Maximum loan-to-value" with No preference / Set a limit, presets, a value "of
+ * collateral value", the loan-against-collateral figure and, with a limit, how many opportunities have
+ * no stated loan-to-value (design si94f-ltv-context).
+ */
+function LtvField({ value, onChange, withoutLtv }: { value: number | null; onChange: (value: number | null) => void; withoutLtv: number }) {
   const t = useT();
   useNumberFormat();
   const editorId = useId();
@@ -162,22 +173,25 @@ function LtvField({ value, onChange }: { value: number | null; onChange: (value:
         <div className="rs65-ltv-controls">
           <div className="rs65-ltv-input-row">
             <label htmlFor="rs65-ltv-value">{t("Loan amount up to")}</label>
-            <span className="rs65-ltv-value">
-              <input
-                aria-label={t("Maximum loan-to-value percent")}
-                id="rs65-ltv-value"
-                inputMode="decimal"
-                onBlur={() => setText(null)}
-                onChange={(event) => {
-                  setText(event.target.value);
-                  const parsed = parseNumber(event.target.value);
-                  onChange(parsed === null || parsed <= 0 ? null : Math.min(parsed, 100));
-                }}
-                placeholder="—"
-                type="text"
-                value={shown}
-              />
-              <span>%</span>
+            <span className="r53-ltv-amount">
+              <span className="rs65-ltv-value">
+                <input
+                  aria-label={t("Maximum loan-to-value percent")}
+                  id="rs65-ltv-value"
+                  inputMode="decimal"
+                  onBlur={() => setText(null)}
+                  onChange={(event) => {
+                    setText(event.target.value);
+                    const parsed = parseNumber(event.target.value);
+                    onChange(parsed === null || parsed <= 0 ? null : Math.min(parsed, 100));
+                  }}
+                  placeholder="—"
+                  type="text"
+                  value={shown}
+                />
+                <span>%</span>
+              </span>
+              <span className="r53-ltv-base">{t("of collateral value")}</span>
             </span>
           </div>
           <div aria-label={t("Loan-to-value limits")} className="rs65-ltv-presets" role="group">
@@ -196,8 +210,22 @@ function LtvField({ value, onChange }: { value: number | null; onChange: (value:
             value={value ?? 70}
           />
         </div>
-        <p className="rs65-ltv-note">{t("Only opportunities with a stated loan-to-value are shown.")}</p>
+        <LtvPreferenceFigure ratio={value} />
+        {value === null ? <p className="rs65-ltv-note">{t("Only opportunities with a stated loan-to-value are shown.")}</p> : null}
         {value === null ? <p className="rc-range-pending">{t("Enter a value or choose a limit to apply it.")}</p> : null}
+      </div>
+      <div className="si94f-ltv-context" hidden={!limit || value === null}>
+        <NiIcon name="info" />
+        <div>
+          <strong>{t("Only loans with a stated LTV")}</strong>
+          <span>
+            {withoutLtv === 0
+              ? t("The limit applies to each loan’s stated collateral value.")
+              : withoutLtv === 1
+                ? t("1 opportunity has no stated LTV and is excluded by this filter.")
+                : t("{count} opportunities have no stated LTV and are excluded by this filter.", { count: withoutLtv })}
+          </span>
+        </div>
       </div>
     </section>
   );
@@ -206,6 +234,7 @@ function LtvField({ value, onChange }: { value: number | null; onChange: (value:
 export function SmartInvestWizard({
   mode,
   initial,
+  initialChannels,
   loans,
   originators,
   saving,
@@ -215,17 +244,19 @@ export function SmartInvestWizard({
 }: {
   mode: "setup" | "edit";
   initial: SmartPreferences;
+  initialChannels: SmartChannels;
   loans: MarketplaceLoanPreview[];
   originators: Array<{ id: string; name: string }>;
   saving: boolean;
   error: string;
   onCancel: () => void;
-  onSave: (preferences: SmartPreferences) => void;
+  onSave: (preferences: SmartPreferences, channels: SmartChannels) => void;
 }) {
   const t = useT();
   useNumberFormat();
   const [stepIndex, setStepIndex] = useState(0);
   const [preferences, setPreferences] = useState<SmartPreferences>(initial);
+  const [channels, setChannels] = useState<SmartChannels>(initialChannels);
   const [currencyError, setCurrencyError] = useState(false);
   const [matchesOpen, setMatchesOpen] = useState(false);
   const [amountText, setAmountText] = useState(initial.preferredAmount === null ? "" : formatDecimal(initial.preferredAmount, Number.isInteger(initial.preferredAmount) ? 0 : 2));
@@ -242,6 +273,8 @@ export function SmartInvestWizard({
 
   const open = loans.filter(isOpenOpportunity);
   const matching = open.filter((loan) => matchesPreferences(loan, preferences));
+  // Design si94f-ltv-context: open opportunities that fit the other preferences but have no stated LTV.
+  const withoutLtv = open.filter((loan) => loan.ltv_bps === null && matchesPreferences(loan, { ...preferences, maxLtv: null })).length;
   const yields = open.map((loan) => (loan.yield_bps || loan.interest_rate_bps) / 100);
   const terms = open.map((loan) => loan.term_months);
   const update = (patch: Partial<SmartPreferences>) => {
@@ -257,7 +290,7 @@ export function SmartInvestWizard({
     }
     if (step.key === "review") {
       // 18.3: "No preference" everywhere is allowed; it matches every open opportunity.
-      onSave(preferences);
+      onSave(preferences, channels);
       return;
     }
     setStepIndex((index) => Math.min(STEPS.length - 1, index + 1));
@@ -286,10 +319,15 @@ export function SmartInvestWizard({
     update({ security: nextList.length === 0 ? null : nextList });
   };
 
+  // A saved preference with a type that new loans no longer use (or "No collateral"): listed so it can be cleared.
+  const olderTypes = (security ?? []).filter((type) => !ALL_SECURED_TYPES.includes(type));
   const currencySummary = preferences.currencies.length === SMART_CURRENCIES.length ? SMART_CURRENCIES.join(" · ") : preferences.currencies.join(" · ");
   const securitySummary = security === null ? t("no preference") : securityPreferenceText(security);
-  // Borrower countries of the open opportunities, plus a saved one that is not listed now.
-  const countryValues = Array.from(new Set([...open.map((loan) => loan.borrower_country).filter(Boolean), ...preferences.countries]));
+  // The design's countries, the countries of the open opportunities and a saved one that is not listed now.
+  const savedCountryKeys = new Set(preferences.countries.map(countryKey));
+  const countryValues = Array.from(
+    new Set([...preferences.countries, ...[...DESIGN_COUNTRIES, ...open.map((loan) => countryKey(loan.borrower_country))].filter((code) => code && !savedCountryKeys.has(code))])
+  );
   const countryOptions = countryValues.map((value) => ({ value, label: countryName(value) })).sort((left, right) => left.label.localeCompare(right.label));
   const countryValue = preferences.countries.length === 0 ? "" : preferences.countries.length === 1 ? preferences.countries[0] : "__several__";
   const moreSummary = [
@@ -313,7 +351,7 @@ export function SmartInvestWizard({
         <p className="si-setup-intro">{t("Choose one or both currencies for your investments.")}</p>
         <fieldset className="si-guided-currencies si-setup-field">
           <legend className="visually-hidden">{t("Currencies")}</legend>
-          <div>
+          <div data-si-group="currencies">
             {SMART_CURRENCIES.map((code) => (
               <label className="si-currency-card" key={code}>
                 <input
@@ -414,20 +452,27 @@ export function SmartInvestWizard({
                         <span>{securityLabel(type)}</span>
                       </label>
                     ))}
-                    {group.key === "other" && security?.includes("unsecured") ? (
-                      <label>
-                        <input checked name="collateral" onChange={() => toggleSecurity("unsecured")} type="checkbox" value="unsecured" />
-                        <span>{t("No collateral (older loans)")}</span>
-                      </label>
-                    ) : null}
                   </div>
                 </section>
               );
             })}
+            {olderTypes.length > 0 ? (
+              <section className="rs65-security-card rs65-security-older" data-security-category="older">
+                <p className="rs65-category-title"><span>{t("Older security types")}</span></p>
+                <div className="rs65-security-options">
+                  {olderTypes.map((type) => (
+                    <label key={type}>
+                      <input checked name="collateral" onChange={() => toggleSecurity(type)} type="checkbox" value={type} />
+                      <span>{type === "unsecured" ? t("No collateral (older loans)") : securityLabel(type)}</span>
+                    </label>
+                  ))}
+                </div>
+              </section>
+            ) : null}
           </div>
-          <p className="si-setup-note r53-security-rule">{t("An opportunity needs to match at least one selected security type. Every new loan is secured by collateral or guarantees.")}</p>
+          <p className="si-setup-note r53-security-rule">{t("An opportunity needs to match at least one selected security type.")}</p>
         </fieldset>
-        <LtvField onChange={(value) => update({ maxLtv: value })} value={preferences.maxLtv} />
+        <LtvField onChange={(value) => update({ maxLtv: value })} value={preferences.maxLtv} withoutLtv={withoutLtv} />
       </>
     ),
     repayment: (
@@ -535,9 +580,7 @@ export function SmartInvestWizard({
             <div className="si-setup-field">
               <div className="si-select-label">
                 <label htmlFor="si-originator">{t("Originator")}</label>
-                <InfoTip label={t("Originator")} title={t("Originator")}>
-                  {t("The company that granted the loan and offers part of it on Banxum. Banxum's own loans are direct loans.")}
-                </InfoTip>
+                <InfoTip label={t("Originator")} title={t("Originator")}>{originatorVocabText()}</InfoTip>
               </div>
               <select
                 className="form-select"
@@ -552,9 +595,13 @@ export function SmartInvestWizard({
             </div>
           </div>
           <div className="si-guided-amount">
-            <label className="si-setup-label" htmlFor="si-amount">
-              {t("Preferred investment amount")} <small>{t("Optional")}</small>
-            </label>
+            <div className="si-setup-label si-amount-label">
+              <label htmlFor="si-amount">{t("Preferred investment amount")}</label>
+              <InfoTip label={t("preferred investment amount")} title={t("Preferred investment amount")}>
+                {t("Optional. This amount prepares an individual investment for review when it meets the opportunity’s minimum and fits your available balance. Otherwise, you choose or adjust the amount before review. We never increase it automatically. It is used separately in each selected currency, and you can change it before signing.")}
+              </InfoTip>
+              <small>{t("Optional")}</small>
+            </div>
             <input
               className="form-control si-setup-amount"
               id="si-amount"
@@ -571,15 +618,26 @@ export function SmartInvestWizard({
               value={amountText}
             />
             <p className="si-setup-note">
-              {t("Leave blank to choose an amount for each investment.")}
-              <br />
-              {t("A saved amount applies separately in each selected currency.")}
+              {t("Leave blank to choose an amount for each investment.")} {t("A saved amount applies separately in each selected currency.")}
             </p>
           </div>
         </details>
         {hasEffectiveCriterion(preferences) ? null : (
           <p className="si-setup-note">{t("With no preference set, every open opportunity matches.")}</p>
         )}
+        <fieldset className="rs33-notifications">
+          <legend>{t("Notify me about matching investment opportunities")}</legend>
+          <div className="rs33-channel-options">
+            <label className="si-setup-check">
+              <input checked={channels.in_app} name="alerts" onChange={(event) => setChannels((current) => ({ ...current, in_app: event.target.checked }))} type="checkbox" />
+              {t("In the app")}
+            </label>
+            <label className="si-setup-check">
+              <input checked={channels.email} name="email" onChange={(event) => setChannels((current) => ({ ...current, email: event.target.checked }))} type="checkbox" />
+              {t("By email")}
+            </label>
+          </div>
+        </fieldset>
       </>
     )
   };
