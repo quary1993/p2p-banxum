@@ -115,4 +115,9 @@ frontend-build:
 docker-build:
 	$(COMPOSE) build backend frontend
 
-agent-check: lint lint-imports typecheck migration-check test check-generated frontend-build
+handoff_checks := lint lint-imports typecheck migration-check test check-generated frontend-build
+agent-check: $(handoff_checks)
+
+# Only the CI workflow uses this target, after it verifies the PR's test result.
+.PHONY: ci-check-with-pr-tests
+ci-check-with-pr-tests: $(filter-out test,$(handoff_checks))

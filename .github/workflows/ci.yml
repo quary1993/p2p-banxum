@@ -10,6 +10,10 @@ concurrency:
   group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -51,6 +55,34 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Identify the PR merge being tested
+        id: pr_revision
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          parents=$(git show -s --format=%P "$GITHUB_SHA")
+          if [[ "$parents" == "$PR_BASE $PR_HEAD" ]]; then
+            echo "identity=$parents $(git rev-parse "$GITHUB_SHA^{tree}")" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Look for a passing test run on the identical merge
+        id: previous_tests
+        if: github.event_name == 'push' && vars.BANXUM_CI_REUSE_PR_TESTS_UNTIL != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REUSE_UNTIL: ${{ vars.BANXUM_CI_REUSE_PR_TESTS_UNTIL }}
+        run: |
+          if run_id=$(timeout 30s bash .github/scripts/find-identical-pr-tests.sh); then
+            echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+            echo "Reusing PR tests: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run_id" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No eligible PR test result. Running the full suite."
+          fi
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v5
@@ -75,8 +107,17 @@ jobs:
         run: npm ci
 
       - name: Agent handoff checks
+        if: steps.previous_tests.outputs.run_id == ''
         # DATABASE_URL points at PostgreSQL, so this also runs test_postgres_hardening.py.
         run: make agent-check
+
+      - name: Handoff checks with verified PR tests
+        if: steps.previous_tests.outputs.run_id != ''
+        run: make ci-check-with-pr-tests
+
+      - name: "Full PR tests passed for ${{ steps.pr_revision.outputs.identity }}"
+        if: github.event_name == 'pull_request' && steps.pr_revision.outputs.identity != '' && success()
+        run: echo "Full handoff checks passed."
 
       - name: Backend dependency audit
         run: |
