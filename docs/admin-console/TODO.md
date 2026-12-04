@@ -430,3 +430,17 @@ Each entry should include:
 - Required admin-console improvement: filter by kind (status, securities, credit file, recovery); page older rows; link a row to the record it changed.
 - Priority: nice-to-have.
 
+## 2026-12-04: Task assignee
+
+- Screen or component: Tasks, the list and the open task (`frontend/src/adminConsole/AdminTasksPanel.tsx`).
+- Current first-version behavior: the list has an "Assignee" column. The task shows "Assigned to" with the buttons "Assign to me" and "Remove assignee"; each saves at once. The history shows the assignee change and the name of the admin who made it.
+- Required admin-console improvement: assign a task to another admin (a list of the active admins), and a filter "My tasks" in the list.
+- Manual check (important): open a task, select "Assign to me". The list must show your name in "Assignee" and the history must show "Assigned to <your name>".
+- Priority: normal.
+
+## 2026-12-04: Cent fractions of an interest distribution (waits for an owner decision)
+
+- Screen or component: Loans > Manage > payment result and preview.
+- Current first-version behavior: the screen shows the payment and the amounts credited to the investors. A difference of a few cents (the fractions that stay with the investors until they make a whole cent, 18.6) has no line.
+- Required admin-console improvement, if the rule stays: a line "Kept as cent fractions for the investors" with the amount, in the preview and in the result.
+- Priority: normal.
