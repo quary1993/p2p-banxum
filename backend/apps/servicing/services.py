@@ -1722,16 +1722,8 @@ def _actor_has_loan_holding_history(actor: Model, loan_id: str) -> bool:
 
 
 def _loan_is_public(loan_id: str) -> bool:
-    """True for a loan that the public project list shows (published, and not a draft,
-    a cancelled round or a failed funding close)."""
     public_site: Any = import_module("backend.apps.marketplace_primary.public_site")
-    return bool(
-        apps.get_model("loans", "Loan")
-        .objects.filter(
-            id=loan_id, status__in=public_site.PUBLIC_LOAN_STATUSES, published_at__isnull=False
-        )
-        .exists()
-    )
+    return bool(public_site.is_published_public_project(loan_id=loan_id))
 
 
 def _validate_visibility(value: str) -> str:

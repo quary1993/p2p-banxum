@@ -57,6 +57,7 @@ import { FrozenAccountNotice, ShellNotice, ShellNotices } from "./portal/shell/S
 import { AccountBlockedScreen } from "./portal/screens/account/AccountBlockedScreen";
 import { AuthLoading } from "./portal/screens/account/auth/AuthLayout";
 import { clearAuthFlowState } from "./portal/screens/account/auth/authState";
+import { clearOpportunityView } from "./portal/screens/invest/opportunityView";
 import { KycReturnScreen } from "./portal/screens/account/auth/KycReturnScreen";
 import { LoginScreen } from "./portal/screens/account/auth/LoginScreen";
 import { FactorGateScreen } from "./portal/screens/account/auth/FactorGateScreen";
@@ -492,6 +493,7 @@ function goTo(setRoute: (route: AppRoute) => void, name: RouteName, params?: Rec
 function clearPortalSessionState(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.clear();
   clearAuthFlowState();
+  clearOpportunityView();
 }
 
 // In-app navigation from the public site (site/SitePages.tsx navigate()): site paths change the
@@ -847,6 +849,7 @@ function InvestorShell({
     return <AdminApp />;
   }
 
+  const opportunityViewer = readonlyImpersonation.active ? undefined : isFixturePreview ? "preview" : sessionUser?.id;
   const screen = (() => {
     switch (route.name) {
       case "dashboard":
@@ -856,7 +859,7 @@ function InvestorShell({
           ? <PastOpportunitiesScreen />
           : route.params?.view === "originators"
             ? <LoanOriginatorsScreen key={route.params?.originatorId ?? "all"} originatorId={route.params?.originatorId} />
-          : <OpportunitiesScreen initialMatchesOnly={route.params?.matches === "1"} key={route.params?.matches ?? "all"} />;
+          : <OpportunitiesScreen initialMatchesOnly={route.params?.matches === "1"} viewer={opportunityViewer} key={`${opportunityViewer ?? ""}:${route.params?.matches ?? "all"}`} />;
       case "smartInvest":
         return <SmartInvestScreen />;
       case "loan":

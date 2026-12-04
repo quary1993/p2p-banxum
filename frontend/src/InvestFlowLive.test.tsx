@@ -248,13 +248,26 @@ test("QA 2026-12-04 (18.7): the result shows the price that the order reserved, 
   server.use(
     ...investorShellHandlers(calls),
     // The server reserved the principal plus the accrued interest in the price.
-    ...primaryOrderHandlers(directLoan(), (order) => ({ status: "balance_allocated", allocated_amount_minor: order.amount, accrued_interest_minor: 1_132 }))
+    ...primaryOrderHandlers(directLoan({
+      product_type: "originator_claim",
+      distribution_model: "par_component_v2",
+      investor_interest_participation_bps: 10_000,
+      offer_price: {
+        pricing_rule: "accrued_interest", interest_convention_label: "Actual/365 Fixed",
+        price_reference_date: "2026-10-21", accrual_start_date: "2026-10-06", next_due_date: "2026-11-05",
+        next_installment_opening_principal_minor: 1_000_000, next_installment_interest_minor: 5_660,
+        accrued_day_units: 15, period_day_units: 30, investor_interest_participation_bps: 10_000
+      }
+    }), (order) => ({ status: "balance_allocated", allocated_amount_minor: order.amount, accrued_interest_minor: 1_132 }))
   );
   renderLiveApp(App, `/marketplace/${LOAN_ID}/invest`);
   await reviewAndConfirm("4000", "111111");
   await screen.findByRole("heading", { name: "Investment reserved" }, { timeout: 5000 });
   expect(screen.getByText("Amount reserved").parentElement).toHaveTextContent(/CHF\s*4\.011,32/);
-  expect(screen.getByText(/CHF 4\.011,32 of your balance is reserved for this loan/)).toHaveTextContent(
+  const result = screen.getByText(/CHF 4\.011,32 of your balance is reserved for the Loan Originator funding round/);
+  expect(result).toHaveTextContent("Your share starts with the first installment after the planned settlement date.");
+  expect(result).not.toHaveTextContent("belongs to the Loan Originator");
+  expect(result).toHaveTextContent(
     "This is CHF 4.000,00 of principal and CHF 11,32 of accrued interest in the price. The accrued interest comes back with the next payment; it is not earnings."
   );
 }, 30_000);

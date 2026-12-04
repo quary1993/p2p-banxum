@@ -465,6 +465,12 @@ export function offerPriceFacts(loan: Pick<MarketplaceLoanDetail, "offer_price">
   return price;
 }
 
+export function subscriptionFirstPaymentText(loan: Pick<MarketplaceLoanDetail, "offer_price" | "product_type">) {
+  return offerPriceFacts(loan)
+    ? t("Your share starts with the first installment after the planned settlement date.")
+    : t("The first installment after the funding deadline belongs to the Loan Originator.");
+}
+
 /** What the investor pays for `principalMinor`: the principal plus the accrued interest in the price. */
 export function offerPriceMinor(loan: Pick<MarketplaceLoanDetail, "offer_price"> & { product_type?: string }, principalMinor: number) {
   return principalMinor + offerAccruedInterestMinor(loan, principalMinor);

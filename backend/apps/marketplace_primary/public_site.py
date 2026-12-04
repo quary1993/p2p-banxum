@@ -658,6 +658,12 @@ def list_public_projects(*, limit: int = PUBLIC_PROJECTS_LIMIT_DEFAULT) -> list[
     return [project.payload for project in projects]
 
 
+def is_published_public_project(*, loan_id: str) -> bool:
+    """Public notes require a listed project past the Coming soon stage."""
+    candidates = [loan for loan in _candidate_loans(loan_id=loan_id) if loan.status != "draft"]
+    return bool(candidates and _build_projects(candidates))
+
+
 def get_public_project(*, loan_id: str) -> dict[str, Any]:
     projects = _build_projects(_candidate_loans(loan_id=loan_id))
     if not projects:

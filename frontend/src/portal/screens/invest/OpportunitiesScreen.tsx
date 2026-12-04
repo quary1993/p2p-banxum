@@ -147,7 +147,7 @@ function closingText(loan: MarketplaceLoanPreview, asOf: string | undefined, t: 
   return days === null ? "" : daysLeftLabel(days);
 }
 
-export function OpportunitiesScreen({ initialMatchesOnly = false }: { initialMatchesOnly?: boolean }) {
+export function OpportunitiesScreen({ initialMatchesOnly = false, viewer }: { initialMatchesOnly?: boolean; viewer?: string }) {
   const t = useT();
   useNumberFormat();
   const nav = usePortalNav();
@@ -166,7 +166,7 @@ export function OpportunitiesScreen({ initialMatchesOnly = false }: { initialMat
   const [layout, setLayoutState] = useState<Layout>(() => (readStored(LAYOUT_KEY) === "list" ? "list" : "cards"));
   // QA 2026-12-04: the filters, the search and the sort stay for the visit (opportunityView.ts),
   // so "Back to opportunities" shows the list as the investor left it.
-  const [storedView] = useState(readOpportunityView);
+  const [storedView] = useState(() => readOpportunityView(viewer));
   const [filters, setFilters] = useState<Filters>(storedView?.filters ?? emptyFilters);
   const [panelOpen, setPanelOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -206,8 +206,8 @@ export function OpportunitiesScreen({ initialMatchesOnly = false }: { initialMat
   // Design "Custom…": the field shows a number input next to its unit; the typed text is kept here.
   const [custom, setCustom] = useState<CustomNumbers>(storedView?.custom ?? emptyCustom);
   useEffect(() => {
-    writeOpportunityView({ filters, sort, custom, matchesOnly });
-  }, [filters, sort, custom, matchesOnly]);
+    writeOpportunityView({ filters, sort, custom, matchesOnly }, viewer);
+  }, [filters, sort, custom, matchesOnly, viewer]);
   const numberSelect = (key: NumberFilter, presets: number[]) => ({
     value: custom[key] !== null ? "custom" : filters[key] !== null && presets.includes(filters[key] as number) ? String(filters[key]) : "",
     onChange: (event: { target: { value: string } }) => {

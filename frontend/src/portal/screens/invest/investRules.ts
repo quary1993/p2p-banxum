@@ -13,7 +13,7 @@ import { formatMoneyLabel, parseMoneyInputToMinorUnits } from "../../../investor
 import { investAmountLimitMessage, type InvestFunds } from "../../../investorPortal/investLimits";
 import { swissInvestorLimitMessage } from "../../../investorPortal/investorLimit";
 import type { DemoAccountState } from "../../../investorPortal/types";
-import { isReadonlyView, loanAvailableMinor, offerPriceMinor, placesInfo } from "./loanFacts";
+import { isReadonlyView, loanAvailableMinor, offerPriceMinor, placesInfo, subscriptionFirstPaymentText } from "./loanFacts";
 
 /** Why the viewer cannot start an investment, or null (read-only view, frozen account, KYC pending). */
 export function investBlockedReason(demoState: DemoAccountState, frozen: FrozenAccount) {
@@ -153,7 +153,7 @@ export function primaryOrderOutcome(order: PrimaryInvestmentOrder, loan: Marketp
     kind: "reserved",
     title: t("Investment reserved"),
     text: subscription
-      ? t("{amount} of your balance is reserved for the Loan Originator funding round. It becomes an active investment automatically when funding closes. The first installment after the funding deadline belongs to the Loan Originator. If the round is cancelled, the reservation is released.", { amount: money(reservedMinor) }) + priceNote
+      ? [t("{amount} of your balance is reserved for the Loan Originator funding round. It becomes an active investment automatically when funding closes. If the round is cancelled, the reservation is released.", { amount: money(reservedMinor) }), subscriptionFirstPaymentText(loan)].join(" ") + priceNote
       : t("{amount} of your balance is reserved for this loan. The investment starts when funding closes. If the loan does not reach its minimum, the money goes back to your balance.", { amount: money(reservedMinor) }) + priceNote
   };
 }

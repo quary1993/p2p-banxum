@@ -2690,9 +2690,15 @@ def _primary_order_activity(investor_user_id: str, limit_value: int | None) -> l
         # with its two parts; an order that reserved nothing shows the amount asked for.
         accrued_minor = _order_accrued_interest_minor(order)
         if accrued_minor and activity_type in _ORDER_PRICE_ACTIVITY_TYPES:
-            entry_metadata["principal_minor"] = amount_minor
+            # A balance_released event already records the full price returned by the ledger.
+            released = (
+                metadata.get("released_amount_minor")
+                if event.event_type == "balance_released"
+                else None
+            )
+            amount_minor = int(released) if released is not None else amount_minor + accrued_minor
+            entry_metadata["principal_minor"] = amount_minor - accrued_minor
             entry_metadata["accrued_interest_minor"] = accrued_minor
-            amount_minor += accrued_minor
         return _activity(
             activity_id=f"{order.pk}:{event.pk}",
             activity_type=activity_type,

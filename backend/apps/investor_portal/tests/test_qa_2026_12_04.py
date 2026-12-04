@@ -118,7 +118,7 @@ def test_a_subscription_shows_the_price_it_reserved_and_one_investment_row(
     assert order["reserved_amount_minor"] == price
     notice = OutboxMessage.objects.get(topic="email.primary_investment_confirmation").payload
     reserved_text = documents_services._document_money_label(price, "CHF")
-    assert reserved_text.replace("CHF ", "CHF ") in notice["body_text"]
+    assert reserved_text in notice["body_text"]
     rows = dict((label, value) for label, value in notice["data_rows"])
     assert rows["Amount reserved"] == reserved_text
     assert rows["Principal"] == documents_services._document_money_label(200_000, "CHF")
@@ -144,6 +144,30 @@ def test_a_subscription_shows_the_price_it_reserved_and_one_investment_row(
     assert investments[0]["amount_minor"] == price
     assert investments[0]["metadata"]["accrued_interest_minor"] == accrued
     assert page["summary"][0]["invested_minor"] == price
+
+
+@pytest.mark.django_db
+def test_released_subscription_shows_the_same_price_as_the_reservation(
+    admin_user: Model, investor: Model
+) -> None:
+    primary = import_module("backend.apps.marketplace_primary.services")
+    today = business_date(now_utc())
+    loan = _create(admin_user, today=today, suffix="Q7R").loan
+    order = _allocate_par_subscription(
+        admin_user=admin_user, investor=investor, loan=loan, today=today,
+        amount_minor=200_000, deposit_minor=250_000, suffix="Q7R",
+    )
+    primary.release_primary_order_balance(primary.ReleasePrimaryInvestmentOrderCommand(
+        actor=admin_user, order_id=str(order.pk), reason="Release the reservation.",
+        idempotency_key="qa4-Q7R-release",
+    ))
+    entries = {row["activity_type"]: row for row in _rows(investor)}
+    reservation = entries["primary_reservation"]
+    released = entries["primary_reservation_released"]
+    assert released["amount_minor"] == reservation["amount_minor"] > 200_000
+    assert released["metadata"]["principal_minor"] == 200_000
+    assert released["metadata"]["accrued_interest_minor"] == released["amount_minor"] - 200_000
+    assert released["available_after_minor"] == 250_000
 
 
 @pytest.mark.django_db
@@ -224,7 +248,14 @@ def test_project_updates_of_a_public_loan_load_without_a_holding(
     draft = _create(admin_user, today=today, suffix="Q2B", publish=False)
     # The credit file of an opportunity: no holding, the loan is public, the list loads.
     assert servicing.list_public_loan_risk_notes(actor=investor, loan_id=str(public.loan.id)) == []
+    # A suspended offer can retain its published loan status, but is no longer in the catalogue.
+    OriginatorLoanProfile.objects.filter(pk=public.profile.pk).update(is_on_hold=True)
+    with pytest.raises(servicing.ServicingAuthorizationError):
+        servicing.list_public_loan_risk_notes(actor=investor, loan_id=str(public.loan.id))
     # The notes of a loan that is not public stay with its holders.
+    with pytest.raises(servicing.ServicingAuthorizationError):
+        servicing.list_public_loan_risk_notes(actor=investor, loan_id=str(draft.loan.id))
+    type(draft.loan).objects.filter(pk=draft.loan.pk).update(coming_soon_at=now_utc())
     with pytest.raises(servicing.ServicingAuthorizationError):
         servicing.list_public_loan_risk_notes(actor=investor, loan_id=str(draft.loan.id))
 

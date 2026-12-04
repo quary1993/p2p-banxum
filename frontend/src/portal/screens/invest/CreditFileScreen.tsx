@@ -38,6 +38,7 @@ import {
   minimumFunding,
   repaymentText,
   usesImmediateClaimAssignment,
+  subscriptionFirstPaymentText,
   usesOriginatorSubscription
 } from "./loanFacts";
 import { LtvFigure } from "./parts/LtvFigure";
@@ -281,7 +282,7 @@ function CreditFile({ loan, back, initialChapter }: { loan: MarketplaceLoanDetai
               {usesOriginatorSubscription(loan) ? (
                 <aside className="r100-material">
                   <div><NiIcon name="file-check" /><strong>{t("Loan Originator claim")}</strong></div>
-                  <p>{t("You receive {share} of the borrower's interest and your share of the principal. The first installment after the funding deadline belongs to the Loan Originator.", { share: formatRateBps(loan.investor_interest_participation_bps ?? 0) })}</p>
+                  <p>{t("You receive {share} of the borrower's interest and your share of the principal.", { share: formatRateBps(loan.investor_interest_participation_bps ?? 0) })} {subscriptionFirstPaymentText(loan)}</p>
                 </aside>
               ) : null}
             </section>

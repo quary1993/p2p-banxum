@@ -63,6 +63,7 @@ import {
   usesImmediateClaimAssignment,
   offerAccruedInterestMinor,
   offerPriceFacts,
+  subscriptionFirstPaymentText,
   usesOriginatorSubscription
 } from "./loanFacts";
 import { Acceptances, ConfirmDialog, ResultPage, ReviewAmount, ReviewFrame, SignActions } from "./parts/ReviewParts";
@@ -478,7 +479,7 @@ function OrderReview({ loan, initialAmount, kit, onAddFunds }: { loan: Marketpla
                   {loan.investor_penalty_participation_bps !== null && loan.investor_penalty_participation_bps !== undefined
                     ? ` ${t("Penalty interest, when the borrower pays it: {investor} to you, {originator} to the Loan Originator.", { investor: formatRateBps(loan.investor_penalty_participation_bps), originator: formatRateBps(10_000 - loan.investor_penalty_participation_bps) })}`
                     : null}
-                  {` ${t("The first installment after the funding deadline belongs to the Loan Originator.")}`}
+                  {` ${subscriptionFirstPaymentText(loan)}`}
                 </p>
               ) : null}
               <div className="ip-money-summary">
@@ -492,7 +493,7 @@ function OrderReview({ loan, initialAmount, kit, onAddFunds }: { loan: Marketpla
         <Dialog className="u33-invest-schedule-dialog" onClose={() => setScheduleOpen(false)} size="lg" title={t("Your payment schedule")}>
           <p className="bxm-muted">
             {subscription
-              ? t("Projected for {amount}. Only installments after the funding deadline count; the first one after it belongs to the Loan Originator. Your interest share is {share} of the borrower's interest.", { amount: formatMoneyLabel(loan.currency, amountMinor), share: formatRateBps(loan.investor_interest_participation_bps ?? 0) })
+              ? `${t("Projected for {amount}. Your interest share is {share} of the borrower's interest.", { amount: formatMoneyLabel(loan.currency, amountMinor), share: formatRateBps(loan.investor_interest_participation_bps ?? 0) })} ${subscriptionFirstPaymentText(loan)}`
               : t("Projected for {amount}, assuming the loan funds in full. If it closes at its minimum, the schedule is recalculated. Repayments are credited to your Banxum balance and are not guaranteed.", { amount: formatMoneyLabel(loan.currency, amountMinor) })}
           </p>
           <ScheduleTable

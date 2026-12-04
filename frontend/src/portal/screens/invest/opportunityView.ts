@@ -22,10 +22,11 @@ const list = (value: unknown) => (Array.isArray(value) ? value.filter((item): it
 const typed = (value: unknown) => (typeof value === "string" ? value.slice(0, 20) : null);
 
 /** The stored view, with every field checked (the storage is text that anything could have written). */
-export function parseOpportunityView(stored: string | null): OpportunityView | null {
+export function parseOpportunityView(stored: string | null, viewer: string): OpportunityView | null {
   if (!stored) return null;
   try {
-    const raw = JSON.parse(stored) as { filters?: Record<string, unknown>; sort?: unknown; custom?: Record<string, unknown>; matchesOnly?: unknown };
+    const raw = JSON.parse(stored) as { viewer?: unknown; filters?: Record<string, unknown>; sort?: unknown; custom?: Record<string, unknown>; matchesOnly?: unknown };
+    if (raw?.viewer !== viewer) return null;
     const filters = raw.filters ?? {};
     const custom = raw.custom ?? {};
     return {
@@ -49,18 +50,28 @@ export function parseOpportunityView(stored: string | null): OpportunityView | n
   }
 }
 
-export function readOpportunityView(): OpportunityView | null {
+export function readOpportunityView(viewer?: string): OpportunityView | null {
+  if (!viewer) return null;
   try {
-    return parseOpportunityView(window.sessionStorage.getItem(VIEW_KEY));
+    return parseOpportunityView(window.sessionStorage.getItem(VIEW_KEY), viewer);
   } catch {
     return null;
   }
 }
 
-export function writeOpportunityView(view: OpportunityView) {
+export function writeOpportunityView(view: OpportunityView, viewer?: string) {
+  if (!viewer) return;
   try {
-    window.sessionStorage.setItem(VIEW_KEY, JSON.stringify(view));
+    window.sessionStorage.setItem(VIEW_KEY, JSON.stringify({ ...view, viewer }));
   } catch {
     // Kept for this screen only.
+  }
+}
+
+export function clearOpportunityView() {
+  try {
+    window.sessionStorage.removeItem(VIEW_KEY);
+  } catch {
+    // Storage can be disabled.
   }
 }
