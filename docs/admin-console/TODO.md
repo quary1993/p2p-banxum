@@ -453,3 +453,11 @@ Each entry should include:
 - Required admin-console improvement: make it possible to open an investor-visible document from the preview.
 - Manual check (important): in Finance ops, select a different withdrawal. The bank reference and evidence must be empty. Finalize or cancel the request, then reload the page. The form must be empty and the address must not have `withdrawal=`.
 - Priority: normal.
+
+## 2026-12-04: Edit forms (borrower UID, loan terms), fields and dropdowns
+
+- Screen or component: Loans > Borrowers > Edit, Loans > Edit loan (`AdminModulePanels.tsx`: `BorrowerEditForm`, `LoanEditForm`, `SelectInput`), all admin forms (`styles.css`: fields and dropdowns).
+- Current first-version behavior: "Save borrower changes" stores every changed field (the Swiss UID was not stored before) and a borrower on compliance hold stays in the list. "Edit loan" shows payment frequency, grace business days, penalty X and the investors' share: editable for a draft, read-only after publication. A dropdown shows the stored value also when the value is not in its list. Text fields, date fields and text areas have the same look as the dropdowns.
+- Required admin-console improvement: a visible "Saved" message after an Edit dialog closes (today the dialog only closes); open the record again from the server answer, so that "Edit" directly after "Save" cannot show the list row from before the save; a rule for a change of the Swiss UID while a financing of the borrower runs (owner decision); edit the rows of a custom schedule in "Edit loan".
+- Manual check (important): create a borrower with no Swiss UID, save, open "Edit", enter a UID, save, open "Edit" again: the UID is there in its standard form (CHE-123.456.789). Put a borrower on compliance hold: it stays in Loans > Borrowers.
+- Priority: normal.

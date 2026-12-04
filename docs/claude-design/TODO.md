@@ -973,3 +973,10 @@ Before launch, Claude Design should produce or implement:
 - Current behavior: the field checks the range before rounding. The field, slider description and summary keep the precision of the saved limit.
 - Suggested check: use a phone keyboard to enter 0.01% and 100%, then values just outside these limits. Check that the error stays beside the field.
 - Priority: nice-to-have.
+
+## 2026-12-04: Dropdowns And Neutral Notices (QA)
+
+- Screen or component: every dropdown of the investor area (toolbars, dialogs, Smart Invest "More preferences", My investments "Status" and "Sort", registration, the chapter dropdown of the credit file on the phone), the dropdowns of the public enquiry forms, the neutral notices of the Overview ("Complete your declarations", "Re-verification due by ...") on the dark theme, the document links of Review & sign.
+- Current behavior: all dropdowns have the design's chevron in the colour of the theme (`--u33-chevron` in `u33-overrides.css`); the design had the browser's arrow in some places, no arrow in the "Add a bank account" dialog and a dark arrow on the dark theme. The neutral notices have dark colours on the dark theme (the design has dark colours for warning, danger and success only).
+- Suggested improvement: one dropdown component in the design (size, radius and fill for a toolbar, a form and a dialog), and a designed neutral notice for the dark theme.
+- Priority: nice-to-have.
