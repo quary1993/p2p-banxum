@@ -716,6 +716,7 @@ class PrimaryInvestmentOrderAllocateRequestSerializer(serializers.Serializer[Any
 
 
 class PrimaryInvestmentOrderReleaseRequestSerializer(serializers.Serializer[Any]):
+    expected_loan_id = serializers.UUIDField(required=False)
     reason = serializers.CharField()
     idempotency_key = serializers.CharField(max_length=160)
 

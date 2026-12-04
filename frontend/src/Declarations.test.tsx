@@ -31,7 +31,7 @@ const EMPTY = {
   reverification_due_date: null,
   declaration_subject: "person",
   investment_block: "declaration_missing",
-  investment_block_message: "Complete your declarations (Settings > Declarations) before your next investment."
+  investment_block_message: "Complete your declarations (Settings > Declarations) to confirm this investment."
 };
 
 test("an investor without declarations fills the form and the answers are sent as one version", async () => {

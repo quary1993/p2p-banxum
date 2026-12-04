@@ -11,7 +11,7 @@ import {
   writeReadonlyImpersonation
 } from "./api/client/impersonation";
 import { hasSessionExpiredNotice, reportSessionExpired } from "./api/client/sessionExpiry";
-import { activityFixture, balanceLotsFixture, balancesFixture, loanDetailsFixture, marketplaceLoansFixture, portfolioFixture, primaryOrdersFixture, smartInvestFixture } from "./investorPortal/fixtures";
+import { activityFixture, balanceLotsFixture, balancesFixture, loanDetailsFixture, marketplaceLoansFixture, portfolioFixture, primaryOrdersFixture, smartInvestFixture, secondaryListingDetailsFixture } from "./investorPortal/fixtures";
 import { onboardingStepForUser } from "./onboarding";
 import { siteDesignProjectIds } from "./site/siteFixtures";
 import { formatMoneyMinor, formatRateBps } from "./investorPortal/format";
@@ -1259,6 +1259,22 @@ test("Smart Invest follows the design: seven security types, the LTV figure, the
   expect(screen.queryByText(/Every new loan is secured/)).not.toBeInTheDocument();
   // Maximum loan-to-value: the chosen limit against the collateral value, and "of collateral value".
   fireEvent.click(within(screen.getByRole("region", { name: "Maximum loan-to-value" })).getByRole("button", { name: "Set a limit" }));
+  // QA 2026-12-04: a limit of 0 is refused with a message (before, the field was cleared with no
+  // message), and the investor stays on the step until the limit is corrected.
+  const ltvRegion = screen.getByRole("region", { name: "Maximum loan-to-value" });
+  const ltvInput = within(ltvRegion).getByRole("textbox", { name: "Maximum loan-to-value percent" });
+  fireEvent.change(ltvInput, { target: { value: "0" } });
+  fireEvent.blur(ltvInput);
+  expect(within(ltvRegion).getByRole("alert")).toHaveTextContent("Maximum loan-to-value must be between 0.01% and 100%.");
+  expect(ltvInput).toHaveValue("0");
+  expect(ltvInput).toBeInvalid();
+  fireEvent.click(within(steps).getByRole("button", { name: "Review & save" }));
+  expect(screen.getByRole("region", { name: "Maximum loan-to-value" })).toBeInTheDocument();
+  // The lowest limit shows all its decimals (before: "0,0").
+  fireEvent.change(ltvInput, { target: { value: "0,01" } });
+  fireEvent.blur(ltvInput);
+  expect(within(ltvRegion).queryByRole("alert")).not.toBeInTheDocument();
+  expect(ltvInput).toHaveValue("0,01");
   fireEvent.click(within(screen.getByRole("group", { name: "Loan-to-value limits" })).getByRole("button", { name: "70%" }));
   expect(screen.getByRole("group", { name: "Maximum loan-to-value 70%. Collateral value is the 100% reference. Both bars use the same scale." })).toBeInTheDocument();
   expect(screen.getByText("of collateral value")).toBeInTheDocument();
@@ -1873,6 +1889,24 @@ test("released and never-invested primary orders are not shown as in funding", (
   } finally {
     primaryOrdersFixture.orders = originalOrders;
   }
+});
+
+test("QA 2026-12-04: a resale offer shows the rate of the loan, and the buyer's return apart", () => {
+  const detail = secondaryListingDetailsFixture[0];
+  const original = { interest_rate_bps: detail.interest_rate_bps, yield_bps: detail.yield_bps, projected_yield_bps: detail.projected_yield_bps };
+  // As the server sends it: yield_bps is the buyer's projected return, not the loan rate.
+  Object.assign(detail, { interest_rate_bps: 1200, yield_bps: 587, projected_yield_bps: 587 });
+  onTestFinished(() => void Object.assign(detail, original));
+  renderApp();
+  loginDemo();
+  clickNav("Resale market");
+  fireEvent.click(screen.getAllByRole("button", { name: /^View offer / })[0]);
+
+  const tile = screen.getByText("Annual interest rate").parentElement as HTMLElement;
+  expect(tile).toHaveTextContent(formatRateBps(1200));
+  expect(tile).not.toHaveTextContent(formatRateBps(587));
+  // The return of the buyer at this price has its own figure.
+  expect((screen.getByText("Projected annual return").closest("div") as HTMLElement).parentElement).toHaveTextContent("5,9%");
 });
 
 test("resale market shows the offers table and explains how resale works", () => {

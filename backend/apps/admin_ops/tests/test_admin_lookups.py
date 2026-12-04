@@ -133,6 +133,76 @@ def test_admin_withdrawal_lookup_returns_human_readable_context(
     assert "Alice" in payload["label"]
     assert payload["payload"]["iban_suffix"] == "345678009"[-8:]
     assert payload["payload"]["amount_minor"] == 2500000
+    by_id = client.get("/api/v1/admin-ops/lookups/withdrawal-requests/", {"q": str(withdrawal.pk)})
+    assert [row["id"] for row in by_id.json()] == [str(withdrawal.pk)]
+
+
+@pytest.mark.django_db
+def test_admin_primary_order_lookup_shows_the_amount_and_the_status(
+    admin_user: Model,
+    investor: Model,
+) -> None:
+    """QA 2026-12-04: "Release an order's balance" shows what each order holds."""
+    dashboard_tests: Any = import_module("backend.apps.admin_ops.tests.test_admin_dashboard")
+    loan = dashboard_tests._loan(
+        admin_user,
+        dashboard_tests._borrower(admin_user, legal_name="Lookup Borrower AG"),
+        title="Lookup order loan",
+        status="published",
+    )
+    order_model = apps.get_model("marketplace_primary", "PrimaryInvestmentOrder")
+
+    def order(key: str, **values: Any) -> Model:
+        return cast(
+            Model,
+            order_model.objects.create(
+                loan=loan,
+                investor_user_id=investor.pk,
+                requested_amount_minor=4_000_00,
+                currency=cast(Any, loan).currency,
+                created_by_user_id=investor.pk,
+                idempotency_key=key,
+                **values,
+            ),
+        )
+
+    # A Loan Originator price reserves the principal plus the accrued interest (18.7).
+    reserved = order(
+        "lookup-order-reserved",
+        status="balance_allocated",
+        allocated_amount_minor=4_000_00,
+        metadata={"price_accrued_interest_minor": 11_32},
+    )
+    pending = order("lookup-order-pending", status="pending", allocated_amount_minor=0)
+    closed = {
+        kind: order(
+            f"lookup-order-{kind}",
+            status=status,
+            allocated_amount_minor=4_000_00,
+            metadata={"price_accrued_interest_minor": 11_32},
+        )
+        for kind, status in (("released", "balance_released"), ("invested", "closed_invested"))
+    }
+
+    client = Client()
+    client.force_login(cast(Any, admin_user))
+    response = client.get("/api/v1/admin-ops/lookups/primary-orders/", {"q": "alice"})
+
+    assert response.status_code == 200
+    rows = {row["id"]: row for row in response.json()}
+    assert rows[str(reserved.pk)]["meta"] == "balance_allocated / CHF 4'011.32 reserved"
+    assert rows[str(reserved.pk)]["payload"]["reserved_amount_minor"] == 4_011_32
+    assert rows[str(reserved.pk)]["payload"]["allocated_amount_minor"] == 4_000_00
+    assert rows[str(pending.pk)]["meta"] == "pending / CHF 4'000.00 requested"
+    assert rows[str(pending.pk)]["payload"]["reserved_amount_minor"] == 0
+    assert "Lookup order loan" in rows[str(pending.pk)]["label"]
+    for kind, record in closed.items():
+        payload = rows[str(record.pk)]["payload"]
+        assert payload["reserved_amount_minor"] == 0
+        assert payload["display_amount_minor"] == 4_011_32
+        assert payload["display_amount_kind"] == kind
+    by_id = client.get("/api/v1/admin-ops/lookups/primary-orders/", {"q": str(reserved.pk)})
+    assert [row["id"] for row in by_id.json()] == [str(reserved.pk)]
 
 
 @pytest.mark.django_db

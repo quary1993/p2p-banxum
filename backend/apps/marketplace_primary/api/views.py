@@ -346,6 +346,9 @@ class PrimaryInvestmentOrderReleaseView(APIView):
                 ReleasePrimaryInvestmentOrderCommand(
                     actor=cast(Model, request.user),
                     order_id=order_id,
+                    expected_loan_id=str(data["expected_loan_id"])
+                    if "expected_loan_id" in data
+                    else None,
                     reason=data["reason"],
                     idempotency_key=data["idempotency_key"],
                 )

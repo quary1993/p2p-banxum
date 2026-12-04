@@ -25,6 +25,7 @@ import { brandDisplayName } from "../../../brand";
 import { Dialog } from "../../../components";
 import { passwordFieldProblems, serverNewPasswordProblem } from "../auth/authState";
 import { AuthenticatorApps, AuthenticatorStep } from "../parts/AuthenticatorApps";
+import { CopyCodesButton } from "../parts/CopyCodesButton";
 import { DialogResult } from "../parts/PinDialogs";
 import { CodeField, DialogActions, Notice, PasswordField } from "../parts/ui";
 
@@ -266,7 +267,10 @@ function NewRecoveryCodes({ confirmationId, onDone }: { confirmationId: string; 
       {error ? <Notice title={error} tone="danger" /> : null}
       {codes.length ? (
         <>
-          <button className="acc-text-button" onClick={download} type="button">{t("Download")}</button>
+          <div className="acc-recovery-tools">
+            <button className="btn btn-outline-light" onClick={download} type="button">{t("Download")}</button>
+            <CopyCodesButton className="btn btn-outline-light" codes={codes} />
+          </div>
           <label className="acc-check">
             <input checked={saved} onChange={(event) => setSaved(event.target.checked)} type="checkbox" />
             <span>{t("I saved these codes in a safe place.")}</span>

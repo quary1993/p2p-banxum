@@ -1301,10 +1301,29 @@ def test_admin_release_restores_lots_and_loan_commitment(
         )
     )
 
+    client = Client()
+    client.force_login(cast(Any, admin_user))
+    wrong_loan = client.post(
+        f"/api/v1/marketplace/primary/admin/orders/{allocated.pk}/release-balance/",
+        {
+            "expected_loan_id": "22222222-2222-4222-8222-222222222222",
+            "reason": "Campaign cancelled by operations.",
+            "idempotency_key": "market-release-1",
+        },
+        content_type="application/json",
+    )
+    assert wrong_loan.status_code == 400
+    allocated.refresh_from_db()
+    deposit.balance_lot.refresh_from_db()
+    assert allocated.status == PrimaryInvestmentOrderStatus.BALANCE_ALLOCATED
+    assert allocated.release_journal_entry_id is None
+    assert deposit.balance_lot.available_amount_minor == 20_000_00
+
     released = release_primary_order_balance(
         ReleasePrimaryInvestmentOrderCommand(
             actor=admin_user,
             order_id=str(allocated.id),
+            expected_loan_id=str(loan.pk),
             reason="Campaign cancelled by operations.",
             idempotency_key="market-release-1",
         )

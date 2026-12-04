@@ -1599,6 +1599,7 @@ export interface BorrowerInvestorDisclosure {
   revenue_last_year_minor?: number;
   profit_last_year_minor?: number;
   documents?: BorrowerInvestorDisclosureDocumentsItem[];
+  story?: unknown;
 }
 
 export interface BorrowerRepaymentAdvancePreviewRequest {
@@ -6605,6 +6606,7 @@ export interface PrimaryInvestmentOrderCreateRequest {
 }
 
 export interface PrimaryInvestmentOrderReleaseRequest {
+  expected_loan_id?: string;
   reason: string;
   /** @maxLength 160 */
   idempotency_key: string;
@@ -34286,7 +34288,7 @@ export const getV1EntitiesAdminBorrowersFinancialYearsUpdateResponseMock = (over
 
 export const getV1EntitiesAdminBorrowersInvestorDisclosurePreviewRetrieveResponseMock = (overrideResponse: Partial<Extract<BorrowerInvestorDisclosure, object>> = {}): BorrowerInvestorDisclosure => ({legal_name: faker.string.alpha({length: {min: 10, max: 20}}), year_founded: faker.number.int(), business_classification: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), registered_address: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), contact_info: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), country: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), city: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), employees: faker.helpers.arrayElement([faker.number.int(), undefined]), employees_year: faker.helpers.arrayElement([faker.number.int(), undefined]), financials_currency: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), assets_minor: faker.helpers.arrayElement([faker.number.int(), undefined]), liabilities_minor: faker.helpers.arrayElement([faker.number.int(), undefined]), revenue_last_year_minor: faker.helpers.arrayElement([faker.number.int(), undefined]), profit_last_year_minor: faker.helpers.arrayElement([faker.number.int(), undefined]), documents: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({
         [faker.string.alphanumeric(5)]: {}
-      })), undefined]), ...overrideResponse})
+      })), undefined]), story: faker.helpers.arrayElement([{}, undefined]), ...overrideResponse})
 
 export const getEntitiesAdminCreditorModeRetrieveResponseMock = (overrideResponse: Partial<Extract<SwissCreditorModeOverview, object>> = {}): SwissCreditorModeOverview => ({uid: faker.string.alpha({length: {min: 10, max: 20}}), mode: faker.helpers.arrayElement(Object.values(SwissCreditorModeEnum)), confirmed: faker.datatype.boolean(), confirmed_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), confirmed_by_admin_id: faker.helpers.arrayElement([faker.string.uuid(), null]), confirmation_note: faker.string.alpha({length: {min: 10, max: 20}}), total_chf_minor: faker.helpers.arrayElement([faker.number.int(), null]), total_error: faker.string.alpha({length: {min: 10, max: 20}}), sandbox_limit_chf_minor: faker.number.int(), borrower_creditors: faker.number.int(), borrower_creditor_limit: faker.number.int(), financing_creditor_limit: faker.number.int(), financings: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({loan_id: faker.string.uuid(), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.string.alpha({length: {min: 10, max: 20}}), currency: faker.string.alpha({length: {min: 10, max: 20}}), creditors: faker.number.int()})), external_debts: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), creditor_name: faker.string.alpha({length: {min: 10, max: 20}}), creditor_identification: faker.string.alpha({length: {min: 10, max: 20}}), creditor_is_bank: faker.datatype.boolean(), financing_id: faker.string.alpha({length: {min: 10, max: 20}}), identical_terms_group: faker.string.alpha({length: {min: 10, max: 20}}), principal_minor: faker.number.int(), currency: faker.string.alpha({length: {min: 10, max: 20}}), start_date: faker.date.past().toISOString().slice(0, 10), ended_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]), declaration_reference: faker.string.alpha({length: {min: 10, max: 20}}), checked_at: faker.date.past().toISOString().slice(0, 19) + 'Z'})), ...overrideResponse})
 

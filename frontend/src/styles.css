@@ -3118,6 +3118,11 @@ table.tbl tfoot.schedule-totals th.num,
   overflow: hidden;
 }
 
+/* The schedule view of Manage has four figures: two in a row, so each amount fits. */
+.admin-schedule-metrics.four {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .admin-schedule-metric {
   align-content: start;
   background: #f7f8f4;
@@ -3199,6 +3204,11 @@ table.tbl tfoot.schedule-totals th.num,
 
 .admin-schedule-table {
   min-width: 720px;
+}
+
+/* The schedule view of Manage has seven short columns: it fits the dialog without a scroll bar. */
+.admin-schedule-table.fit {
+  min-width: 0;
 }
 
 .admin-schedule-table th,

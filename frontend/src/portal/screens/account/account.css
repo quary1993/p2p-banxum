@@ -220,5 +220,8 @@ html.bxu .acc-app-qr-row small { display: block; font-size: 11px; color: #59636d
 html.bxu .acc-app-qr-row code { font-size: 15px; letter-spacing: 1px; overflow-wrap: anywhere; }
 html.bxu .acc-recovery-grid { list-style: none; padding: 14px; margin: 0 0 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; border-radius: 14px; background: var(--ui-surface, #f5f6f7); }
 html.bxu .acc-recovery-grid code { font-size: 14px; letter-spacing: .5px; }
+/* QA 2026-12-04: "Copy codes" and "Download" under new recovery codes, side by side. */
+html.bxu .acc-recovery-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 4px; }
+html.bxu .acc-recovery-tools .btn { justify-content: center; min-height: 44px; }
 html.bxu .acc-check { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; margin: 12px 0 0; }
 html.bxu[data-theme="dark"] .acc-recovery-grid { background: #23272c; }

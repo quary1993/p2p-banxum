@@ -444,3 +444,12 @@ Each entry should include:
 - Current first-version behavior: the screen shows the payment and the amounts credited to the investors. A difference of a few cents (the fractions that stay with the investors until they make a whole cent, 18.6) has no line.
 - Required admin-console improvement, if the rule stays: a line "Kept as cent fractions for the investors" with the amount, in the preview and in the result.
 - Priority: normal.
+
+## 2026-12-04: Borrower "Preview as investor", loan schedule, order search, withdrawal form
+
+- Screen or component: Loans > Borrowers (`BorrowerInvestorPreview.tsx`), Manage loan (`AdminModulePanels.tsx`: "Repayment schedule", "Release an order's balance"), Finance ops > Withdrawal execution.
+- Current first-version behavior: "Preview as investor" shows the saved public fields, the documents marked for investors and the story. "Repayment schedule" is a read-only table for every loan status. The order search of "Release an order's balance" searches all orders and shows the amount and the status first. The withdrawal form is empty again after Finalize or Cancel.
+- The preview uses the saved record. Closing it preserves edits that are not saved. Order search covers all loans. Only an open order for the selected loan can be closed or released.
+- Required admin-console improvement: make it possible to open an investor-visible document from the preview.
+- Manual check (important): in Finance ops, select a different withdrawal. The bank reference and evidence must be empty. Finalize or cancel the request, then reload the page. The form must be empty and the address must not have `withdrawal=`.
+- Priority: normal.

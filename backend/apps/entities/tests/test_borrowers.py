@@ -357,6 +357,65 @@ def test_borrower_admin_api_create_filter_update_document_and_disclosure(
 
 
 @pytest.mark.django_db
+def test_investor_preview_has_the_public_fields_and_the_story_and_nothing_internal(
+    client: Client,
+    admin_user: Model,
+) -> None:
+    """QA 2026-12-04: "Preview as investor" shows what investors see of a borrower."""
+    client.force_login(cast(Any, admin_user))
+    borrower_id = client.post(
+        "/api/v1/entities/admin/borrowers/",
+        data={
+            "legal_name": "Preview Borrower AG",
+            "year_founded": 2015,
+            "entity_type": BorrowerEntityType.SWISS_COMPANY,
+            "country": "Switzerland",
+        },
+        content_type="application/json",
+    ).json()["id"]
+    story = {"version": 1, "blocks": [{"type": "paragraph", "runs": [{"text": "We build."}]}]}
+    BorrowerEntity.objects.filter(id=borrower_id).update(
+        business_classification="Construction",
+        business_classification_public=True,
+        registered_address="Bahnhofstrasse 1, Zurich",
+        registered_address_public=False,
+        ownership_structure="Owner: A. Example (100%)",
+        bank_account_details={"notes": "CH93 0076 2011 6238 5295 7"},
+        kyb_aml_observations="No adverse media.",
+        financial_risk="High customer concentration.",
+        investor_story=story,
+    )
+
+    response = client.get(
+        f"/api/v1/entities/admin/borrowers/{borrower_id}/investor-disclosure-preview/"
+    )
+
+    assert response.status_code == 200
+    preview = response.json()
+    assert preview["legal_name"] == "Preview Borrower AG"
+    assert preview["business_classification"] == "Construction"
+    assert preview["story"] == story
+    # A field that is not marked public, and every internal record, stay out.
+    assert "registered_address" not in preview
+    text = str(preview)
+    for internal in ("A. Example", "CH93", "adverse media", "customer concentration"):
+        assert internal not in text
+    assert not {
+        "ownership_structure",
+        "bank_account_details",
+        "kyb_aml_observations",
+        "financial_risk",
+        "kyb_status",
+    } & set(preview)
+    # A borrower without a story has an empty story document.
+    BorrowerEntity.objects.filter(id=borrower_id).update(investor_story={})
+    empty = client.get(
+        f"/api/v1/entities/admin/borrowers/{borrower_id}/investor-disclosure-preview/"
+    ).json()
+    assert empty["story"] == {"version": 1, "blocks": []}
+
+
+@pytest.mark.django_db
 def test_borrower_entity_events_are_append_only(admin_user: Model) -> None:
     borrower = create_borrower_entity(
         CreateBorrowerEntityCommand(

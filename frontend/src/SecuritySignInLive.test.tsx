@@ -193,6 +193,13 @@ test("an account without a second factor sets up the app and saves its recovery 
   expect(await screen.findByRole("heading", { name: "Save your recovery codes" })).toBeInTheDocument();
   const list = await screen.findByRole("list", { name: "Recovery codes" });
   expect(within(list).getAllByRole("listitem")).toHaveLength(10);
+  // QA 2026-12-04: "Copy codes" copies the ten codes, one on each line, and nothing else.
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+  fireEvent.click(screen.getByRole("button", { name: "Copy codes" }));
+  expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
+  expect(writeText).toHaveBeenCalledExactlyOnceWith(Array.from({ length: 10 }, (_, index) => `ABCDE-${String(index).padStart(5, "0")}`).join("\n"));
+  vi.unstubAllGlobals();
   fireEvent.click(screen.getByRole("checkbox", { name: /I saved these codes/ }));
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 

@@ -16,7 +16,7 @@ import { DESIGN_COUNTRIES, countryName, originatorVocabText } from "../invest/lo
 import { LtvPreferenceFigure } from "../invest/parts/LtvFigure";
 import { ALL_SECURED_TYPES, SECURITY_GROUPS, securityLabel, securityPreferenceText } from "./parts/labels";
 import { preferenceSummary, repaymentPreferenceText } from "./parts/smartSummary";
-import { BANXUM_SOURCE, SMART_CURRENCIES, countryChoices, hasEffectiveCriterion, isOpenOpportunity, matchesPreferences, type SmartPreferences } from "./parts/smartInvestModel";
+import { BANXUM_SOURCE, LTV_LIMIT_MESSAGE, SMART_CURRENCIES, countryChoices, hasEffectiveCriterion, isOpenOpportunity, ltvDecimals, matchesPreferences, validLtvPercent, type SmartPreferences } from "./parts/smartInvestModel";
 
 type StepKey = "currency" | "rates" | "security" | "repayment" | "review";
 const STEPS: Array<{ key: StepKey; label: string }> = [
@@ -152,19 +152,38 @@ function RangeField({
  * collateral value", the loan-against-collateral figure and, with a limit, how many opportunities have
  * no stated loan-to-value (design si94f-ltv-context).
  */
-function LtvField({ value, onChange, withoutLtv }: { value: number | null; onChange: (value: number | null) => void; withoutLtv: number }) {
+function LtvField({
+  value,
+  onChange,
+  withoutLtv,
+  onInvalidChange
+}: {
+  value: number | null;
+  onChange: (value: number | null) => void;
+  withoutLtv: number;
+  /** QA 2026-12-04: true while the typed value is not a limit that the server accepts. */
+  onInvalidChange: (invalid: boolean) => void;
+}) {
   const t = useT();
   useNumberFormat();
   const editorId = useId();
+  const errorId = useId();
   const [limit, setLimit] = useState(value !== null);
   const [text, setText] = useState<string | null>(null);
-  const shown = text ?? (value === null ? "" : formatDecimal(value, Number.isInteger(value) ? 0 : 1));
+  const [invalid, setInvalidState] = useState(false);
+  const setInvalid = (next: boolean) => {
+    setInvalidState(next);
+    onInvalidChange(next);
+  };
+  // The step can close with the field (Cancel): no message stays behind.
+  useEffect(() => () => onInvalidChange(false), [onInvalidChange]);
+  const shown = text ?? (value === null ? "" : formatDecimal(value, ltvDecimals(value)));
   return (
     <section aria-labelledby="rs65-ltv-title" className="rs65-ltv" data-ltv-mode={limit ? "limit" : "any"}>
       <div className="rs65-ltv-heading">
         <h5 id="rs65-ltv-title">{t("Maximum loan-to-value")}</h5>
         <div aria-label={t("Loan-to-value preference")} className="rc-range-toggle" role="group">
-          <button aria-pressed={!limit} onClick={() => { setLimit(false); setText(null); onChange(null); }} type="button">{t("No preference")}</button>
+          <button aria-pressed={!limit} onClick={() => { setLimit(false); setText(null); setInvalid(false); onChange(null); }} type="button">{t("No preference")}</button>
           <button aria-controls={editorId} aria-expanded={limit} aria-pressed={limit} onClick={() => setLimit(true)} type="button">{t("Set a limit")}</button>
         </div>
       </div>
@@ -175,14 +194,18 @@ function LtvField({ value, onChange, withoutLtv }: { value: number | null; onCha
             <span className="r53-ltv-amount">
               <span className="rs65-ltv-value">
                 <input
+                  aria-describedby={invalid ? errorId : undefined}
+                  aria-invalid={invalid || undefined}
                   aria-label={t("Maximum loan-to-value percent")}
                   id="rs65-ltv-value"
                   inputMode="decimal"
-                  onBlur={() => setText(null)}
+                  // A value that is not accepted stays in the field, with its message.
+                  onBlur={() => { if (!invalid) setText(null); }}
                   onChange={(event) => {
                     setText(event.target.value);
-                    const parsed = parseNumber(event.target.value);
-                    onChange(parsed === null || parsed <= 0 ? null : Math.min(parsed, 100));
+                    const accepted = validLtvPercent(parseNumber(event.target.value));
+                    setInvalid(event.target.value.trim() !== "" && accepted === null);
+                    onChange(accepted);
                   }}
                   placeholder="—"
                   type="text"
@@ -195,19 +218,20 @@ function LtvField({ value, onChange, withoutLtv }: { value: number | null; onCha
           </div>
           <div aria-label={t("Loan-to-value limits")} className="rs65-ltv-presets" role="group">
             {[60, 70, 80].map((preset) => (
-              <button aria-pressed={value === preset} key={preset} onClick={() => { setText(null); onChange(preset); }} type="button">{preset}%</button>
+              <button aria-pressed={value === preset} key={preset} onClick={() => { setText(null); setInvalid(false); onChange(preset); }} type="button">{preset}%</button>
             ))}
           </div>
           <input
             aria-label={t("Maximum loan-to-value slider")}
-            aria-valuetext={value === null ? t("No limit selected") : `${formatDecimal(value, 0)}%`}
+            aria-valuetext={value === null ? t("No limit selected") : `${formatDecimal(value, ltvDecimals(value))}%`}
             max={100}
-            min={1}
-            onChange={(event) => { setText(null); onChange(Number(event.target.value)); }}
-            step={1}
+            min={0.01}
+            onChange={(event) => { setText(null); setInvalid(false); onChange(Number(event.target.value)); }}
+            step={0.01}
             type="range"
             value={value ?? 70}
           />
+          {invalid ? <p className="si-validation" id={errorId} role="alert">{t(LTV_LIMIT_MESSAGE)}</p> : null}
         </div>
         <LtvPreferenceFigure ratio={value} />
         {value === null ? <p className="rs65-ltv-note">{t("Only opportunities with a stated loan-to-value are shown.")}</p> : null}
@@ -257,6 +281,8 @@ export function SmartInvestWizard({
   const [preferences, setPreferences] = useState<SmartPreferences>(initial);
   const [channels, setChannels] = useState<SmartChannels>(initialChannels);
   const [currencyError, setCurrencyError] = useState(false);
+  // QA 2026-12-04: a maximum loan-to-value outside 0.01% to 100% keeps the investor on the step.
+  const [ltvInvalid, setLtvInvalid] = useState(false);
   const [matchesOpen, setMatchesOpen] = useState(false);
   const [amountText, setAmountText] = useState(initial.preferredAmount === null ? "" : formatDecimal(initial.preferredAmount, Number.isInteger(initial.preferredAmount) ? 0 : 2));
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -282,11 +308,18 @@ export function SmartInvestWizard({
   const reviewLabel = mode === "edit" ? t("Review & save") : t("Review & activate");
   const stepLabel = (key: StepKey, label: string) => (key === "review" ? reviewLabel : t(label));
 
+  // A loan-to-value that is not accepted keeps the investor on its step (the field says why).
+  const goTo = (index: number) => {
+    if (step.key === "security" && ltvInvalid) return;
+    setStepIndex(index);
+  };
   const next = () => {
     if (step.key === "currency" && preferences.currencies.length === 0) {
       setCurrencyError(true);
       return;
     }
+    // The field shows the message; the limit is corrected or removed before the next step.
+    if (step.key === "security" && ltvInvalid) return;
     if (step.key === "review") {
       // 18.3: "No preference" everywhere is allowed; it matches every open opportunity.
       onSave(preferences, channels);
@@ -469,7 +502,7 @@ export function SmartInvestWizard({
           </div>
           <p className="si-setup-note r53-security-rule">{t("An opportunity needs to match at least one selected security type.")}</p>
         </fieldset>
-        <LtvField onChange={(value) => update({ maxLtv: value })} value={preferences.maxLtv} withoutLtv={withoutLtv} />
+        <LtvField onChange={(value) => update({ maxLtv: value })} onInvalidChange={setLtvInvalid} value={preferences.maxLtv} withoutLtv={withoutLtv} />
       </>
     ),
     repayment: (
@@ -535,7 +568,7 @@ export function SmartInvestWizard({
             <dd>
               {t("Security type: {types}", { types: securitySummary })}
               <br />
-              {preferences.maxLtv === null ? t("Loan-to-value: no preference") : t("Maximum loan-to-value {ratio}%", { ratio: formatDecimal(preferences.maxLtv, Number.isInteger(preferences.maxLtv) ? 0 : 1) })}
+              {preferences.maxLtv === null ? t("Loan-to-value: no preference") : t("Maximum loan-to-value {ratio}%", { ratio: formatDecimal(preferences.maxLtv, ltvDecimals(preferences.maxLtv)) })}
             </dd>
             <button aria-label={t("Edit security")} className="si-link" onClick={() => setStepIndex(2)} type="button">{t("Edit")}</button>
           </div>
@@ -673,7 +706,7 @@ export function SmartInvestWizard({
               return (
                 <li aria-current={mode === "setup" && index === stepIndex ? "step" : undefined} className={state} key={item.key}>
                   {mode === "edit" ? (
-                    <button aria-current={index === stepIndex ? "step" : undefined} className="rs33-edit-step" onClick={() => setStepIndex(index)} type="button">{content}</button>
+                    <button aria-current={index === stepIndex ? "step" : undefined} className="rs33-edit-step" onClick={() => goTo(index)} type="button">{content}</button>
                   ) : content}
                 </li>
               );
@@ -693,7 +726,7 @@ export function SmartInvestWizard({
             </div>
             {step.key === "review" ? <p className="si-setup-final-note">{t("No money is invested or reserved when you activate Smart Invest. You confirm each investment.")}</p> : null}
             <div className="si-setup-actions">
-              <button className="si-link" disabled={saving} onClick={stepIndex === 0 ? onCancel : () => setStepIndex(stepIndex - 1)} type="button">
+              <button className="si-link" disabled={saving} onClick={stepIndex === 0 ? onCancel : () => goTo(stepIndex - 1)} type="button">
                 {stepIndex === 0 ? t("Cancel") : t("Back")}
               </button>
               <button className="btn si-setup-primary" disabled={saving} type="submit">
