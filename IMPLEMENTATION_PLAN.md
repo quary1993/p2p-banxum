@@ -2736,6 +2736,17 @@ QA findings of 4 December 2026 (15 findings of the QA team and a second agent; b
 - Rejected: the disbursement fee above 10% (PAY-DEC-006 is enforced by the server and by the form, with and without an override; a test has the QA numbers).
 - Open, waits for the owner: the cent fractions of an interest distribution (18.6, Q07 / F13 B). The engine works as decided: the fractions stay with each investor and are paid later. No code changed.
 
+QA findings of 4 December 2026, second list (8 findings; same branch):
+
+- Recovery codes: "Copy codes" on the first setup and in Settings > Security > New codes. The clipboard gets the codes only, as plain text, one code on each line. The codes are still shown one time, and nothing is logged or sent.
+- Missing declarations: the block text is "Complete your declarations (Settings > Declarations) to confirm this investment." (`kyc_compliance.declarations.BLOCK_MESSAGES`; the same text refuses an order, a claim purchase and a resale purchase). The notice at the top of Settings > Declarations says "before you confirm your investment".
+- Borrowers: "Preview as investor" in the list and in the Edit form opens `entities/admin/borrowers/<id>/investor-disclosure-preview/`. The endpoint now also returns the story of "Meet the borrower" (`story`; API schema changed). It never returns the ownership, the bank notes, the KYB/AML observations or the risk notes.
+- Manage loan: the action "Repayment schedule" shows the current schedule for every status (the same server snapshot as the investor page), with what is paid and what is open.
+- Smart Invest: a maximum loan-to-value outside 0.01% to 100% shows the message of the server rule and keeps the investor on the step (before, 0 was cleared with no message). A limit shows all its decimals (0,01).
+- Release an order's balance: each result of the order search starts with the amount and the status; the selected order and the confirmation show them too. The lookup payload has `reserved_amount_minor`.
+- Withdrawal execution: after Finalize or Cancel the form is empty again, and the page address no longer names the withdrawal. A withdrawal that is already finalized or cancelled is not offered (the form asks for its status).
+- Resale offer: "Annual interest rate" is the rate of the loan (`interest_rate_bps`; for a Loan Originator claim the investor rate, with the borrower rate in `underlying_interest_rate_bps`). The buyer's return stays "Projected annual return".
+
 #### 18.11 States without an HTML reference and kept public pages (Q23, Q24)
 
 - The seven cases: funding closed / payout pending; funding failed or cancelled; written-off claim; restricted, locked or closed account; re-verification in progress; security for accounts (password + factor + PIN); company investor and representative (team-managed).
