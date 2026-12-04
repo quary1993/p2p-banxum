@@ -2,150 +2,168 @@
   "key": "compliance",
   "title": "Compliance",
   "intro": [
-    "Compliance is where Garanta staff make the identity and money-laundering decisions that an automated check could not finish on its own.",
-    "Some background terms, in plain language. KYC means \"Know Your Customer\": proving a person really is who they say they are. KYB is the same idea for a business (\"Know Your Business\"). AML means \"Anti-Money-Laundering\": checking that a customer is not on a sanctions list, is not a known criminal, and is not trying to hide where their money came from.",
-    "BANXUM does not run these checks by hand. An outside provider called Didit collects the customer's ID documents and screens them. Didit then returns a result. Most results are automatic: clearly approved, or clearly declined. But some results are unclear and Didit \"routes them to manual review\", which means it hands the case to a Garanta officer to decide. Those cases land on this screen.",
-    "A \"PEP\" is a Politically Exposed Person: someone in a powerful public role (or close to one), who is treated as higher-risk. \"Adverse media\" means bad news coverage linking the person to crime or wrongdoing. \"Sanctions\" are official government blocklists; a person on one is legally forbidden to do business.",
-    "The second half of this screen is unrelated to KYC: it lets an admin change a user's account status, for example to freeze a suspicious account or close one on request.",
-    "Phase 18.10 adds three more tools on this screen. Declaration reviews: every investor gives declarations (beneficial owner, sources of funds, PEP, expected yearly volume; a company account gives the company version). Some answers open a necessary review, and new investments of that investor pause until compliance closes it. The investor compliance file: find any investor, read the declarations, open a review by hand and set a re-verification date. Staff roles: a superadmin gives the compliance and security verifier roles (and their deputies). A review is not a refusal; the account, documents, existing investments and withdrawals stay available."
+    "The Compliance screen holds the identity (KYC) and declaration work. Didit checks the identity of each investor. When Didit cannot clear a person, the case comes to this screen for a decision by a person.",
+    "The screen has five parts: the tiles, \"Declaration reviews\", \"Investor compliance file\", \"Staff roles\" and the KYC cases (\"KYC manual review\" and \"Record AML decision\"). The three cards in the middle work only with live data. In the preview they show the text \"Shown with live data only\", so this manual describes them in text only.",
+    "The change of an account status (restrict, lock, close) is not on this screen. Use Users > Access controls, or the task of the account."
   ],
   "whatYouDoHere": [
-    "Read the cases Didit sent to manual review and see why each was flagged (PEP, high risk, adverse media, and so on).",
-    "Record an AML decision on a selected case: approve it, decline it, ask the customer to re-verify, or reopen it for further review.",
-    "Change a user account's status: restrict, lock, close, or reactivate it, always with a reason and a note.",
-    "Understand the hard limits the system enforces for you: sanctions hits and provider declines can never be approved by hand, closing an account needs a clean-account confirmation, and only a superadmin may touch another admin's account.",
-    "Work the declaration reviews: read the investor's latest declaration, close the review with an outcome, or ask the investor for more information (an email goes out; a new declaration opens the review again). A necessary review opens one admin task and one email to the compliance team; closing the review closes the task.",
-    "Find any investor in \"Investor compliance file\" (name, email or ID), open a manual review (necessary or not) and set or complete a re-verification date. An open necessary review takes a new manual reason; there is never a second one.",
-    "As a superadmin, give the compliance, compliance deputy, security verifier and security verifier deputy roles to admin accounts. Only these roles decide reviews or record security verifications."
+    "Decide the KYC cases that Didit could not clear: approve, decline, request re-verification or reopen manual review.",
+    "Close the declaration reviews of investors, or ask the investor for more information.",
+    "Open the compliance file of an investor: read the declarations, open a manual review, set a re-verification date.",
+    "Give the compliance and security verifier roles to admin accounts (superadmin only)."
   ],
   "figures": [
     {
-      "id": "compliance-5-kyc-manual-review",
-      "caption": "KYC manual review queue",
-      "summary": "A table of identity/AML cases that Didit could not decide automatically and handed to Garanta. Each row is one subject (a person or business). Click a row to load that case into the decision form on the right. The text below the table notes the key rule: sanctions and fraud blocks stay non-overridable on the server, so this queue is for the genuinely judgeable cases.",
-      "annotations": [
+      "id": "compliance-key-metrics",
+      "caption": "The four tiles at the top of the Compliance screen.",
+      "summary": "The tiles count the KYC cases of the manual review list.",
+      "kpiTiles": [
         {
-          "item": 0,
-          "label": "KYC manual review (panel title)",
-          "text": "This card lists every case the Didit provider routed to manual review. A case appears here only when the automated check was inconclusive or flagged a risk that a human must judge. If nothing is here, no case currently needs a decision."
+          "label": "Manual review",
+          "text": "The number of KYC cases that Didit sent to a manual review."
         },
         {
-          "item": 2,
-          "label": "Email column",
-          "text": "The account's login email - the fastest way to match a case to a support conversation."
+          "label": "PEP/high risk",
+          "text": "The cases with a PEP flag or a high-risk flag. A compliance officer decides these cases."
         },
         {
-          "item": 8,
-          "label": "Refresh button",
-          "text": "Re-fetches the queue from the backend so you see the latest cases. New cases arrive when Didit finishes screening a customer and decides a human is needed. Click this if you are waiting on a case to come through."
+          "label": "Pending decision",
+          "text": "The cases with no decision recorded."
         },
         {
-          "item": 1,
-          "label": "Name column",
-          "text": "The person's registered name, so you can recognize the case without decoding IDs. Click any row to load this case into the decision form below."
-        },
-        {
-          "item": 4,
-          "label": "Status column",
-          "text": "The current KYC outcome for that subject, shown as a coloured chip. Possible review statuses include Manual review, High risk, PEP hit, Adverse media hit, and (non-decidable here) Sanctions hit and Declined. The status drives what you are allowed to do: only review-routed statuses can be manually approved."
-        },
-        {
-          "item": 5,
-          "label": "Risk column",
-          "text": "Didit's overall risk classification for the subject, such as High. It is a quick read of how concerning the provider found the case before you open it."
-        },
-        {
-          "item": 6,
-          "label": "Flags column",
-          "text": "The specific reasons the case was flagged, each as a small chip. Examples: PEP (a politically exposed person), High risk, Adverse media (bad press), Sanctions, Identity fraud. A row can carry several flags at once. These tell you what to look into before deciding."
-        },
-        {
-          "item": 3,
-          "label": "Reference column",
-          "text": "The investor reference (the short L-code also used in deposit payment references). Provider session/report references moved to the selected-case detail card in the decision form below."
-        },
-        {
-          "item": 7,
-          "label": "Updated column",
-          "text": "When the case last changed, as a date and time. Helps you work the oldest pending cases first and confirm a case reflects the provider's most recent result."
-        },
-        {
-          "item": 11,
-          "label": "PEP Hit status chip (example row)",
-          "text": "A status chip reading \"PEP hit\" means the provider matched this subject to a politically exposed person. PEP is a review-routed status, so you can still approve it by hand after reviewing the evidence, unlike a sanctions hit. Click the row to load it into the decision form."
-        },
-        {
-          "item": 14,
-          "label": "Adverse Media Hit chip (example row)",
-          "text": "\"Adverse media hit\" means the provider found negative news linking the subject to wrongdoing. Like PEP and High risk, this is decidable here: after reviewing the evidence you can approve, decline, request re-verification, or reopen the case."
-        },
-        {
-          "item": 9,
-          "label": "Previous / Next (pagination)",
-          "text": "The review queue shows up to 10 cases per page. Use Previous/Next to move through the queue; the count above the table shows where you are."
+          "label": "Provider",
+          "text": "The identity provider (Didit)."
         }
-      ],
-      "notes": [
-        "Clicking any row selects that case. The selected row is highlighted and its ID is copied into the \"Record AML decision\" form to the right, so you decide on the case you are looking at.",
-        "Sanctions hits and confirmed-fraud declines are never decidable from this screen. The backend refuses to manually approve them no matter what you submit; this queue only safely holds judgeable statuses (Manual review, High risk, PEP hit, Adverse media hit).",
-        "In preview/demo mode the cases shown are dummy Didit status mappings. In live mode the screen reads only real KYC evidence owned by the backend."
       ]
     },
     {
-      "id": "compliance-6-record-aml-decision",
-      "caption": "Record AML decision form",
-      "summary": "The form where you record your decision on one KYC/AML case. Pick the case (it auto-fills from the row you clicked), choose the decision and a reason, write a note plus an evidence summary, then submit. The backend re-checks every rule before saving, and the decision is permanently audit-logged.",
+      "id": "compliance-kyc-manual-review",
+      "caption": "KYC manual review: the cases that need a decision by a person.",
+      "summary": "Click a row to select the case. The decision form below then shows that case. The address keeps the case and the page (?case=...&page=...).",
       "annotations": [
         {
-          "item": 0,
-          "label": "Record AML decision (form title)",
-          "text": "Use this form only after you have reviewed Didit's evidence for the case. The note under the title is a reminder: the backend enforces which status changes are allowed, so an invalid decision is rejected rather than silently applied."
+          "target": "KYC manual review",
+          "role": "heading",
+          "label": "Case list",
+          "text": "Ten cases on each page. \"Refresh\" loads the list again."
         },
         {
-          "item": 1,
-          "label": "KYC case (lookup field)",
-          "text": "Identifies which case you are deciding. It auto-fills when you click a row in the queue, but you can also type to search for a case. Required. The decision is applied to exactly this case."
+          "target": "Reference",
+          "role": "column",
+          "label": "Reference",
+          "text": "The investor reference of the person."
         },
         {
-          "item": 2,
-          "label": "Decision (dropdown)",
-          "text": "What you are deciding. Approve clears the subject (only allowed from a review-routed status, never from a sanctions hit or a provider decline). Decline rejects them. Request re-verification asks the customer to redo their checks. Reopen sends the case back into manual review for another look."
+          "target": "Status",
+          "role": "column",
+          "label": "Status",
+          "text": "The KYC status of the case: Manual review, High risk, PEP hit, Adverse media hit, Sanctions hit, Declined or Re-verification required."
         },
         {
-          "item": 6,
-          "label": "Decision options (Approve / Decline / Request Reverification / Reopen)",
-          "text": "These are the four selectable decisions. Each maps to a fixed result on the backend: Approve sets the case to Approved (and activates the user if they were waiting on KYC), Decline sets Declined, Request re-verification sets Re-verification required, and Reopen returns it to Manual review."
+          "target": "Risk",
+          "role": "column",
+          "label": "Risk",
+          "text": "The risk level that Didit gave."
         },
         {
-          "item": 3,
-          "label": "Reason code (dropdown)",
-          "text": "The compliance reason for your decision, recorded for audit. Options include PEP review, High-risk review, Adverse-media review, Sanctions review, Provider decline review, Inconclusive provider result, Document or identity issue, Re-verification required, Off-platform review, Admin correction, and Other. Pick the one that matches why you decided."
+          "target": "Flags",
+          "role": "column",
+          "label": "Flags",
+          "text": "The flags that Didit found, for example PEP hit, Adverse media hit, Document review, Address review."
+        }
+      ]
+    },
+    {
+      "id": "compliance-record-aml-decision",
+      "caption": "Record AML decision: the decision on the selected KYC case.",
+      "summary": "Read the data of the person (reference, risk, Didit report, AML screening, session, verification) before you decide. Each decision is recorded with your name and cannot be changed.",
+      "annotations": [
+        {
+          "target": "KYC case",
+          "role": "field",
+          "label": "KYC case",
+          "text": "The case to decide. The case that you clicked in the list is selected."
         },
         {
-          "item": 4,
+          "target": "Reference L7K3M9P2Q",
+          "role": "label",
+          "label": "Case data",
+          "text": "The reference, the subject, the risk and the references of the Didit report, the AML screening, the session and the verification. Open the Didit report with these references."
+        },
+        {
+          "target": "Decision",
+          "role": "field",
+          "label": "Decision",
+          "text": "Approve, Decline, Request re-verification or Reopen manual review."
+        },
+        {
+          "target": "Reason code",
+          "role": "field",
+          "label": "Reason code",
+          "text": "For example PEP review, High-risk review, Adverse-media review, Sanctions review, Provider decline review, Document or identity issue, Admin correction."
+        },
+        {
+          "target": "Officer note",
+          "role": "field",
           "label": "Officer note",
-          "text": "A free-text note explaining your reasoning. You must fill in either this note or the evidence summary; the backend rejects a decision with both left blank. Keep it specific and factual."
+          "text": "Your assessment. A note or an evidence summary is necessary."
         },
         {
-          "item": 5,
+          "target": "Evidence summary",
+          "role": "field",
           "label": "Evidence summary",
-          "text": "A short summary of the provider evidence you relied on. Counts as the required justification if the officer note is empty. Together with the note it forms the permanent record of why this case was decided."
+          "text": "Where the evidence is kept."
         },
         {
-          "item": 8,
-          "label": "Submit KYC decision button",
-          "text": "Sends the decision. The backend re-confirms you are an active admin, that a note or evidence is present, and that the status change is allowed. If it passes, the case status is updated, the decision is written to the audit trail, and you see a confirmation. If it fails (for example trying to approve a sanctions hit), it is refused with an error."
-        },
-        {
-          "item": 9,
-          "label": "Selected-case flags (detail card)",
-          "text": "When you pick a case, a detail card shows the person's data and the exact provider flags (for example PEP or High risk) plus provider references - the context you need to decide without leaving the form."
+          "target": "Submit KYC decision",
+          "role": "button",
+          "label": "Submit KYC decision",
+          "text": "Records the decision and changes the status of the case. The task of the case closes."
         }
       ],
       "notes": [
-        "Approve is the most restricted choice. It only works when the case is in a review-routed status (Manual review, High risk, PEP hit, or Adverse media hit). It is impossible to approve a Sanctions hit or a Declined case; the server blocks it.",
-        "Every submitted decision is recorded permanently: who decided, the previous and new status, the reason code, and your note/evidence. These records are kept for audit and are not deletable.",
-        "In preview/demo mode the form only shows a preview message and does not change any real case."
+        "Approve is possible only for a case in Manual review, High risk, PEP hit or Adverse media hit. Approve activates the account of the investor.",
+        "A Declined or Sanctions hit case cannot be approved directly. For a false positive of Didit, first reopen the case to manual review (or request re-verification), then approve it. A true sanctions hit cannot be overridden.",
+        "Request re-verification lets the investor start a new Didit session from the portal."
+      ]
+    }
+  ],
+  "textParts": [
+    {
+      "heading": "Declaration reviews (live data only)",
+      "body": [
+        "The declarations of an investor (beneficial owner, sources of funds, politically exposed person, expected volume) can open a compliance review. A compliance officer can also open one. A necessary review that is open pauses the new investments of the investor. It is not a refusal: only the new investments pause.",
+        "The list shows the open or the closed reviews (\"Show reviews\"). For each review you see the investor, the reasons and the file of the investor. The system makes a task \"Compliance review: <name>\" for each review."
+      ],
+      "bullets": [
+        "Close the review: write the outcome (at least 5 characters, internal, recorded with your name). Optional: write a message to the investor; the system sends it by email. Click \"Close the review\" (or \"Close the review and send the message\").",
+        "Ask for more information: write the message to the investor and click \"Ask for more information\". The review waits for a new declaration of the investor.",
+        "When the investor changed the declaration while you read it, the server refuses the decision. Click \"Reload declaration\", read again, then decide."
+      ],
+      "notes": [
+        "Only an admin with the Compliance role or the Compliance deputy role can close a review or open one. A superadmin gives these roles in \"Staff roles\".",
+        "The task of a review cannot be resolved by hand while the review is open. It closes when the review closes."
+      ]
+    },
+    {
+      "heading": "Investor compliance file (live data only)",
+      "body": [
+        "Find an investor by name, email or account ID and click \"Open file\". The file shows the last declaration (beneficial owner, sources of funds, yearly volume, company) and the re-verification date."
+      ],
+      "bullets": [
+        "Open a review: write the reason (internal) and click \"Open the review\". Keep \"Necessary review\" selected when new investments must pause until the review is closed. When a necessary review is already open, the new reason joins it.",
+        "Set a re-verification date: select the date and write the reason (internal risk), then click \"Set the date\". The investor gets notices 30 days and 7 days before the date. After the date, new investments pause until the re-verification is done.",
+        "Click \"Mark the re-verification done\" when the investor has done it."
+      ]
+    },
+    {
+      "heading": "Staff roles (live data only)",
+      "body": [
+        "A superadmin gives four staff roles to admin accounts: Compliance, Compliance deputy, Security verifier and Security verifier deputy. Type the admin account ID (from Users), select the roles and click \"Save roles\". Each change is in the audit log."
+      ],
+      "bullets": [
+        "Compliance and Compliance deputy: close and open declaration reviews, set re-verification dates.",
+        "Security verifier and Security verifier deputy: record the verification of a loan security (Loans > Manage > Securities)."
       ]
     }
   ]

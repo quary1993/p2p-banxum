@@ -1,460 +1,249 @@
 {
   "key": "finance",
-  "title": "Finance Operations",
+  "title": "Finance ops",
   "intro": [
-    "Finance Operations is the money-movement cockpit of the admin console. It starts with Pending finance operations, a bounded working list that combines unresolved finance tasks with bank exceptions, withdrawals, forced withdrawals, FX settlement items, and reconciliation breaks. Below that, Garanta staff record cash that has actually entered or left the company's bank account and keep the internal ledger in step with reality. Most forms record a bank transfer that you (or the bank) already arranged or observed; the live balance-ageing scan is the exception because it can create forced withdrawals and post penalty charges.",
-    "A few terms you will see on every form. 'Minor units' means the amount in the smallest currency unit, i.e. cents (rappen for CHF). So 2,500,000 minor units equals 25,000.00 CHF. Always enter whole numbers in minor units, never decimals. The 'collection account' is Garanta's own pooled bank account that holds all lender money before it is invested or paid out. Launch collection accounts are Garanta_CHF (IBAN CH1183019GARANTAFI001, QR IBAN CH8330334GARANTAFI001, BIC YAPECHZ2) and Garanta_EUR (IBAN CH8183019GARANTAFI002, BIC YAPECHZ2). A 'deposit' is incoming money from an investor; a 'disbursement' is outgoing money to a borrower; a 'withdrawal' is outgoing money back to an investor.",
-    "Most forms include an 'investor' (or loan/borrower/withdrawal) autocomplete. You type a name, email, investor reference (a code like L7K3M9PQ2), UUID, or IBAN; the box searches the database and lets you pick a real record. When you pick one, the box quietly stores the matching hidden ID and shows 'Selected ID: ...'. If you type text but never pick a result, the form will refuse to submit. The visible text is just for searching; the hidden ID is what actually gets sent.",
-    "Because each action posts permanent accounting entries, every submit carries an automatic idempotency key so an accidental double-click cannot double-book a transfer. Watch the success and error banners after each action: they tell you exactly what the ledger did.",
-    "Activated Loan Originator subscription principal and the originator share of borrower repayments accrue in separate originator-payable accounts. The Originator settlement queue groups unsettled items by originator and currency, shows the payable and oldest age, and lets an admin record the complete external bank settlement. A task becomes due at day 3; the oldest item must not pass day 5."
+    "Finance ops is the screen for the money of the platform. Here you record the money that came into or went out of the bank accounts of Garanta, and you keep the ledger equal to the bank.",
+    "Most forms record a bank event that occurred: a deposit that you see on the bank statement, a withdrawal that the bank executed, a transfer that the bank sent back. Do not record an event before it occurred. The server refuses booking dates and value dates in the future.",
+    "The screen starts with four lists (pending finance operations, withdrawals history, failed returns, Loan Originator settlement queue). Below them, eleven cards contain the forms.",
+    "Amounts are in minor units: cents for EUR, Rappen for CHF. 2500000 minor units are 25,000.00. Type whole numbers only.",
+    "The investor, loan and withdrawal fields search the database. Type a name, an email, an investor reference, an ID or an IBAN and select a result. The form sends the ID of the result, not the text that you typed. When you select nothing, the form does not submit.",
+    "Each form that moves money sends a request key. A second click on the same request does not book the money two times."
   ],
   "whatYouDoHere": [
-    "Start with the pending finance-operations table and open the relevant action or owning module for each unresolved item.",
-    "Declare a matched incoming lender deposit and credit it to the investor's balance.",
-    "Review and verify payout IBANs. A deposit does not verify its source IBAN: verify it from the deposit (both checks and evidence) or verify the investor's request with a bank statement.",
-    "Look up an investor's ledger balance broken into investable, withdraw-only, due-back and frozen buckets (there is no penalty since November 2026).",
-    "Run the balance ageing scan that sends the return notices (14, 10 and 3 days before) and creates the automatic returns of money not invested (with a safe dry-run mode). Work failed returns, record a returned transfer, and confirm the settlement calendars.",
-    "Create a reconciliation snapshot that compares the bank's stated balance against what the ledger expects.",
-    "Finalize or cancel investor withdrawals, finalize direct borrower loan disbursements, declare external FX settlements, and settle complete Loan Originator payable batches after the bank transfer executes."
+    "Start with \"Pending finance operations\": it lists the open finance tasks and the finance queues of the dashboard.",
+    "Declare a deposit that you matched to an investor. Then verify its source account as a return account.",
+    "Verify, reject or revoke the payout IBANs of investors.",
+    "Finalize a withdrawal after the bank transfer, or cancel it before the transfer.",
+    "Record a transfer that the bank sent back, then work the failed return.",
+    "Confirm the CHF and EUR settlement calendars of each year.",
+    "Settle the payables of the Loan Originators in one evidenced batch.",
+    "Record the payout of a funded direct loan to the borrower.",
+    "Make a reconciliation snapshot, declare an FX settlement, look up a balance, run the balance ageing scan by hand."
   ],
   "figures": [
     {
-      "id": "finance-0-pending-finance-operations",
-      "caption": "Pending finance operations: start the day from one consolidated work list.",
-      "summary": "This table combines unresolved finance tasks with actionable bank-operation, withdrawal, forced-withdrawal, FX-settlement, and reconciliation queues. It is a triage surface: resolve withdrawals here, and use the named owning module for the other work types.",
+      "id": "finance-pending-finance-operations",
+      "caption": "Pending finance operations: the finance work list.",
+      "summary": "The list shows the open finance tasks (the same tasks as on the Tasks screen) and the items of five dashboard queues: bank exceptions, withdrawals, forced withdrawals, FX settlement and reconciliation breaks. A forced withdrawal shows one time only.",
       "annotations": [
-        {
-          "item": 1,
-          "label": "Work item",
-          "text": "The human-readable task or queue title. The smaller line identifies the underlying work type. Payout-IBAN verification requests created by investors appear here as finance tasks."
-        },
-        {
-          "item": 2,
-          "label": "Status",
-          "text": "Current workflow state, such as Open, Waiting, Pending review, Requested, Unsettled, Break, or Integrity break. Terminal admin tasks are excluded from this table."
-        },
-        {
-          "item": 4,
-          "label": "Due",
-          "text": "Task due timestamp or queue due date. A dash means the source queue has no separate deadline."
-        },
-        {
-          "item": 6,
-          "label": "Action",
-          "text": "Withdrawals expose Resolve here and prefill the execution form below. Other items state which dashboard or owning module to open."
-        },
-        {
-          "item": 8,
-          "label": "Resolve withdrawal",
-          "text": "Scrolls to Withdrawal execution with this request selected. Finalize only after the bank transfer executes; cancel only before execution."
-        }
-      ],
-      "notes": [
-        "The table is bounded for launch and intentionally does not replace the full Tasks or Daily dashboard screens.",
-        "Investor-requested additional IBANs remain unverified until an admin checks ownership in Payout instruction. Verifying the exact instruction resolves its linked task.",
-        "Normal and forced withdrawals use the same conservation-safe finalize/cancel service. A forced withdrawal is still only requested until its bank payment is finalized."
+        { "target": "Pending finance operations", "role": "heading", "label": "Work list", "text": "\"Refresh\" loads the tasks and the queues again." },
+        { "target": "Work item", "role": "column", "label": "Work item", "text": "The title and the kind of the item. A forced withdrawal has the chip \"Forced return (day 57 rule)\"." },
+        { "target": "Status", "role": "column", "label": "Status", "text": "The status of the task or of the record, for example Open, Requested, Pending review, Unsettled, Break." },
+        { "target": "Due", "role": "column", "label": "Due", "text": "The due date of the task or of the record." },
+        { "target": "Amount", "role": "column", "label": "Amount", "text": "The amount of the record, when it has one." },
+        { "target": "Resolve", "role": "button", "label": "Resolve", "text": "For a withdrawal: selects it in \"Withdrawal execution\" below. A task shows \"Review in Tasks\". The other items show \"Open from dashboard\"." }
       ]
     },
     {
-      "id": "finance-1-loan-originator-settlement-queue",
-      "caption": "Loan Originator settlement queue: unsettled activation and servicing payables grouped for bank execution.",
-      "summary": "This queue groups amounts owed to each Loan Originator by currency. It keeps activated subscription principal and the originator share of later borrower repayments separate from investor liabilities and gives operations a single settlement surface.",
+      "id": "finance-withdrawals-history",
+      "caption": "Withdrawals history: the finalized and cancelled withdrawals, newest first.",
+      "summary": "The requested withdrawals are not in this list; they are in the pending list above. Use the history to answer a question of an investor about a payment.",
       "annotations": [
-        {
-          "item": 0,
-          "label": "Loan Originator settlement queue",
-          "text": "Review each grouped originator/currency payable before executing its external bank transfer. The operational due date is day 3 and the oldest unsettled item must not pass day 5."
-        },
-        {
-          "item": 1,
-          "label": "Refresh",
-          "text": "Reloads unsettled originator activation and servicing payables after a settlement or a newly reconciled payment."
-        }
-      ],
-      "notes": [
-        "Settlement clears complete evidence-backed payable items; do not enter an arbitrary partial allocation.",
-        "Borrower repayments feeding this queue use the same universal payment order as every other loan: Garanta legal costs and recovery fee, penalty, interest, then principal."
+        { "target": "Filter withdrawal history by status", "role": "input", "label": "Filters", "text": "Status (Finalized and cancelled, Finalized, Cancelled), currency, and type (All withdrawals, Forced returns, Investor requests). The search finds an investor, a reference, an IBAN or a withdrawal ID." },
+        { "target": "Closed", "role": "column", "label": "Closed", "text": "The time of the finalize or of the cancel." },
+        { "target": "Payout IBAN", "role": "column", "label": "Payout IBAN", "text": "The account that received the money (or should have received it)." },
+        { "target": "Requested", "role": "column", "label": "Requested", "text": "The time of the request. The last column gives the bank reference of a finalize or the reason of a cancel." }
       ]
     },
     {
-      "id": "finance-2-lender-deposit",
-      "caption": "Lender deposit: record an incoming bank transfer and credit the investor.",
-      "summary": "This form declares that money from an investor has landed in Garanta's collection account, and credits that investor's balance. The source IBAN from the bank statement must be checksum-valid, but the deposit does NOT make it a verified payout account. After the deposit, the form opens 'Verify a return account from a deposit': compare the holder of the transfer with the name from the investor's identity check, confirm that the transfer did not come through a collecting or intermediary account, and give the evidence reference. Use the deposit form only when a real incoming transfer has been seen on the bank statement.",
+      "id": "finance-failed-returns",
+      "caption": "Failed returns: withdrawals and forced returns that the bank sent back.",
+      "summary": "When you record a returned transfer (form below) and the money is due back, the system opens a failed return. The money is back on the balance with its original age. The platform never sends it again by itself.",
       "annotations": [
-        {
-          "item": 1,
-          "label": "Investor (from bank reference)",
-          "text": "Identify which investor sent the money. Best practice: paste the bank-statement reference first, because it usually contains the investor's reference code (the form auto-extracts a code shaped like L followed by 8-9 letters/digits). If there is no usable reference, search by payer first name, surname, or email. You must pick a real match from the dropdown; the hidden investor ID is what gets credited. If you only type text and never select, the deposit will not submit."
-        },
-        {
-          "item": 2,
-          "label": "Amount minor units",
-          "text": "The deposit amount in cents (minor units). Enter 2500000 for 25,000.00 CHF. Must be a positive whole number. This exact amount is credited to the investor and debited into the collection-cash ledger account, so it has to match the bank statement to the cent."
-        },
-        {
-          "item": 3,
-          "label": "Currency",
-          "text": "Currency code such as CHF or EUR. The currency must be enabled in the system or the deposit is rejected. It must match the currency that actually arrived."
-        },
-        {
-          "item": 4,
-          "label": "Booking date",
-          "text": "The date the bank booked the transfer. This is recorded on the ledger entry for accounting/reporting; it does not change when the investor's holding clock starts."
-        },
-        {
-          "item": 5,
-          "label": "Value date",
-          "text": "The date the funds became available (the bank value date). This is the important one: it starts the investor's holding clock. From this date the system sets the 60-day holding deadline; a reservation must cover the loan's remaining funding period on the new balance lot."
-        },
-        {
-          "item": 6,
-          "label": "Collection account",
-          "text": "Which of Garanta's pooled bank accounts received the money. Pre-filled with the default collection account. Required. The cash is debited into this collection-cash ledger account."
-        },
-        {
-          "item": 7,
-          "label": "Payer name",
-          "text": "The name on the incoming transfer. Optional, but recording it helps with audit and matching. Tip: if you have not yet identified the investor, typing at least 3 characters here can seed the investor search."
-        },
-        {
-          "item": 8,
-          "label": "Source IBAN",
-          "text": "Required. Copy the payer IBAN observed on the incoming bank transfer. Spaces are allowed; the service normalizes the value, checks its country-specific length and MOD-97 checksum, and rejects an invalid IBAN before creating any bank operation, ledger entry, balance lot, or payout instruction. A successful declaration verifies this exact investor/currency/IBAN for future payouts."
-        },
-        {
-          "item": 9,
-          "label": "Payment reference",
-          "text": "The reference text from the bank transfer. Optional. If it contains the investor reference code and you have not yet selected an investor, the form copies that code into the investor search box for you."
-        },
-        {
-          "item": 10,
-          "label": "Declare deposit",
-          "text": "Submits the deposit. On success it creates a reconciled bank-operation record, posts a balanced ledger entry (debit collection cash, credit the investor's balance liability), and opens a new balance lot. It verifies no bank account. If the source IBAN is not yet a verified account of the investor, the verification card opens under the form."
-        }
+        { "target": "Failed returns", "role": "heading", "label": "List", "text": "The live list shows the investor, the amount, the bank reason, the date of the return and the compliance state. Click a row to open the actions." },
+        { "target": "Show", "role": "field", "label": "Show", "text": "Open failed returns, or all failed returns." }
       ],
       "notes": [
-        "Only an active admin can declare a deposit. The chosen account must be a lender account that is not restricted, locked, or closed. A pending-KYC lender may receive a deposit; financial actions remain blocked until onboarding gates pass.",
-        "The new source's 60-day holding clock starts on the bank value date. A reservation is permitted only when that source can cover the loan's entire remaining funding window. Shorter campaigns can use older funds. Since November 2026: day 56 after the value date is the last day the money may stay (withdraw only); the return is requested on day 57, or on the settlement day before when the bank is closed or the debit would come after day 59. A lot can fund a direct loan only if the funding close plus 3 business days is on or before its day 56.",
-        "Investor deposit instructions show the investor-specific payment reference as BX-{currency}-{investor_reference}. The CHF screen also shows the verified Garanta_CHF Swiss QR-bill payload. That QR payload identifies the CHF collector account but does not include the investor's BANXUM payment reference, so the investor must still copy the displayed payment reference into the bank transfer reference/description. The EUR collector currently has IBAN/BIC instructions only; no EUR QR payload has been supplied.",
-        "Source IBAN is mandatory. It must be the account the deposit actually came from and pass full IBAN validation. A successful deposit makes that exact investor/currency IBAN verified and usable for ordinary and forced withdrawals; this is not a separate manual payout-verification step.",
-        "Each deposit gets an automatic idempotency key, so resubmitting the same declaration returns the original result rather than crediting the investor twice."
+        "Send again to: select a verified account of the investor in the same currency and click \"Send again\". This makes a new return request; send the transfer before the cut-off.",
+        "Send again to the same account only after a bank restriction or a technical error: select the check box \"The cause is cleared\" and write in the note who confirmed it. After an account error (account closed, unknown, blocked) or a holder name error, the system revokes that account; the investor must have another verified account.",
+        "\"Resolve with the note\" closes the case only when no money of the failed return is left on the balance.",
+        "While a failed return is open, the investor gets a notice every day and a task stays open. Compliance takes the case after 5 calendar days (a setting), or at once when the money is at day 57 or later."
       ]
     },
     {
-      "id": "finance-3-payout-instruction",
-      "caption": "Payout instruction: register the verified IBAN used to pay an investor.",
-      "summary": "A payout instruction is a saved bank account (IBAN) that Garanta is allowed to send an investor's money to. A deposit source IBAN is NOT verified automatically: verify it in 'Verify a return account from a deposit' (holder against the name from the identity check, no collecting account, evidence), or use this form when an investor requests an account and you have a bank statement or bank confirmation. Verifying an account adds that exact IBAN and does not disable other verified accounts.",
+      "id": "finance-loan-originator-settlement-queue",
+      "caption": "Loan Originator settlement queue: the money that the platform owes to each Loan Originator.",
+      "summary": "Purchase proceeds (activated subscription principal) and servicing proceeds (the originator share of borrower payments) accrue separately. They are grouped by originator and currency and paid in one evidenced bank batch.",
       "annotations": [
-        {
-          "item": 1,
-          "label": "Investor / payout owner",
-          "text": "Search and select the investor who owns this bank account, by name, email, reference, UUID, or IBAN. You must pick a real match; the hidden investor ID is stored. This form also passes the IBAN you type below into the search, so it can warn you if that IBAN already belongs to other investors."
-        },
-        {
-          "item": 2,
-          "label": "Currency",
-          "text": "Currency this payout account is for (e.g. CHF). Must be an enabled currency. A separate active instruction exists per currency, so registering a CHF instruction does not touch the investor's EUR instruction."
-        },
-        {
-          "item": 3,
-          "label": "Destination IBAN",
-          "text": "The investor's bank account number to pay out to. The system normalizes it (removes spaces and uppercases it), checks the country-specific IBAN length, and verifies the MOD-97 checksum. A structurally plausible but checksum-invalid IBAN is rejected."
-        },
-        {
-          "item": 4,
-          "label": "Account name",
-          "text": "The account holder's name as it appears at the bank. Required. Used on the outgoing payment."
-        },
-        {
-          "item": 5,
-          "label": "Notes",
-          "text": "Free-text note for context (e.g. why this account was added or how it was verified). Optional."
-        },
-        {
-          "item": 6,
-          "label": "Register payout instruction",
-          "text": "Saves or updates this exact investor/currency/IBAN instruction. It is additive: other verified IBANs remain active. If the 'usable and verified' checkbox is ticked, this IBAN is immediately usable for payouts and any linked investor-request verification task is resolved. If unticked, it remains pending and cannot receive withdrawals."
-        }
+        { "target": "Loan Originator settlement queue", "role": "heading", "label": "Queue", "text": "Columns: Originator, Currency, Total payable, Purchase proceeds, Servicing proceeds, Settlement due. Select a row to open the settlement form." },
+        { "target": "Refresh", "role": "button", "label": "Refresh", "text": "Loads the queue again." }
       ],
       "notes": [
-        "A checkbox below the fields, 'IBAN is usable and verified for this investor', is ticked by default. Leave it ticked only when you have confirmed the account belongs to the investor.",
-        "GOTCHA - IBAN collision warning: if the IBAN you entered already matches more than one investor in the system, an amber banner 'IBAN matches multiple investors' appears. Review the matches before saving, since paying the wrong person is hard to reverse.",
-        "Different IBANs are additive. Do not disable a verified deposit-source account merely because the investor asks to verify another destination account.",
-        "Only an active admin can register an instruction here. Investors can request another IBAN after an email security code; that request is unverified and automatically opens a linked finance task until an admin verifies it."
+        "The system makes a task 3 days after the money came in. The settlement must occur not later than 5 calendar days after: then the task becomes urgent.",
+        "The settlement form asks for the booking date, the value date, the collection account, the bank reference, the payment reference, the evidence reference and a note. \"Finalize originator batch settlement\" settles the complete batch. You cannot pay a part of a batch.",
+        "When the same bank payment seems to be recorded already, the form shows \"Possible duplicate payment\"."
       ]
     },
     {
-      "id": "finance-4-investor-balance-lookup",
-      "caption": "Investor balance lookup: read an investor's ledger balance buckets.",
-      "summary": "A read-only lookup. It shows an investor's available balance split into the buckets the system uses to decide what they can do with their money. Nothing is changed by running it.",
+      "id": "finance-lender-deposit",
+      "caption": "Lender deposit: record a bank transfer from an investor and credit the balance.",
+      "summary": "Declare only a transfer that you matched to the investor. A transfer that is not clear stays out of the balance until you checked it by hand.",
       "annotations": [
-        {
-          "item": 1,
-          "label": "Investor",
-          "text": "Search and select the investor whose balance you want to read, by name, email, reference, UUID, or IBAN. The hidden investor ID is used for the lookup."
-        },
-        {
-          "item": 2,
-          "label": "Currency",
-          "text": "Which currency balance to show (e.g. CHF). Must be an enabled currency. Each currency is summarized separately."
-        },
-        {
-          "item": 3,
-          "label": "Load balance summary",
-          "text": "Fetches the summary and displays four figures below: Available (total usable balance), Investable (before the holding deadline, subject to each loan's remaining funding window), Withdraw-only (legacy compatibility bucket, normally zero under deadline-based eligibility), and Overdue (past the 60-day withdrawal deadline). If the lookup fails, a red banner shows the reason."
-        }
+        { "target": "Investor from bank reference", "role": "field", "label": "Investor", "text": "Paste the reference of the bank statement first: it usually contains the investor reference. Or search by name or email. Select the investor." },
+        { "target": "Amount minor units", "role": "field", "label": "Amount", "text": "The amount that arrived, in minor units." },
+        { "target": "Currency", "role": "field", "label": "Currency", "text": "The currency that arrived. It must be an enabled currency." },
+        { "target": "Booking date", "role": "field", "label": "Booking date", "text": "The date when the bank booked the transfer." },
+        { "target": "Value date", "role": "field", "label": "Value date", "text": "The value date of the bank. It starts the holding period of the money: the last day to invest is day 56, the return date is day 57." },
+        { "target": "Collection account", "role": "field", "label": "Collection account", "text": "The Garanta account that received the money." },
+        { "target": "Payer name", "role": "field", "label": "Payer name", "text": "The holder name on the transfer." },
+        { "target": "Source IBAN", "role": "field", "label": "Source IBAN", "text": "Necessary. The IBAN of the payer from the bank statement. The server checks the length and the checksum." },
+        { "target": "Payment reference", "role": "field", "label": "Payment reference", "text": "The reference text of the transfer." },
+        { "target": "Declare deposit", "role": "button", "label": "Declare deposit", "text": "Credits the balance of the investor and opens a new balance lot." }
       ],
       "notes": [
-        "The buckets are derived live from the investor's balance lots: AVAILABLE lots are classed as investable / withdraw-only / overdue based on the as-of business date against each lot's holding deadline; individual loans additionally require source coverage through their final subscription date. Frozen lots are tracked separately and are not normal spendable balance. Money past its last day is 'due back': the investor can withdraw it but not invest it; there is no penalty.",
-        "This screen shows Available, Investable, Withdraw-only and Overdue. Use it before a forced withdrawal or to explain to an investor why funds are or are not investable.",
-        "Read-only: it never moves money or changes a lot's status."
+        "A deposit does not make its source IBAN a return account. After the deposit, verify the account in \"Verify a return account from a deposit\". The message after the deposit tells you if the IBAN is already verified.",
+        "When a deposit with the same details exists, the form shows \"Possible duplicate deposit\". Select the check box only when the investor sent a second, separate transfer; the button then becomes \"Declare repeat deposit\"."
       ]
     },
     {
-      "id": "finance-5-balance-ageing-scan",
-      "caption": "Balance ageing scan: drive the 60-day holding reminders, forced withdrawals and penalties.",
-      "summary": "This scan walks every investor's still-available balance lots and applies the ageing rules: it sends the return notices 14, 10 and 3 days before the return date, and on the return date (day 57, or the settlement day before) it creates a forced withdrawal to the investor's default return account. Without a verified account the money stays on the balance, due back and withdraw-only, with urgent notices and no penalty; compliance is alerted when money reaches day 59 not returned. The scan never sends a failed return again by itself. It can be run safely as a dry run first.",
+      "id": "finance-iban-verification",
+      "caption": "IBAN verification: the payout IBANs of investors.",
+      "summary": "An investor can ask for an additional payout IBAN in the portal. The request comes here and to Tasks. Only a verified IBAN can receive withdrawals and forced returns.",
       "annotations": [
-        {
-          "item": 1,
-          "label": "As of timestamp",
-          "text": "The point in time to evaluate the lots against. Leave blank to use 'now'. You can backdate or set a specific moment for testing or catch-up runs. Reminder days are measured from each lot's value date up to this timestamp."
-        },
-        {
-          "item": 2,
-          "label": "Currency filter",
-          "text": "Optional. Limit the scan to one currency (e.g. CHF). Leave blank to scan all enabled currencies at once."
-        },
-        {
-          "item": 3,
-          "label": "Run ageing scan",
-          "text": "Runs the scan. The success banner reports how many reminders are due and how many forced withdrawals were created. What it does depends entirely on the 'Dry run only' checkbox above the button."
-        }
+        { "target": "Filter payout IBANs by status", "role": "input", "label": "Status", "text": "Pending verification, Verified, Rejected or Revoked. The search finds an investor, an email, a reference or an IBAN." },
+        { "target": "Investor", "role": "column", "label": "List", "text": "Click a row to open the IBAN: investor, currency, IBAN, account name, status, origin (investor request or incoming deposit)." }
       ],
       "notes": [
-        "GOTCHA - Dry run: a 'Dry run only' checkbox is TICKED by default. With dry run on, the scan only reports what WOULD happen (notices, forced-withdrawal candidates) and changes nothing. Untick it to actually send notices and create forced withdrawals. Always dry-run first.",
-        "Reminders fire on holding days 25, 46, 53, 58, 59 and 60; each reminder is only sent once per lot.",
-        "On the return date of a lot (day 57 after the value date, or the settlement day before): if the investor HAS a verified payout account, the scan creates a forced withdrawal for the amount due back to the default return account, with the day and cut-off (12:00 Europe/Zurich) by which you must send the transfer. If they do NOT, the money stays due back and withdraw-only, the investor gets urgent notices, and there is no penalty and no freeze. If you cancel a forced withdrawal before the transfer, the next scan creates a new one, also on the same day.",
-        "Only an active admin can run the scan. A live run posts real ledger entries and emails, so treat it like any other money-moving action."
+        "Verify IBAN: give the evidence reference (where the ownership proof is kept: bank letter, statement, ticket). Optional: the confirmed account name, when the evidence shows another holder name.",
+        "When the IBAN is a verified account of another investor, a warning \"IBAN used by another investor\" shows and an override reason is necessary.",
+        "Reject request (pending IBAN): closes the request. The investor gets a notice. Your reason stays internal.",
+        "Revoke IBAN (verified IBAN): removes the IBAN from the withdrawal choices and the forced returns of the investor. Open withdrawals to this IBAN stop: cancel them in Withdrawal execution. The investor gets a notice.",
+        "The task of an IBAN request cannot be resolved by hand. It closes when you verify or reject the IBAN."
       ]
     },
     {
-      "id": "finance-6-reconciliation-snapshot",
-      "caption": "Reconciliation snapshot: compare the bank's balance to what the ledger expects.",
-      "summary": "A 'reconciliation snapshot' is a point-in-time check that the real bank balance matches the sum of everything the ledger says Garanta owes and holds (investor balances, payables, accrued revenue, FX clearing, suspense, plus any pending exceptions you note). It records the difference and raises alerts if anything is off.",
+      "id": "finance-record-a-returned-transfer",
+      "caption": "Record a returned transfer: the bank sent a withdrawal or a return back.",
       "annotations": [
-        {
-          "item": 1,
-          "label": "Currency",
-          "text": "Which currency to reconcile (e.g. CHF). Must be an enabled currency. Each currency is reconciled separately because each has its own bank balance and ledger accounts."
-        },
-        {
-          "item": 2,
-          "label": "As-of date",
-          "text": "An admin-chosen label for which day this reconciliation represents (e.g. month-end). Note: the figures are computed from the current ledger state at the moment you create the snapshot; the as-of date is just the reporting label attached to it."
-        },
-        {
-          "item": 3,
-          "label": "Bank stated balance minor",
-          "text": "The balance the bank actually reports for the collection account, in minor units (cents). This is the 'truth' the ledger is checked against. Must be a non-negative whole number."
-        },
-        {
-          "item": 4,
-          "label": "Pending exceptions minor",
-          "text": "In minor units, the amount of known-but-not-yet-booked items (e.g. cash that arrived but is not yet matched). Optional, defaults to 0. It is added to the expected balance so genuinely-pending money does not look like a break."
-        },
-        {
-          "item": 5,
-          "label": "Notes",
-          "text": "Free-text note describing the reconciliation run or explaining a known difference. Optional."
-        },
-        {
-          "item": 6,
-          "label": "Create snapshot",
-          "text": "Computes the expected ledger balance, subtracts it from the bank-stated balance, and saves the snapshot. The success banner shows the resulting difference. A difference of 0 means everything ties out; any non-zero difference is flagged as a reconciliation break."
-        }
+        { "target": "Withdrawal request ID", "role": "field", "label": "Withdrawal", "text": "The ID of the finalized withdrawal that came back." },
+        { "target": "Value date of the returned money", "role": "field", "label": "Value date", "text": "The value date of the money that came back." },
+        { "target": "Bank reason", "role": "field", "label": "Bank reason", "text": "The reason of the bank: Account closed, Account number unknown, Account holder name does not match, Account blocked or restricted, Restriction at the receiving bank, Technical error, Other reason." },
+        { "target": "Bank's text or code", "role": "field", "label": "Bank text", "text": "The text or the code from the message of the bank." },
+        { "target": "Bank reference", "role": "field", "label": "Bank reference", "text": "The reference of the returned payment." },
+        { "target": "Evidence reference", "role": "field", "label": "Evidence", "text": "Where the bank message is kept." },
+        { "target": "Record returned transfer", "role": "button", "label": "Record", "text": "Puts the money back on the lots that it came from, with the original age." }
       ],
       "notes": [
-        "Expected balance = investor balance liability + withdrawal payable + borrower disbursement payable + recovery distribution payable + Garanta accrued revenue + FX clearing + suspense + your pending exceptions. Difference = bank stated balance minus expected.",
-        "Creating a snapshot can raise alerts that show up as reconciliation breaks on the dashboard: a non-zero reconciliation difference, a mismatch between the bank balance and the collection-cash ledger, or investor-balance integrity breaks (a lot's available amount not matching its liability posting).",
-        "Only an active admin can create a snapshot. It is a read-then-record operation: it does not move money, but it does permanently store the comparison and may open follow-up tasks."
+        "After a forced return, or when the money is due back, the system opens a failed return and a task. Otherwise the money is back on the balance and the investor can use it again.",
+        "For the reasons on the side of the investor (account closed, unknown, holder name, blocked), the system revokes the account so that nothing goes to it again."
       ]
     },
     {
-      "id": "finance-7-withdrawal-execution",
-      "caption": "Withdrawal execution: finalize a paid-out withdrawal or cancel one before it leaves.",
-      "summary": "This form handles an investor withdrawal that the investor already requested. You either finalize it (record that the bank actually paid it and clear the ledger) or cancel it (release the reserved funds back to the investor before the bank sends anything). The lookup only shows withdrawals in requested status. The identical form is also available directly in normal and forced-withdrawal dashboard drawers.",
+      "id": "finance-verify-a-return-account-from-a-deposit",
+      "caption": "Verify a return account from a deposit: make the source account of a deposit a verified return account.",
+      "summary": "Type the investor ID and click \"Show deposits\". The card shows the name from the identity check (Didit) and each deposit whose source account is not verified.",
       "annotations": [
-        {
-          "item": 1,
-          "label": "Requested withdrawal",
-          "text": "Search and select the pending withdrawal to act on, by lender name, email, reference, withdrawal UUID, or IBAN suffix. The list is pre-filtered to 'requested' withdrawals only. You must pick a real match; the hidden withdrawal ID is what both buttons act on."
-        },
-        {
-          "item": 2,
-          "label": "Booking date",
-          "text": "Used only when finalizing: the date the bank booked the outgoing payment. Recorded on the ledger entry. Not used by Cancel."
-        },
-        {
-          "item": 3,
-          "label": "Value date",
-          "text": "Used only when finalizing: the date the funds left the account. Recorded on the outgoing ledger entry. Not used by Cancel."
-        },
-        {
-          "item": 4,
-          "label": "Collection account",
-          "text": "Used only when finalizing: which Garanta account the money was paid out from. Pre-filled with the default collection account. The cash is credited (reduced) out of this collection-cash account."
-        },
-        {
-          "item": 5,
-          "label": "Admin note / cancel reason",
-          "text": "Free text. On Finalize it is stored as the admin note on the withdrawal. On Cancel it is the cancellation reason (if left blank, Cancel uses a default reason). Recommended on cancels so the audit trail explains why."
-        },
-        {
-          "item": 6,
-          "label": "Finalize withdrawal",
-          "text": "Confirms the bank has executed the payout. It creates a reconciled outgoing bank-operation, posts a ledger entry that clears the investor's withdrawal-payable against collection cash, and marks the withdrawal FINALIZED. Only works on a withdrawal still in 'requested' status; a withdrawal already finalized returns its existing result instead of double-paying."
-        },
-        {
-          "item": 7,
-          "label": "Cancel before execution",
-          "text": "Reverses a not-yet-paid withdrawal: it restores the reserved funds back to the investor's balance lots and marks the request CANCELLED. Only works while the withdrawal is still 'requested'. Use this when the payout was stopped before the bank sent it. This is a destructive (danger) action, so confirm you have the right request selected."
-        }
+        { "target": "Investor ID", "role": "field", "label": "Investor ID", "text": "The ID of the investor (from Users or from the deposit)." },
+        { "target": "Show deposits", "role": "button", "label": "Show deposits", "text": "Loads the deposits from accounts that are not verified." }
       ],
       "notes": [
-        "Finalize and Cancel are mutually exclusive paths on the same request: finalize records that money LEFT; cancel records that money was returned to the investor and never left.",
-        "Both actions require an active admin and carry an automatic idempotency key, so a repeated click cannot pay or cancel twice.",
-        "If a withdrawal is not in 'requested' status, the matching action is refused (you cannot cancel an already-finalized payout, or finalize a cancelled one)."
+        "For each deposit, select both checks: \"The holder of the transfer matches the name from the identity check\" and \"Not a collecting or intermediary account\". Give the evidence reference, then verify.",
+        "The name that the investor typed at registration is not evidence. Use the legal name from the identity document. A collecting or intermediary account, or a holder that is different or not clear, needs a bank statement or a bank confirmation first.",
+        "An investor with no approved identity check has no name to compare: the card shows a warning and you cannot verify from a deposit."
       ]
     },
     {
-      "id": "finance-8-borrower-disbursement",
-      "caption": "Borrower disbursement: record paying a funded loan out to the borrower.",
-      "summary": "A 'disbursement' is the outgoing payment of a funded loan to the borrower's bank account. At funding close the FULL accepted principal was moved into the borrower-disbursement payable (no fee accrued at close; the planned fee is evidence only). This form records the payout in the ledger: by default it sends the funded principal minus the BANXUM fee (default 2%), books the fee as Garanta revenue at disbursement, and clears the transfer plus fee against the payable. It only works once the loan is in 'funded' status. The same action is also available from the Loans table via Manage > 'Borrower disbursement'.",
+      "id": "finance-settlement-calendars",
+      "caption": "Settlement calendars: the closed bank days of CHF (SIX SIC) and EUR (TARGET).",
+      "summary": "The return dates and the due dates move to the business day before a closed day. The system preloads each year from a rule list. Operations check the year, add or open days, and confirm the year.",
       "annotations": [
-        {
-          "item": 1,
-          "label": "Loan",
-          "text": "Search and select the loan being disbursed, by title, borrower name, status, or UUID. Picking a loan auto-fills the borrower (and the currency) from that loan, so you do not enter them by hand. Clearing the loan also clears the derived borrower."
-        },
-        {
-          "item": 2,
-          "label": "Borrower",
-          "text": "Once a loan is selected this becomes a read-only field showing the borrower derived from the loan (with the derived borrower ID in the hint). This is a safety rule: the borrower must match the loan, so the system fills it for you rather than letting you mistype it. If no loan is selected, it becomes a borrower search box instead."
-        },
-        {
-          "item": 3,
-          "label": "Amount minor units",
-          "text": "The amount to pay the borrower, in cents (minor units). It defaults to the funded principal minus the BANXUM fee (default fee = funded principal x borrower_success_fee_bps, default 2%) and is READONLY together with the fee; overriding them requires changing both together and providing a required explanation note. The transfer is debited against the borrower-disbursement payable and credited out of collection cash."
-        },
-        {
-          "item": 4,
-          "label": "BANXUM fee minor units",
-          "text": "The platform fee booked as Garanta revenue at disbursement. It defaults from the funded amount and configured success-fee basis points. Amount plus fee must clear the full outstanding borrower-disbursement payable."
-        },
-        {
-          "item": 5,
-          "label": "Currency",
-          "text": "Currency of the payout. Auto-filled from the selected loan. It must match the loan's currency or the disbursement is rejected."
-        },
-        {
-          "item": 6,
-          "label": "Booking date",
-          "text": "The date the bank booked the outgoing payment. Recorded on the ledger entry."
-        },
-        {
-          "item": 7,
-          "label": "Value date",
-          "text": "The date the funds left the account. Recorded on the outgoing ledger entry."
-        },
-        {
-          "item": 8,
-          "label": "Payee name",
-          "text": "The borrower account holder name the money was sent to. Required."
-        },
-        {
-          "item": 9,
-          "label": "Payee account",
-          "text": "The borrower bank account the money was sent to. Required."
-        },
-        {
-          "item": 10,
-          "label": "Override note",
-          "text": "Required when overriding the default transfer/fee split. The override may change that split but the combined amount must still clear the complete outstanding payable."
-        },
-        {
-          "item": 11,
-          "label": "Finalize disbursement",
-          "text": "Records the disbursement. On success it creates a reconciled outgoing bank-operation, posts the ledger entry clearing the full transfer plus BANXUM fee against the borrower-disbursement payable, and books the fee as Garanta/BANXUM revenue. A residual payable is rejected."
-        }
+        { "target": "Currency", "role": "field", "label": "Currency and year", "text": "Select the calendar. The status shows \"Preloaded, not confirmed\", \"Changed after confirmation: confirm again\" or \"Not preloaded: rule days\"." },
+        { "target": "Closed day", "role": "field", "label": "Closed day", "text": "Add a closed day with its name, then click \"Close this day\". To remove a day, click \"Open this day\" on it and give a reason." },
+        { "target": "Confirmation note", "role": "field", "label": "Confirmation note", "text": "Write what you checked (for example the source of the holiday list)." },
+        { "target": "Confirm CHF 2026", "role": "button", "label": "Confirm the year", "text": "Confirms the calendar of the selected currency and year." }
       ],
       "notes": [
-        "SAFETY RULES enforced by the system: the loan must be in 'funded' status; the loan's currency must equal the disbursement currency; the selected borrower must match the loan's borrower; the borrower must have no explicit compliance hold or Declined/Manual review decision (company KYB is offline); borrower transfer + fee must exactly clear the outstanding borrower payable; and the fee must be between 0 and 10% of the funded amount. Any of these failing blocks the disbursement.",
-        "The default amount and fee are readonly: overriding them is only possible together and with a required explanation note, which is stored for audit.",
-        "'KYB' (Know Your Business) is the business equivalent of identity verification for the borrowing company.",
-        "Only an active admin can finalize, and the automatic idempotency key prevents double-paying the borrower on a repeat click."
+        "From 1 November, the daily check opens a task (priority High) while the calendar of the next year is not confirmed. The task cannot be resolved by hand; it closes when you confirm the year.",
+        "A change after the confirmation needs a new confirmation."
       ]
     },
     {
-      "id": "finance-9-fx-settlement",
-      "caption": "FX settlement: review currency-exchange deltas and declare the external bank settlement.",
-      "summary": "FX means foreign exchange (swapping one currency for another, e.g. CHF to EUR). When investors convert balances inside the platform, Garanta later settles the net amount with a real bank/broker. This wide panel lets you load two reports for a date range and then declare that external settlement.",
+      "id": "finance-investor-balance-lookup",
+      "caption": "Investor balance lookup: the balance of one investor, by group.",
+      "summary": "Read only. The lookup changes no data.",
       "annotations": [
-        {
-          "item": 3,
-          "label": "Start date",
-          "text": "Start of the date range for the reports and the settlement batch. The reports cover internal exchanges from this date."
-        },
-        {
-          "item": 4,
-          "label": "End date",
-          "text": "End of the date range. The end date is also used as the booking and value date of the settlement when you declare it. It cannot be before the start date."
-        },
-        {
-          "item": 5,
-          "label": "Sold currency",
-          "text": "The currency Garanta sold to the external counterparty (e.g. CHF). Must be enabled, and must differ from the bought currency, or the settlement is rejected."
-        },
-        {
-          "item": 6,
-          "label": "Bought currency",
-          "text": "The currency Garanta received (e.g. EUR). Must be enabled and different from the sold currency. The pair must be an enabled FX pair."
-        },
-        {
-          "item": 7,
-          "label": "Sold amount minor",
-          "text": "How much of the sold currency actually went out, in minor units (cents). Must be positive. Compared against what internal exchanges expected; the gap is the 'residual' shown in the realized report."
-        },
-        {
-          "item": 8,
-          "label": "Bought amount minor",
-          "text": "How much of the bought currency actually came in, in minor units. Must be positive. Compared against the expected bought amount to compute the residual."
-        },
-        {
-          "item": 9,
-          "label": "Load reports",
-          "text": "Fetches both reports for the date range without changing anything. 'Internal delta' shows what investors converted inside the platform; 'Realized settlement' shows the actual bank execution and residuals. Use these to decide the sold/bought amounts to declare."
-        },
-        {
-          "item": 10,
-          "label": "Declare settlement",
-          "text": "Records the real external currency exchange: it creates two reconciled bank-operations (one sold, one bought) and links them to the internal exchanges in the date range, posting the FX clearing entries. There must be unsettled internal FX exchanges for that pair and range, or it is rejected. The success banner confirms the settlement was declared and linked."
-        },
-        {
-          "item": 1,
-          "label": "Internal delta heading",
-          "text": "Heading for the left report block. The 'internal delta' is the net effect of investor currency conversions still awaiting external settlement: how much source currency was sold, gross and net target bought, and fees, per currency."
-        },
-        {
-          "item": 2,
-          "label": "Realized settlement heading",
-          "text": "Heading for the right report block. 'Realized settlement' compares expected vs actual sold/bought amounts from past declared settlements and shows the residual (the small over/under that remains) per currency."
-        }
+        { "target": "Investor", "role": "field", "label": "Investor", "text": "Search and select the investor." },
+        { "target": "Currency", "role": "field", "label": "Currency", "text": "The currency of the balance." },
+        { "target": "Load balance summary", "role": "button", "label": "Load", "text": "Shows Available, Investable, Withdraw-only and Overdue (the same groups as the currency table of the dashboard)." }
+      ]
+    },
+    {
+      "id": "finance-balance-ageing-scan",
+      "caption": "Balance ageing scan: run the scan of the balance lots by hand.",
+      "summary": "The scheduled jobs run this scan every day. Use the form for a check (dry run) or for a catch-up run after a problem.",
+      "annotations": [
+        { "target": "As of timestamp", "role": "field", "label": "As of", "text": "The time to use. Empty: now. A live run cannot use a future time; use a dry run to look ahead." },
+        { "target": "Currency filter", "role": "field", "label": "Currency", "text": "Optional: one currency only." },
+        { "target": "Dry run only.", "role": "check", "label": "Dry run", "text": "Selected by default. A dry run only reports what the scan would do. Clear it for a live run." },
+        { "target": "Run ageing scan", "role": "button", "label": "Run", "text": "Runs the scan. The message gives the number of notices and returns." }
       ],
       "notes": [
-        "Load reports is read-only. Declare settlement records money movement; both require an active admin and an enabled pair of different currencies.",
-        "Residuals compare expected internal FX amounts with actual bank execution. Review them by currency in the realized report.",
-        "Choose dates, load reports, reconcile the internal delta against bank evidence, enter actual sold/bought amounts, then declare settlement."
+        "A live run sends the return notices 14, 10 and 3 days before the return date. On the return date (day 57 after the value date, or the business day before) it makes a forced withdrawal to the default return account of the investor.",
+        "Without a verified return account, the money stays on the balance (withdraw-only, due back). The investor gets urgent notices; there is no penalty. Compliance gets an alert when the money reaches day 59.",
+        "The scan never sends a failed return again by itself."
+      ]
+    },
+    {
+      "id": "finance-reconciliation-snapshot",
+      "caption": "Reconciliation snapshot: compare the bank balance with the ledger.",
+      "summary": "The snapshot calculates the balance that the ledger expects, takes it from the balance that the bank states, and keeps the difference. It moves no money.",
+      "annotations": [
+        { "target": "Currency", "role": "field", "label": "Currency", "text": "One currency for each snapshot." },
+        { "target": "As-of date", "role": "field", "label": "As-of date", "text": "The day that the snapshot is for (for example the end of the month). The figures come from the ledger at the time when you make the snapshot." },
+        { "target": "Bank stated balance minor", "role": "field", "label": "Bank balance", "text": "The balance of the collection account from the bank, in minor units." },
+        { "target": "Pending exceptions minor", "role": "field", "label": "Pending exceptions", "text": "Known items that are not booked yet, in minor units. Default 0." },
+        { "target": "Create snapshot", "role": "button", "label": "Create snapshot", "text": "Saves the snapshot. The message gives the difference. 0 means that the bank and the ledger agree." }
+      ],
+      "notes": [
+        "A difference that is not zero, a bank balance that is not equal to the collection cash, or a balance lot that does not agree with the ledger makes a reconciliation break. The break shows in the dashboard queue \"Reconciliation breaks\". The daily job makes a task for each break."
+      ]
+    },
+    {
+      "id": "finance-withdrawal-execution",
+      "caption": "Withdrawal execution: finalize a paid withdrawal, or cancel it before the payment.",
+      "summary": "The same form is in the withdrawal drawer of the dashboard. The search shows only withdrawals in the status Requested.",
+      "annotations": [
+        { "target": "Requested withdrawal", "role": "field", "label": "Withdrawal", "text": "Search by name, email, reference, withdrawal ID or the end of the IBAN, and select the withdrawal." },
+        { "target": "Booking date", "role": "field", "label": "Dates", "text": "Booking date and value date of the outgoing payment. Used only to finalize." },
+        { "target": "Bank reference", "role": "field", "label": "Bank reference", "text": "Necessary to finalize: the reference of the executed payment." },
+        { "target": "Evidence reference", "role": "field", "label": "Evidence reference", "text": "Necessary to finalize: where the bank confirmation is kept." },
+        { "target": "Collection account", "role": "field", "label": "Collection account", "text": "Empty: the collection account of the currency." },
+        { "target": "Admin note / cancel reason", "role": "field", "label": "Note or reason", "text": "A note for a finalize, the reason for a cancel." },
+        { "target": "Finalize withdrawal", "role": "button", "label": "Finalize", "text": "Records that the money left the bank. The withdrawal becomes Finalized." },
+        { "target": "Cancel before execution", "role": "button", "label": "Cancel", "text": "Puts the reserved money back on the balance. The withdrawal becomes Cancelled." }
+      ],
+      "notes": [
+        "Finalize and cancel work only on a withdrawal in the status Requested. You cannot cancel a finalized withdrawal; record a returned transfer when the bank sends the money back."
+      ]
+    },
+    {
+      "id": "finance-borrower-disbursement",
+      "caption": "Borrower disbursement: record the payout of a funded direct loan to the borrower.",
+      "summary": "Use Loans > Manage > Borrower disbursement when you can: it fills the amounts. After the disbursement, the loan becomes Active.",
+      "annotations": [
+        { "target": "Loan", "role": "field", "label": "Loan", "text": "Search and select the loan. The form fills the borrower and the currency from the loan." },
+        { "target": "Amount minor units", "role": "field", "label": "Amount", "text": "The transfer to the borrower. Default: the funded principal minus the BANXUM fee." },
+        { "target": "BANXUM fee minor units", "role": "field", "label": "BANXUM fee", "text": "Default: the funded principal multiplied by the borrower success fee of the loan. At most 10% of the funded amount." },
+        { "target": "Payee name", "role": "field", "label": "Payee", "text": "The holder name and the account of the borrower that received the money." },
+        { "target": "Override note", "role": "field", "label": "Override note", "text": "Necessary when the amount or the fee is not the default." },
+        { "target": "Finalize disbursement", "role": "button", "label": "Finalize", "text": "Records the payout, books the fee as revenue and activates the loan." }
+      ],
+      "notes": [
+        "The server refuses the disbursement when: the loan is not Funded or is already disbursed; the loan is a Loan Originator subscription; the currency or the borrower is not the one of the loan; the KYB of the borrower is not approved or the borrower has a compliance hold; amount plus fee is not equal to the open payable; the collection cash is not sufficient."
+      ]
+    },
+    {
+      "id": "finance-fx-settlement",
+      "caption": "FX settlement: the currency exchanges of investors and their settlement with the bank.",
+      "summary": "When investors exchange money in the portal, Garanta later settles the net amount with the bank. Load the reports for a period, compare them with the bank evidence, then declare the settlement.",
+      "annotations": [
+        { "target": "Start date", "role": "field", "label": "Period", "text": "Start date and end date of the reports and of the settlement. The end date is also the booking date and the value date of the settlement." },
+        { "target": "Load reports", "role": "button", "label": "Load reports", "text": "Loads the two reports. It changes no data." },
+        { "target": "Internal delta", "role": "heading", "label": "Internal delta", "text": "The exchanges of investors that are not settled: sold amount, bought amount and fee, by currency." },
+        { "target": "Realized settlement", "role": "heading", "label": "Realized settlement", "text": "The settlements that were declared: expected and actual amounts and the residual, by currency." },
+        { "target": "Sold currency", "role": "field", "label": "Currencies", "text": "The currency that Garanta sold and the currency that it bought. They must be different and an enabled pair." },
+        { "target": "Sold amount minor", "role": "field", "label": "Amounts", "text": "The actual sold and bought amounts from the bank, in minor units." },
+        { "target": "Declare settlement", "role": "button", "label": "Declare settlement", "text": "Records the two bank operations and links them to the unsettled exchanges of the period." }
       ]
     }
   ]

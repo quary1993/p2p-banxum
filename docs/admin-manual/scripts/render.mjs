@@ -43,12 +43,34 @@ function spread(list, H, getY, minGap = 36, pad = 16) {
   return sorted;
 }
 
+// An annotation names its element by the visible text ("target", with an optional "role" such as
+// button, field, column or heading, and "nth" for the second match), or by its index ("item").
+// The text survives a new capture; an index does not.
+const unresolved = [];
+const norm = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+function findItem(fig, a) {
+  if (Number.isInteger(a.item)) return fig.items[a.item] || null;
+  if (!a.target) return null;
+  const target = norm(a.target);
+  const pool = fig.items.filter((it) => !a.role || it.role === a.role);
+  const exact = pool.filter((it) => norm(it.text) === target);
+  const starts = pool.filter((it) => norm(it.text).startsWith(target));
+  const contains = pool.filter((it) => norm(it.text).includes(target));
+  const list = exact.length ? exact : starts.length ? starts : contains;
+  return list[a.nth || 0] || null;
+}
+
 function annotatedFigure(fig, annotations, num) {
   const W = fig.cssWidth, H = fig.cssHeight, RAIL = 66;
   const total = W + RAIL * 2;
   const anns = (annotations || [])
-    .map((a, i) => ({ ...a, n: i + 1, it: fig.items[a.item] }))
-    .filter((a) => a.it);
+    .map((a, i) => {
+      const it = findItem(fig, a);
+      if (!it) unresolved.push(`${fig.id}: "${a.target ?? a.item}"${a.role ? ` (${a.role})` : ""}`);
+      return { ...a, it };
+    })
+    .filter((a) => a.it)
+    .map((a, i) => ({ ...a, n: i + 1 }));
   const left = anns.filter((a) => a.it.x + a.it.w / 2 < W / 2);
   const right = anns.filter((a) => a.it.x + a.it.w / 2 >= W / 2);
   spread(left, H, (a) => a.it.y + a.it.h / 2);
@@ -79,16 +101,28 @@ function annotatedFigure(fig, annotations, num) {
   return { svg, legend, num };
 }
 
-function kpiFigure(fig, tiles) {
+function kpiFigure(fig, tiles, cols) {
   const W = fig.cssWidth, H = fig.cssHeight, TOP = 56;
   const total = H + TOP, n = tiles.length || 1;
+  // Tiles in a grid (for example 4 in the first row and 1 in the second): cols per row.
+  const perRow = cols && cols < n ? cols : n;
+  const rows = Math.ceil(n / perRow);
+  const cellW = W / perRow, cellH = H / rows;
   const parts = [];
   tiles.forEach((t, i) => {
-    const cx = (W * (i + 0.5)) / n, colX = (W * i) / n;
-    parts.push(`<rect class="hl" x="${colX + 4}" y="${TOP + 4}" width="${W / n - 8}" height="${H - 8}" rx="6"/>`);
-    parts.push(`<path class="lead" d="M ${cx} ${TOP * 0.5} L ${cx} ${TOP - 2}" marker-end="url(#ahk${fig.id})"/>`);
-    parts.push(`<circle class="badge" cx="${cx}" cy="${TOP * 0.5}" r="15"/>`);
-    parts.push(`<text class="bnum" x="${cx}" y="${TOP * 0.5 + 0.5}">${i + 1}</text>`);
+    const col = i % perRow, row = Math.floor(i / perRow);
+    const colX = cellW * col, rowY = TOP + cellH * row, cx = colX + cellW / 2;
+    parts.push(`<rect class="hl" x="${colX + 4}" y="${rowY + 4}" width="${cellW - 8}" height="${cellH - 8}" rx="6"/>`);
+    if (row === 0) {
+      parts.push(`<path class="lead" d="M ${cx} ${TOP * 0.5} L ${cx} ${TOP - 2}" marker-end="url(#ahk${fig.id})"/>`);
+      parts.push(`<circle class="badge" cx="${cx}" cy="${TOP * 0.5}" r="15"/>`);
+      parts.push(`<text class="bnum" x="${cx}" y="${TOP * 0.5 + 0.5}">${i + 1}</text>`);
+    } else {
+      // A lower row has no free margin above it: the number goes in the top-right corner of the tile.
+      const bx = colX + cellW - 26, by = rowY + 26;
+      parts.push(`<circle class="badge" cx="${bx}" cy="${by}" r="15"/>`);
+      parts.push(`<text class="bnum" x="${bx}" y="${by + 0.5}">${i + 1}</text>`);
+    }
   });
   const display = Math.min(W, MAXW);
   const dispH = (total * display) / W;
@@ -106,7 +140,7 @@ function figureBlock(f, secNum, figNum) {
   if (!fig || !fig.png) return `<div class="missing">Figure ${esc(f.id)} unavailable.</div>`;
   const label = `Figure ${secNum}.${figNum}`;
   let body;
-  if (f.kpiTiles && f.kpiTiles.length) body = kpiFigure(fig, f.kpiTiles);
+  if (f.kpiTiles && f.kpiTiles.length) body = kpiFigure(fig, f.kpiTiles, f.kpiCols);
   else body = annotatedFigure(fig, f.annotations, figNum);
   return `<figure class="fig">
     <div class="figtop">
@@ -115,7 +149,7 @@ function figureBlock(f, secNum, figNum) {
       <div class="figcanvas">${body.svg}</div>
     </div>
     ${body.legend}
-    ${f.notes && f.notes.length ? `<div class="notes"><div class="notes-h">Notes &amp; rules</div>${bullets(f.notes)}</div>` : ""}
+    ${f.notes && f.notes.length ? `<div class="notes"><div class="notes-h">Notes and rules</div>${bullets(f.notes)}</div>` : ""}
   </figure>`;
 }
 
@@ -128,7 +162,20 @@ function screenSection(content, secNum) {
     <div class="lead-copy">${paras(content.intro)}</div>
     ${content.whatYouDoHere && content.whatYouDoHere.length ? `<div class="callout"><div class="callout-h">What you do on this screen</div>${bullets(content.whatYouDoHere)}</div>` : ""}
     ${figs}
+    ${textParts(content.textParts)}
   </section>`;
+}
+
+// Parts of a screen without a figure (for example cards that show data only with live data).
+function textParts(parts) {
+  if (!parts || !parts.length) return "";
+  return parts.map((part) => `
+    <div class="text-part">
+      <h3>${esc(part.heading)}</h3>
+      ${paras(part.body)}
+      ${part.bullets && part.bullets.length ? bullets(part.bullets) : ""}
+      ${part.notes && part.notes.length ? `<div class="notes"><div class="notes-h">Notes and rules</div>${bullets(part.notes)}</div>` : ""}
+    </div>`).join("");
 }
 
 function primerSection(primer) {
@@ -140,7 +187,7 @@ function primerSection(primer) {
       ${bullets(s.bullets)}
     </div>`).join("");
   return `<section class="screen" id="primer">
-    <div class="sec-head"><span class="eyebrow">Part 1</span><h2>${esc(primer.title || "The BANXUM model in plain language")}</h2></div>
+    <div class="sec-head"><span class="eyebrow">Part 1</span><h2>${esc(primer.title || "The BANXUM model")}</h2></div>
     ${secs}
   </section>`;
 }
@@ -154,11 +201,11 @@ function flowsSection(flows, secNum) {
       ${fl.preconditions && fl.preconditions.length ? `<div class="flow-pre"><strong>Before you start:</strong>${bullets(fl.preconditions)}</div>` : ""}
       <ol class="flow-steps">${(fl.steps || []).map((st) => `<li><span class="step-screen">${esc(st.screen)}</span><div><span class="step-action">${esc(st.action)}</span>${st.detail ? `<div class="step-detail">${esc(st.detail)}</div>` : ""}</div></li>`).join("")}</ol>
       ${fl.outcome ? `<p class="flow-out"><strong>Result:</strong> ${esc(fl.outcome)}</p>` : ""}
-      ${fl.pitfalls && fl.pitfalls.length ? `<div class="flow-pit"><strong>Watch out for</strong>${bullets(fl.pitfalls)}</div>` : ""}
+      ${fl.pitfalls && fl.pitfalls.length ? `<div class="flow-pit"><strong>Be careful</strong>${bullets(fl.pitfalls)}</div>` : ""}
     </div>`).join("");
   return `<section class="screen" id="flows">
-    <div class="sec-head"><span class="eyebrow">Section ${secNum}</span><h2>End-to-end workflows</h2></div>
-    <p class="lead-copy">Step-by-step recipes that connect the screens for the jobs you will actually do. Each step names the screen and the control to use.</p>
+    <div class="sec-head"><span class="eyebrow">Section ${secNum}</span><h2>Procedures</h2></div>
+    <p class="lead-copy">These procedures connect the screens for the work that you do most. Each step names the screen and the control to use.</p>
     ${items}
   </section>`;
 }
@@ -167,9 +214,9 @@ function glossarySection(gloss, secNum) {
   if (!gloss) return "";
   const dl = (arr, kf, vf) => `<dl class="gloss">${(arr || []).map((x) => `<dt>${esc(x[kf])}</dt><dd>${esc(x[vf])}</dd>`).join("")}</dl>`;
   return `<section class="screen" id="glossary">
-    <div class="sec-head"><span class="eyebrow">Section ${secNum}</span><h2>Glossary &amp; quick reference</h2></div>
-    <h3>Key terms</h3>${dl(gloss.terms, "term", "definition")}
-    <h3>Statuses you will see</h3>${dl(gloss.statuses, "name", "meaning")}
+    <div class="sec-head"><span class="eyebrow">Section ${secNum}</span><h2>Glossary and quick reference</h2></div>
+    <h3>Terms</h3>${dl(gloss.terms, "term", "definition")}
+    <h3>Statuses</h3>${dl(gloss.statuses, "name", "meaning")}
     <h3>Dashboard queues</h3>${dl(gloss.queues, "name", "meaning")}
   </section>`;
 }
@@ -178,7 +225,7 @@ function glossarySection(gloss, secNum) {
 const primer = load("primer.json");
 const glossary = load("glossary.json");
 const flows = load("flows.json");
-const screenOrder = ["dashboard", "tasks", "users", "compliance", "finance", "loans", "reports", "settings"];
+const screenOrder = ["dashboard", "tasks", "users", "compliance", "finance", "loans", "reports", "qa", "settings"];
 const screens = screenOrder.map((k) => load(`screen-${k}.json`)).filter(Boolean);
 
 const today = process.env.MANUAL_DATE || "";
@@ -188,17 +235,20 @@ const partNav = primerSection(primer);
 const gettingStarted = `<section class="screen" id="getting-started">
   <div class="sec-head"><span class="eyebrow">Part 2</span><h2>Getting into the console</h2></div>
   <div class="lead-copy">
-    <p>The admin console lives at the <code>/admin</code> address of the BANXUM web app. It is completely separate from the investor app that lenders use. Only staff accounts of type <em>admin</em> or <em>superadmin</em>, with an active status, can sign in.</p>
-    <p><strong>Signing in is two steps.</strong> First you enter your work email and password. Then BANXUM emails you a one-time numeric code, which you type on the next screen. This second step (an emailed code) is a security measure — even if someone learns your password they cannot get in without your mailbox. If you mistype the code too many times you must start again.</p>
-    <p><strong>The layout.</strong> A dark navigation rail runs down the left with the areas of the console (described in the sections that follow). The main area on the right shows the selected area. A top bar shows where you are and who the operator is.</p>
-    <p><strong>Preview vs. live data.</strong> When the console shows a small "Preview data" tag near the top right, you are looking at fixture (demo) data — safe for training and screenshots, not real customers. A live deployment has no such tag and every action affects real money and real people. <em>The screenshots in this manual were taken in preview mode, so the names and numbers are invented.</em></p>
-    <p><strong>Signing out.</strong> Use the "Sign out" button at the bottom of the left rail when you finish. Never leave an authenticated admin session unattended.</p>
+    <p>The admin console is at the <code>/admin</code> address of the BANXUM web application. It is separate from the investor portal. Only staff accounts of the type <em>admin</em> or <em>superadmin</em> can sign in. A superadmin creates each staff account (Users &gt; Create admin). There is no self-registration for staff and no "forgot password" link.</p>
+    <p><strong>Sign in.</strong> Type your work email and your password. Then type the 6-digit code that your authenticator app shows (for example Google Authenticator or Microsoft Authenticator). The console does not send codes by SMS or email for a normal sign-in.</p>
+    <p><strong>First sign-in.</strong> At your first sign-in (and after a superadmin resets your app), the console sets up your authenticator app. You get a setup email with a code. Type the code from the email, scan the QR code with your app (or type the key that is shown below it), then type the first code from the app. If the email code expires or you make too many errors, use "Restart authenticator setup" and use the newest email.</p>
+    <p><strong>Lost phone.</strong> Ask a superadmin to reset your authenticator app. The reset sends you a security email and opens a task that is assigned to you. The console has no button for the reset at this time: the superadmin uses the API.</p>
+    <p><strong>Layout.</strong> The navigation on the left shows the nine areas of the console: Daily dashboard, Tasks, Users, Compliance, Finance ops, Loans, Reports, QA mode and Superadmin settings. QA mode shows only on staging and local environments, and Superadmin settings shows only to superadmins. The main area on the right shows the area that you select. Each area has a section in this manual.</p>
+    <p><strong>The address keeps your place.</strong> The address in the browser holds the open area, the selected record and the filters (for example <code>/admin/loans/&lt;loan&gt;/manage/schedule</code> or <code>/admin/tasks?priority=urgent</code>). A reload opens the same screen, Back and Forward work, and you can send the address to a colleague.</p>
+    <p><strong>Preview data and live data.</strong> When a "Preview data" tag and blue "Preview" banners show, the console uses demonstration data. Nothing that you do in preview mode changes a record: the forms show a "Preview action recorded" message. Some cards (for example Declaration reviews and Proof of securities) show only with live data. All figures in this manual come from preview mode, so all names, amounts and IBANs in them are invented.</p>
+    <p><strong>Session.</strong> When your session expires, the console goes back to the sign-in screen and tells you why. A form keeps what you typed while the console checks the session in the background. Use "Sign out" at the bottom of the navigation when you stop work. Do not leave a signed-in console without supervision.</p>
   </div>
-  <div class="callout"><div class="callout-h">How to read the figures in this manual</div>
+  <div class="callout"><div class="callout-h">How to read the figures</div>
     <ul>
-      <li>Each screenshot has small numbered green circles in the margins. A red arrow runs from each circle to the exact button, field, or column it describes, which is outlined in red.</li>
-      <li>Below every screenshot, a numbered list explains each marked element in plain language — the number matches the circle.</li>
-      <li>"Notes &amp; rules" boxes call out the safety rules the system enforces and the mistakes to avoid.</li>
+      <li>Each figure is a screenshot of the console. Green numbered circles are in the margins. A red line goes from each circle to the element that it describes, and a red frame marks that element.</li>
+      <li>The numbered list below the figure explains each marked element. The numbers in the list are the numbers of the circles.</li>
+      <li>The "Notes and rules" box gives the rules that the system applies and the errors to prevent.</li>
     </ul>
   </div>
 </section>`;
@@ -217,11 +267,11 @@ const body = [
 ].join("\n");
 
 const outline = [
-  "Part 1 — The BANXUM model in plain language",
+  "Part 1 — The BANXUM model",
   "Part 2 — Getting into the console",
   ...screens.map((s, i) => `Section ${i + 3} — ${s.title}`),
-  `Section ${screens.length + 3} — End-to-end workflows`,
-  `Section ${screens.length + 4} — Glossary & quick reference`,
+  `Section ${screens.length + 3} — Procedures`,
+  `Section ${screens.length + 4} — Glossary and quick reference`,
 ];
 
 const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
@@ -257,6 +307,8 @@ h2,h3,figcaption,.figsummary,.sec-head,.callout-h,.notes-h,.flow-head,.flow-goal
 .figtop { break-inside:avoid; break-after:auto; }
 figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:avoid; }
 .figlabel { display:inline-block; background:#2f6b4f; color:#fff; font-size:11px; font-weight:700; letter-spacing:0.06em; padding:2px 8px; border-radius:5px; margin-right:8px; vertical-align:middle; }
+.text-part { margin:18px 0 22px; break-inside:auto; }
+.text-part h3 { break-after:avoid; }
 .figsummary { color:#5b635c; font-size:13.3px; margin:2px 0 8px; break-after:avoid; }
 .figcanvas { background:#f6f5ef; border:1px solid #e3e0d4; border-radius:10px; padding:11px; text-align:center; break-inside:avoid; }
 .figsvg { max-width:100%; height:auto; }
@@ -315,11 +367,11 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
   <div class="cover">
     <div class="brandline"><span class="mark">B</span><div><b>BANXUM</b><div style="opacity:.85;font-size:13px">by Garanta Finanzgruppe AG</div></div></div>
     <h1>Admin Console<br/>Operations Manual</h1>
-    <div class="sub">A visual, step-by-step guide for new operations staff</div>
+    <div class="sub">A guide to the screens and the procedures of the BANXUM operations team</div>
     <div class="meta">
       <span class="conf">Internal &amp; confidential</span><br/><br/>
-      This manual teaches the BANXUM peer-to-peer lending model from zero and walks through every screen of the internal admin console, with annotated screenshots and end-to-end workflows.<br/>
-      ${today ? "Version dated " + esc(today) + ". " : ""}Screenshots captured in preview mode; all names and figures shown are demo data.
+      This manual explains the BANXUM lending model and each screen of the admin console, with annotated screenshots and step-by-step procedures.<br/>
+      ${today ? "Version of " + esc(today) + ". " : ""}The screenshots come from preview mode: all names and amounts in them are invented.
     </div>
   </div>
   <div class="toc">
@@ -329,10 +381,10 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
       <div class="toc-card">
         <h3>How to use this manual</h3>
         <ul>
-          <li>Start with Part 1 if you are new to BANXUM or P2P lending.</li>
-          <li>Use Sections 3-10 as screen-by-screen training references.</li>
-          <li>Use Section 11 when you need a click-by-click workflow.</li>
-          <li>Use the glossary when a status, queue, or finance term is unfamiliar.</li>
+          <li>If BANXUM or peer-to-peer lending is new to you, read Part 1 first.</li>
+          <li>Sections 3 to ${screens.length + 2} explain the screens, one section for each area of the console.</li>
+          <li>Section ${screens.length + 3} gives the procedures, step by step.</li>
+          <li>Section ${screens.length + 4} explains the terms, the statuses and the dashboard queues.</li>
         </ul>
       </div>
     </div>
@@ -342,5 +394,9 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
   </div>
 </body></html>`;
 
+if (unresolved.length) {
+  console.error(`${unresolved.length} annotation(s) found no element in their figure:\n  ` + unresolved.join("\n  "));
+  process.exit(1);
+}
 fs.writeFileSync(path.join(base, "manual.html"), html.replace(/[ \t]+$/gm, ""));
 console.log("wrote manual.html", (html.length / 1024 / 1024).toFixed(1) + "MB", "| screens:", screens.length, "| flows:", flows?.flows?.length ?? 0);

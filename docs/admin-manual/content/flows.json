@@ -1,405 +1,713 @@
 {
   "flows": [
     {
-      "title": "Onboard a borrower and publish their first loan",
-      "goal": "Take a brand-new business borrower from nothing to a live, investable loan on the marketplace.",
-      "actor": "Operations admin (any active admin can do every step).",
+      "title": "Work the daily dashboard",
+      "goal": "Find the work of the day and send each item to the correct screen.",
+      "actor": "Operations admin",
       "preconditions": [
-        "You are signed in to the ops console (email + password, then the 6-digit code from your authenticator app).",
-        "A borrower is a business without a portal login. KYB means Know Your Business: Garanta completes and retains company checks offline. Platform KYB records are optional; explicit compliance holds and Declined or Manual review decisions block transactions. A draft is not public; publishing opens it to investor funding.",
-        "You have the borrower's legal details (legal name, year founded, country) and the loan terms (amount, rate, term, collateral).",
-        "A current Primary Market Investment document template is published in Superadmin Settings. Without it, investors cannot complete the investment clickwrap because the server cannot load the project investment confirmation / claim assignment agreement."
-      ],
-      "steps": [
-        { "n": 1, "screen": "Loans (left nav 'Loans')", "action": "Open the Loans module and go to the 'Borrowers' card.", "detail": "The Borrowers table lists every business entity. Borrowers are admin-entered only; borrowers do NOT have their own login. If the company is not in the list, you must create it." },
-        { "n": 2, "screen": "Loans > Borrowers", "action": "Click 'Create borrower' (top-right of the Borrowers card).", "detail": "A modal opens. Fill Legal name, Year founded, Entity type, KYB status, Country, Financials currency, Assets. New borrowers normally start with KYB status 'Pending'. Click 'Create borrower' to save." },
-        { "n": 3, "screen": "Loans > Borrowers", "action": "Confirm company KYB/AML is complete offline. Use Edit if you need to update optional status or resolve an explicit restriction.", "detail": "A local Approved status is not required. Explicit compliance holds and Declined/Manual review decisions still block publishing and transactions. Changing an optional KYB status requires an Admin note or Evidence summary; do not clear an adverse decision merely to publish." },
-        { "n": 4, "screen": "Loans > Loans card", "action": "With the borrower selected, click Create loan and confirm the borrower in the form.", "detail": "Enter title, financeable principal in minor units, currency, interest bps, term, purpose, repayment type, collateral/value, risk rating, start date, funding deadline, investor summary and minimum subscription (default 5000 bps = 50%). Publication freezes financeable principal and minimum subscription; the deadline resolver applies that threshold automatically. The first installment is one month after the start date. New refinancing products are disabled: use Create originator claim for an existing LO-owned loan." },
-        { "n": 5, "screen": "Loans > Loans card", "action": "Confirm the new loan appears with status 'Draft'.", "detail": "Draft validation checks principal limits, a 1-600 month term, a non-past funding deadline within 50 inclusive subscription dates, and a complete schedule whose principal sums to the financeable amount. Publication imposes the same 50-day inclusive limit." },
-        { "n": 6, "screen": "Loans > Manage (loan row)", "action": "Click Manage on the draft, choose Publish loan, review the readonly schedule, then click Publish loan after schedule review.", "detail": "The borrower must have no explicit hold or Declined/Manual review decision. Required loan data and the schedule must reconcile, and the funding deadline must be today or at most 49 days away (50 inclusive subscription dates). Publishing freezes financeable principal and minimum subscription. Legacy refinancing drafts retain their two-step original/new schedule review and original-outstanding checks; new refinancing creation is disabled." }
-      ],
-      "outcome": "The loan is 'Published' and visible to investors on the primary marketplace; investors can now pledge funds to it.",
-      "pitfalls": [
-        "If a borrower gate blocks publishing, investigate any explicit compliance hold or Declined/Manual review status. Optional KYB absence, Pending or Expired alone is not a blocker.",
-        "If publish fails on the funding deadline, the deadline is more than 49 days away (over 50 inclusive dates) (or already passed). Edit the loan and set a deadline within 50 inclusive subscription dates.",
-        "Borrowers cannot be deleted - only edited. A 'No delete' note marks this; records are kept for audit."
-      ]
-    },
-    {
-      "title": "Match an incoming bank deposit to a lender",
-      "goal": "When money lands in the Garanta collection bank account, credit it to the correct investor's BANXUM balance.",
-      "actor": "Operations admin (finance).",
-      "preconditions": [
-        "Jargon: 'lender' / 'investor' = an individual who puts money on the platform to fund loans. 'Deposit' = an incoming bank transfer from that investor. The 60-day holding clock for the resulting balance lot run from the deposit's VALUE DATE (the value_date field you enter), not the day it arrived or the day you keyed it - so entering the value date correctly matters, it sets when reminders fire and when the lot becomes over-age. 'Minor units' = the smallest currency unit; CHF and EUR have 2 decimals, so 2500000 minor units = 25,000.00. 'BX-currency-reference' / investor reference = the code the investor was told to put in the payment reference; it starts with 'L' followed by 8-9 characters (e.g. LXXXXXXXX). 'Collection account' = Garanta's own bank account that received the money. Launch accounts are Garanta_CHF (IBAN CH1183019GARANTAFI001, QR IBAN CH8330334GARANTAFI001, BIC YAPECHZ2) and Garanta_EUR (IBAN CH8183019GARANTAFI002, BIC YAPECHZ2).",
-        "You have the bank statement line: amount, currency, dates, payer name, source IBAN, and payment reference. The source IBAN must be copied from the statement; a guessed or checksum-invalid account is rejected."
-      ],
-      "steps": [
-        { "n": 1, "screen": "Finance ops (left nav 'Finance ops')", "action": "Open Finance ops and go to the 'Lender deposit' card.", "detail": "This is the first card in the finance grid." },
-        { "n": 2, "screen": "Finance ops > Lender deposit", "action": "In 'Payment reference', paste the bank-statement reference first.", "detail": "If the reference contains a valid investor reference (the L-code), the 'Investor from bank reference' search box auto-fills with that code so the right investor surfaces immediately. This is the fastest, most reliable match." },
-        { "n": 3, "screen": "Finance ops > Lender deposit", "action": "If there is no usable reference, type the payer's name (or email) in the 'Payer name' field, or search directly in the 'Investor from bank reference' lookup.", "detail": "On the Lender deposit card the investor lookup matches on reference, full name, email, and UUID only - it does NOT match on IBAN (IBAN matching is wired only into the Payout instruction card's lookup). You MUST pick a result from the list - typing a name that is not selected will block submission." },
-        { "n": 4, "screen": "Finance ops > Lender deposit", "action": "Enter 'Amount minor units' (the field's exact label), Currency, Booking date, Value date, and confirm the Collection account.", "detail": "Watch the live 'Formatted amount' helper under the amount box - it shows, e.g., 'CHF 25,000.00' so you can sanity-check you did not slip a decimal. Enter whole minor units only." },
-        { "n": 5, "screen": "Finance ops > Lender deposit", "action": "Copy the payer's Source IBAN from the bank statement, then complete payer name and reference evidence.", "detail": "Source IBAN is required. The backend removes spaces, uppercases it, checks the country-specific length and MOD-97 checksum, and rejects the entire deposit before ledger mutation if it is invalid." },
-        { "n": 6, "screen": "Finance ops > Lender deposit", "action": "Click 'Declare deposit'.", "detail": "GATES: currency enabled, positive amount, eligible lender, and valid source IBAN. On success the reconciled bank operation, balanced ledger entry and balance lot are committed atomically. The deposit verifies NO bank account. If the source IBAN is not yet a verified account of the investor, the card 'Verify a return account from a deposit' opens under the form: compare the holder of the transfer with the name from the identity check (the legal name from Didit, not the name typed at registration), tick both checks (holder matches; not a collecting or intermediary account), give the evidence reference and click 'Verify from this deposit'. If the holder differs or is unclear, do not verify: ask for a bank statement or bank confirmation. If the investor paid CHF by QR bill, remember that the QR itself did not carry the investor-specific BANXUM reference; verify the bank reference still contains the displayed BX-CHF-... code before matching automatically." }
-      ],
-      "outcome": "The investor's available balance increases by the deposited amount; the reconciled bank operation and ledger entry are audited. The source IBAN becomes a verified return account only after the separate verification from the deposit, with both checks and the evidence.",
-      "pitfalls": [
-        "Do not guess the investor from the payer name alone if a reference exists - names can collide. Prefer the investor reference in the BX-{currency}-{investor_reference} payment reference.",
-        "Entering major units (25000) instead of minor units (2500000) credits 250.00 instead of 25,000.00. Always read the 'Formatted amount' helper.",
-        "Pending-KYC lenders can receive deposits, but restricted, locked, closed, non-lender, or inactive accounts are rejected. If the lookup shows a blocked account, resolve the account status before declaring the deposit."
-      ]
-    },
-    {
-      "title": "Resolve a KYC case routed to manual review",
-      "goal": "Make and record the Garanta decision on an investor identity check that the provider could not auto-clear.",
-      "actor": "Compliance / AML officer (active admin).",
-      "preconditions": [
-        "Jargon: 'KYC' = Know Your Customer, the identity check on an individual investor. 'AML' = Anti-Money-Laundering. 'Didit' = the external provider that runs the check. 'Manual review' = Didit could not decide automatically and handed the case to Garanta. 'PEP' = Politically Exposed Person (extra scrutiny). 'Sanctions hit' = the person appears on a sanctions list. 'Reason code' explains why the decision was made.",
-        "You have reviewed the provider's evidence (the provider report ID and AML screening ID are shown on the case row)."
-      ],
-      "steps": [
-        { "n": 1, "screen": "Compliance (left nav 'Compliance')", "action": "Open Compliance and read the 'KYC manual review' table.", "detail": "Each row shows the subject, current status, risk classification, detected flags (e.g. 'Pep Hit', 'Adverse Media Hit'), provider reference IDs, and last update time. The KPI tiles at the top count manual-review cases, PEP/high-risk cases, and cases with no Garanta decision yet." },
-        { "n": 2, "screen": "Compliance > KYC manual review", "action": "Click the case row you want to work. It becomes the selected case and pre-fills the decision form on the right.", "detail": "Selecting a row copies its case ID into the 'Record AML decision' form's KYC case lookup." },
-        { "n": 3, "screen": "Compliance > Record AML decision", "action": "Choose a 'Decision': Approve, Decline, Request Reverification, or Reopen.", "detail": "What each does: Approve -> case becomes Approved (and if the investor was pending_kyc, their account is activated). Decline -> Declined. Request Reverification -> sends the person back to redo verification. Reopen -> puts the case back into Manual Review." },
-        { "n": 4, "screen": "Compliance > Record AML decision", "action": "Pick a 'Reason code' (e.g. Pep Review, Sanctions Review, Adverse Media Review) and write an Officer note and/or Evidence summary.", "detail": "GATE: the backend requires at least one of Officer note or Evidence summary - a blank decision is rejected." },
-        { "n": 5, "screen": "Compliance > Record AML decision", "action": "Click 'Submit KYC decision'.", "detail": "NON-OVERRIDABLE GATE: you CANNOT manually Approve a case whose current status is 'Sanctions Hit' or 'Declined' - the server refuses it. You can only Approve cases currently in a review-routed status (manual_review, high_risk, pep_hit, adverse_media_hit). A sanctions or confirmed-fraud block must stay blocked. The decision is written immutably to the audit trail." }
-      ],
-      "outcome": "The case moves to its new status, the investor is activated if approved, and the decision plus reason and note are audit-logged.",
-      "pitfalls": [
-        "You cannot 'approve away' a sanctions hit or a decline. If the law says no, the system says no.",
-        "Approve only after you have actually read the provider evidence - the screen reminds you of this.",
-        "A PEP or adverse-media flag does not auto-block; it requires your explicit, documented decision."
-      ]
-    },
-    {
-      "title": "Verify an additional payout IBAN and execute an investor withdrawal",
-      "goal": "Review an investor-requested destination account without removing their verified deposit-source IBAN, then finalize or cancel the bank transfer.",
-      "actor": "Operations admin (finance).",
-      "preconditions": [
-        "Jargon: 'IBAN' = the international bank account number money is sent to. 'Payout instruction' = the stored, verified IBAN BANXUM is allowed to pay this investor at. 'Withdrawal' = the investor's request to take money off the platform; it sits in status 'requested' until you execute the bank transfer and 'finalize' it. 'Finalize' = confirm the bank actually sent the money and clear the liability in the ledger.",
-        "The investor has a requested withdrawal waiting, OR an automatically created Payout instruction verification task for an IBAN that the investor requested. The source IBAN of a declared deposit is not verified by the deposit: verify it in 'Verify a return account from a deposit' (see the deposit flow) or through this flow."
-      ],
-      "steps": [
-        { "n": 1, "screen": "Finance ops > Pending finance operations", "action": "Open Finance ops and locate the payout-verification task or pending withdrawal at the top of the screen.", "detail": "The pending table combines unresolved finance tasks with actionable money-operation queues. A self-service IBAN request appears here automatically; use its linked instruction to continue in the Payout instruction card." },
-        { "n": 2, "screen": "Finance ops > Payout instruction", "action": "Select the investor in 'Investor / payout owner', then enter Currency, Destination IBAN, and Account name.", "detail": "IBAN COLLISION WARNING: as you fill the IBAN, the investor lookup checks how many investors already have a payout instruction with that IBAN. If more than one investor matches, a yellow banner 'IBAN matches multiple investors' appears - stop and confirm you are paying the right person before saving (the same IBAN on two investors usually signals a data error or fraud)." },
-        { "n": 3, "screen": "Finance ops > Payout instruction", "action": "Tick 'IBAN is usable and verified for this investor' once you have verified it, then click 'Register payout instruction'.", "detail": "GATES: the investor must be a lender account, the currency enabled, and the IBAN must pass country-length and MOD-97 checksum validation. This adds or verifies that exact IBAN; it does not disable verified deposit-source accounts. If the investor requested it through Settings, successful verification also resolves the linked finance task." },
-        { "n": 4, "screen": "Finance ops > Withdrawal execution", "action": "Go to the 'Withdrawal execution' card and pick the withdrawal in the 'Requested withdrawal' lookup.", "detail": "The lookup only shows withdrawals currently in status 'requested'. It searches by lender name, email, reference, withdrawal UUID, or IBAN suffix." },
-        { "n": 5, "screen": "Finance ops > Withdrawal execution", "action": "After you have actually sent the money from the bank, enter Booking date, Value date, Collection account, and an Admin note, then click 'Finalize withdrawal'.", "detail": "GATE: only a withdrawal still in 'requested' can be finalized; re-finalizing an already-finalized one just returns the existing result. Finalize records the outgoing bank operation and clears the withdrawal-payable in the ledger." },
-        { "n": 6, "screen": "Finance ops > Withdrawal execution", "action": "If the transfer should NOT go out, click 'Cancel before execution' instead of finalizing.", "detail": "GATE: cancel only works while the withdrawal is still 'requested' (before any bank execution). Cancelling restores the investor's balance lots and reverses the reservation. Provide a cancel reason in the 'Admin note / cancel reason' box." }
-      ],
-      "outcome": "The destination IBAN is on file as verified; the withdrawal is either finalized (money paid, ledger cleared) or cancelled (funds returned to the investor's balance).",
-      "pitfalls": [
-        "Never tick 'verified' until you have genuinely confirmed the IBAN belongs to that investor - verification is what unlocks automated forced payouts.",
-        "Finalize ONLY after the bank transfer has actually been made; finalizing is the record that the money left.",
-        "If you see the multi-investor IBAN banner, do not save until you have explained it - it can mean two people share an account or a typo."
-      ]
-    },
-    {
-      "title": "Handle an automatic return of money not invested (day 57)",
-      "goal": "Return money that an investor has not invested by day 56, before the 60-day legal limit, and handle a return that the bank sends back.",
-      "actor": "Operations admin (finance).",
-      "preconditions": [
-        "Jargon: 'balance lot' = a dated chunk of an investor's money; each lot's days are counted from the deposit's VALUE DATE (day 0), not from the day it arrived. The platform must not hold money that is not invested beyond 60 days. Rule since November 2026: day 56 is the last day (the investor can withdraw the money but not invest it). The return is requested on day 57, or on the settlement day before when the bank is closed or when the debit would come after day 59. 'Forced withdrawal' = the platform's automatic return of that money to the investor's default return account. There is no penalty and no penalty mode.",
-        "The investor gets notices 14, 10 and 3 days before the return date, one when the return is requested ('Planned transfer date') and one after the transfer ('Transfer sent on').",
-        "A forced withdrawal needs a verified payout account of the investor. A deposit does not verify an account: see the deposit flow ('Verify a return account from a deposit').",
-        "The CHF (SIX SIC) and EUR (TARGET) settlement calendars decide the return dates. Confirm each year in Finance ops > Settlement calendars; if you close or open a day in a confirmed year, confirm the year again."
-      ],
-      "steps": [
-        { "n": 1, "screen": "Daily dashboard", "action": "On the dashboard, open the 'Balance ageing' and 'Forced withdrawals' queues to see what is due back.", "detail": "'Balance ageing' lists lots that are due back; 'Forced withdrawals' lists the automatic returns that the ageing scan created." },
-        { "n": 2, "screen": "Finance ops > Balance ageing scan", "action": "Open Finance ops, go to 'Balance ageing scan'. First run it as a DRY RUN (leave 'Dry run only' ticked) to preview.", "detail": "Optionally set 'As of timestamp' and a 'Currency filter'. A dry run reports the notices that are due and the forced withdrawals that WOULD be created, without changing anything. The daily scheduled job runs the same scan." },
-        { "n": 3, "screen": "Finance ops > Balance ageing scan", "action": "When the preview looks right, untick 'Dry run only' and click 'Run ageing scan' for real.", "detail": "For each investor with money on its return date the scan creates one forced withdrawal request (status 'requested') to the default return account. Its note gives the day and the cut-off (12:00 Europe/Zurich) by which you must send the transfer so that the bank debits by day 59. Without a verified account no withdrawal is created: the money stays due back and withdraw-only, the investor gets urgent notices, and compliance is alerted when the money reaches day 59." },
-        { "n": 4, "screen": "Finance ops > Withdrawal execution", "action": "Send the bank transfer before the cut-off on the order day. Then pick the forced withdrawal in the 'Requested withdrawal' lookup and click 'Finalize withdrawal'.", "detail": "Enter Booking date, Value date and Collection account, and finalize only after the money has been sent. If you cancel a forced withdrawal before the transfer, the money is on the balance again and the next scan creates a new request, also on the same day." },
-        { "n": 5, "screen": "Finance ops > Record a returned transfer", "action": "If the bank sends the transfer back, record it once: the withdrawal, the value date of the returned money and the bank's reason.", "detail": "The money goes back to the same lots with their original age (no new period, no penalty). A failed return opens: the investor is told at once and every day, an urgent task opens, and compliance takes the case after 5 days, or at once when the money is at day 57 or later. An account that the bank reports as closed, unknown, blocked or in another name is revoked." },
-        { "n": 6, "screen": "Finance ops > Failed returns", "action": "Open the failed return, choose a verified account of the investor and click 'Send again'.", "detail": "The platform never sends a failed return again by itself. Send again only to a corrected or newly verified account. After a bank restriction or a technical error you may use the same account only when you tick that the cause is cleared and write in the note who confirmed it. A note alone cannot close the case while the money is on the balance; the case closes when the money is sent again or leaves through a withdrawal." }
-      ],
-      "outcome": "Money not invested leaves the platform as a finalized withdrawal with the debit by day 59. Money without a verified account stays due back, with no penalty, until the investor adds an account. A returned transfer is reconciled once and followed as a failed return until the money is sent again.",
-      "pitfalls": [
-        "Always dry-run first. The live scan sends notices and creates real withdrawal requests.",
-        "Send the transfer before the cut-off on the order day. A late transfer can put the debit after day 59; the platform then alerts compliance.",
-        "If no forced withdrawal was created for money that is due back, the investor has no verified payout account. Ask the investor to add one, or verify the account from a deposit. There is no penalty, but the 60-day legal limit still applies.",
-        "Do not close a failed return with a note while the money is on the balance, and do not send it again to an account that the bank refused for an account or holder reason.",
-        "The days are counted per lot, not per account; a new deposit does not reset an older lot. The clock runs from each lot's VALUE DATE."
-      ]
-    },
-    {
-      "title": "Record a borrower repayment, run servicing, and handle a late loan (loans before the 18.6 engine)",
-      "goal": "Book the money a borrower pays back, keep the loan's status accurate, and act when a loan falls behind. This flow is for loans created before 19 November 2026 (earlier schedule). For newer direct loans use the next flow.",
-      "actor": "Operations admin (servicing).",
-      "preconditions": [
-        "Jargon: 'servicing' = ongoing management of a live loan (collecting installments, tracking lateness). 'Installment' = a scheduled repayment. 'late' = at least 5 days past a due date. 'defaulted' = at least 16 days past due. 'status scan' = a job that re-checks each loan's due dates and moves it to late/defaulted as appropriate. 'recovery' = collecting money on a defaulted loan. 'risk note' = a public update to affected investors. Every payment uses the same order: Garanta legal costs/recovery fee, penalty, contractual interest, then principal.",
-        "The loan is 'active' (borrower disbursement completed) or 'late'. A funding-closed loan still marked 'funded' is awaiting disbursement and cannot accept repayments."
-      ],
-      "steps": [
-        { "n": 1, "screen": "Loans > Manage (loan row)", "action": "Open Loans and click 'Manage' on the row of the loan you are servicing, then choose 'Record borrower repayment'.", "detail": "Servicing and recovery actions live in the Manage dialog. The 'Servicing operations' card below the tables keeps only the status scan and public risk notes. The repayment dialog shows the loan's current repayment schedule so you can see what is due." },
-        { "n": 2, "screen": "Loans > Manage > Record borrower repayment", "action": "For a regular installment, the Amount is FIXED to the outstanding amount of the next due installment and cannot be edited. Enter Booking date, Value date, and Payer name, then submit.", "detail": "GATES: the loan must be 'active' or 'late' (a 'defaulted' loan must go through Recovery instead), and the borrower must still be able to transact (no explicit compliance hold or Declined/Manual review decision; company KYB is offline). There is no free-amount entry and no 'warning acknowledged' checkbox any more - the old partial/overpayment warning mechanism was removed." },
-        { "n": 3, "screen": "Loans > Manage > Record borrower repayment", "action": "To declare any OTHER amount (lower or higher than the next installment), tick 'Repayment in advance', enter the amount, and select the 'Borrower repayment bank date'.", "detail": "The universal waterfall first pays any recorded Garanta legal costs/recovery fee and penalty due (both are zero in the current ordinary active/late advance flow). The interest tier pays all unpaid scheduled interest through the bank date plus exact ACT/365 interest: outstanding principal x annual rate bps x elapsed calendar days / (10,000 x 365), up to but excluding the bank date. Future interest is never collected. Only the remainder reduces principal. The future schedule is regenerated as a new version with original future due dates and ACT/365 first-row interest from bank date to due date. Before anything is written, a preview shows the allocation and old/new schedules (POST /api/v1/servicing/admin/borrower-repayments/advance-preview/). A full payoff marks the loan repaid." },
-        { "n": 4, "screen": "Loans > Servicing operations", "action": "Click 'Run status scan' to re-evaluate the loan against today.", "detail": "The scan only looks at 'funded' and 'late' loans. It flips a loan to 'late' once an installment is 5+ days past due, and to 'defaulted' at 16+ days past due. Run it for the selected loan, or with no loan selected to scan all repayable loans." },
-        { "n": 5, "screen": "Loans > Servicing operations", "action": "For a late or defaulted loan, write a 'Risk note body' and click 'Publish public note' to inform affected investors.", "detail": "This posts a public servicing update tied to the loan." },
-        { "n": 6, "screen": "Loans > Manage (loan row)", "action": "If the loan is 'defaulted' and you collect money, open Manage and use 'Record a recovery payment' (confirm in the modal).", "detail": "GATE: recovery is only allowed on a 'defaulted' loan. Record evidenced costs and amounts currently due; the server applies costs/recovery fee, penalty/default interest, contractual interest, then principal. The admin cannot enter a principal-first split. Repayment (steps 2-3) is NOT allowed on a defaulted loan - use recovery." }
-      ],
-      "outcome": "Repayments are booked against installments at the fixed due amount or as previewed repayments in advance; the loan's status reflects reality (active/late/defaulted); investors are kept informed; recoveries are distributed under the universal waterfall.",
-      "pitfalls": [
-        "A regular installment can only be declared at the exact outstanding amount of the next due installment - the field is not editable. For anything else, tick 'Repayment in advance' and pick the borrower repayment bank date (defaulted loans go through Recovery instead).",
-        "Always read the repayment-in-advance preview before confirming: it shows the interest/principal allocation and the regenerated schedule side by side with the old one. Nothing is written until you confirm.",
-        "Do not try to record a repayment on a defaulted loan - it is refused. Switch to 'Record a recovery payment' in Manage.",
-        "Run the status scan regularly; lateness/default is driven by it, not by the repayment form."
-      ]
-    },
-    {
-      "title": "Service a direct loan on the 18.6 interest engine",
-      "goal": "Record borrower payments and recovery expenses, follow the Pending, Due and Late states, and declare (or cancel) a Default on a direct loan created since 19 November 2026.",
-      "actor": "Operations admin (servicing); a super admin to cancel a Default.",
-      "preconditions": [
-        "Jargon: 'engine loan' = a direct loan on the 18.6 interest engine (Actual/365 Fixed from the payout day). Every direct loan created since 19 November 2026 is one; a Loan Originator claim never is. 'Pending' = the due date to 2 business days after it. 'Due' = unpaid after Pending. 'Late' = unpaid for the Late days of the loan. 'Penalty X' = the daily penalty rate of the loan on what is overdue. 'Value date' = the bank's value date of the money.",
-        "The loan is active (disbursed), late or in Default. At the disbursement the schedule is calculated again from the real payout day; the loan history shows 'Schedule confirmed'."
+        "You are signed in (email, password and the 6-digit code of your authenticator app)."
       ],
       "steps": [
         {
-          "n": 1,
-          "screen": "Loans > Manage (loan row) > Record a borrower payment",
-          "action": "Enter the amount received and its value date. Read the preview, then confirm.",
-          "detail": "Any amount is accepted up to everything the borrower owes on that value date. The server pays expenses first, then the oldest installment (penalty X, interest, principal), then the next one. Money beyond what is due repays principal early: interest to the day before the value date, the rest principal, and the later rows are recalculated with the same final date. A second early payment pays only the interest not yet paid."
+          "screen": "Daily dashboard",
+          "action": "Read the four tiles.",
+          "detail": "Overdue SLA first, then High priority, then Finance actions."
         },
         {
-          "n": 2,
-          "screen": "Loans > Manage > Late payments and Default",
-          "action": "To record a recovery expense (for example a lawyer's letter), enter the amount, the value date, what it is for and the invoice reference or a document of the borrower, then confirm.",
-          "detail": "On the expense's value date an installment must have been Due, Late or in Default (not in the Pending days). Penalty X runs on the expense from the next day. After an expense, a payment cannot have an earlier value date: record the payments in the order of their value dates. The same idempotency key with other details is refused."
+          "screen": "Daily dashboard > Daily queues",
+          "action": "Read the count of each queue. Click a queue with open items.",
+          "detail": "The address keeps the queue, so you can send it to a colleague."
         },
         {
-          "n": 3,
-          "screen": "Loans > Manage > Late payments and Default",
-          "action": "When the panel says 'Default can be declared', write a note and click 'Declare Default'.",
-          "detail": "Default is never automatic. It is possible once the oldest unpaid installment is late by the Default days of the loan. The whole amount becomes due on the declaration day; penalty X then runs on the whole amount. The holders get a notice."
+          "screen": "Daily dashboard > queue",
+          "action": "Read the overdue items (marked in the table) first.",
+          "detail": "The due date and the status show which item is urgent."
         },
         {
-          "n": 4,
-          "screen": "Loans > Manage > Record a borrower payment",
-          "action": "After a Default, record recovered money with the same 'Record a borrower payment' action.",
-          "detail": "The earlier 'Record a recovery payment' form is refused for engine loans: the server works out expenses, penalties, interest and principal."
+          "screen": "Daily dashboard > item drawer",
+          "action": "Click an item to open its drawer.",
+          "detail": "A withdrawal drawer contains the execution form. Other drawers show the details and the metadata."
         },
         {
-          "n": 5,
-          "screen": "Loans > Manage > Late payments and Default",
-          "action": "A super admin can cancel a Default declared by mistake: write the reason and click 'Cancel the Default declaration'.",
-          "detail": "Only while no money was recorded after the declaration (no payment, recovery receipt, expense, write-off or Loan Originator repayment). After that, a correction needs a compensating accounting entry; ask the finance lead."
+          "screen": "The screen of the record",
+          "action": "Do the work on the screen that owns the record (Tasks, Compliance, Finance ops, Loans).",
+          "detail": "The dashboard does not change records, except the withdrawal form and \"Create tasks\"."
+        },
+        {
+          "screen": "Daily dashboard",
+          "action": "Click \"Refresh\" and check that the item left its queue.",
+          "detail": ""
         }
       ],
-      "outcome": "The loan's position, status and schedule follow the engine; the investors receive whole cents (fractions are carried and paid at the end of the loan, also at a final write-off) and see their share of each installment the receipt paid.",
+      "outcome": "The queues show only the work that waits for another person or event.",
       "pitfalls": [
-        "Enter value dates from the bank statement: they decide interest and penalty X.",
-        "Record payments and expenses in the order of their value dates; an older value date after a newer event is refused.",
-        "Garanta's part of penalty X and repaid recovery expenses go to two different Garanta ledger accounts."
+        "Each queue shows at most 50 items. When a queue is full, more items can wait.",
+        "\"No items in this queue\" is not an error."
       ]
     },
     {
-      "title": "Approve a secondary-market resale listing",
-      "goal": "Let an investor resell their loan claim to another investor when the listing needs admin sign-off.",
-      "actor": "Operations admin (marketplace).",
+      "title": "Work a task from the task view",
+      "goal": "Do the work of a task and close it correctly.",
+      "actor": "Any admin",
       "preconditions": [
-        "Jargon: 'secondary market' = where existing investors sell their share of a loan ('holding') to other investors. 'listing' = an offer to sell. Most standard, performing listings go live automatically. A listing that needs your decision is in status 'Approval Requested' - this happens when the underlying loan is non-performing (late/defaulted) or otherwise non-standard. 'disclosure note' = a warning shown to potential buyers.",
-        "A listing is sitting in 'Approval Requested'."
+        "The task is in Tasks, in a dashboard queue or in Pending finance operations."
       ],
       "steps": [
-        { "n": 1, "screen": "Daily dashboard", "action": "Check the 'Secondary approvals' queue on the dashboard for listings pending approval.", "detail": "This queue holds non-performing or non-standard secondary listings awaiting an admin decision." },
-        { "n": 2, "screen": "Loans > Secondary-market approvals", "action": "Open Loans, go to the 'Secondary-market approvals' card, and pick the listing in the 'Secondary listing' lookup.", "detail": "The lookup searches by loan title, seller name/email/reference, or listing UUID." },
-        { "n": 3, "screen": "Loans > Secondary-market approvals", "action": "Write a 'Reason' and a 'Buyer disclosure note' explaining the risk (e.g. that the loan is non-performing).", "detail": "The disclosure note is what buyers will see; be specific about days-past-due and any public servicing note." },
-        { "n": 4, "screen": "Loans > Secondary-market approvals", "action": "Click 'Approve listing' and confirm in the modal.", "detail": "GATE: approve only works when the listing status is 'Approval Requested'. Approving makes it visible to eligible buyers WITH your disclosure note and an extra acknowledgement step." },
-        { "n": 5, "screen": "Loans > Secondary-market approvals", "action": "Alternatively click 'Reject' (keeps it hidden, records your reason) or 'Remove' (takes an already-visible listing out of buyer view).", "detail": "GATES: Reject also requires status 'Approval Requested'. Remove works on a listing that is currently 'Active' OR 'Approval Requested'. Each action records the reason in the audit trail." }
+        {
+          "screen": "Tasks",
+          "action": "Filter the list (status, priority, type) and click the task.",
+          "detail": "The task view opens. The address holds the task."
+        },
+        {
+          "screen": "Task view",
+          "action": "Click \"Assign to me\".",
+          "detail": "Other admins see that you have the task."
+        },
+        {
+          "screen": "Task view > About this task",
+          "action": "Read the notes, then use the action of the task.",
+          "detail": "The action shows the controls of the record (for example the KYC decision or the IBAN verification) or a button that opens the correct screen."
+        },
+        {
+          "screen": "Task view",
+          "action": "When you wait for another person, click \"Waiting\" and write a note.",
+          "detail": ""
+        },
+        {
+          "screen": "Task view",
+          "action": "When the work is done, check the status. Many tasks close by themselves.",
+          "detail": "When the task is still open, click \"Resolve\", confirm, and write a completion note."
+        }
       ],
-      "outcome": "The listing is either live to buyers with a disclosure, rejected, or removed - and the decision is audited.",
+      "outcome": "The task is resolved and its history shows who did what.",
       "pitfalls": [
-        "Standard performing listings do not appear here - they go active on their own. Only flagged ones need you.",
-        "Approve and Reject both require the listing to be in 'Approval Requested'; if it has already changed state your action will fail.",
-        "Always fill a meaningful disclosure note - buyers rely on it to understand they are buying a risky claim."
+        "\"Resolve\" only marks the task as done. It does not do the work.",
+        "The server refuses to close the task of an open IBAN request, declaration review, settlement calendar or failed return."
       ]
     },
     {
-      "title": "Disburse a funded loan to the borrower",
-      "goal": "Pay out the raised money to the borrower once a loan has finished funding.",
-      "actor": "Operations admin (finance).",
+      "title": "Declare a deposit and verify its source account",
+      "goal": "Credit a bank transfer to the correct investor and make the source account a return account.",
+      "actor": "Finance operations admin",
       "preconditions": [
-        "Jargon: 'funded' = the loan's funding deadline resolved at or above its disclosed minimum subscription and investor money has been committed; the loan now owes a payout to the borrower. 'Disbursement' = the bank transfer that sends the money to the borrower. The scheduled/admin-triggered deadline resolver, not a discretionary close button, turns an expired published campaign into funded. At close the full accepted principal moves into borrower disbursement payable; no fee is accrued at close. 'BANXUM fee' = the borrower success fee, default = funded principal x borrower_success_fee_bps (default 2%); it is withheld from payout and registers as Garanta revenue at disbursement.",
-        "The loan status is 'funded'. If it is still published after its deadline, run Manage > Resolve funding deadline. If it is funding_close_failed, repair the urgent task's cause; scheduled retries apply the same frozen funding result automatically."
+        "You have the line of the bank statement: amount, currency, dates, payer name, source IBAN, reference.",
+        "The reference normally contains BX-{currency}-{investor reference}."
       ],
       "steps": [
-        { "n": 1, "screen": "Loans > Manage (loan row)", "action": "Click 'Manage' on the funded loan's row and choose 'Borrower disbursement'.", "detail": "The disbursement action is available in Manage for funded loans. The 'Borrower disbursement' card on Finance ops still exists and records the same operation - use whichever is closer to your workflow." },
-        { "n": 2, "screen": "Finance ops > Borrower disbursement", "action": "If you use the Finance ops card instead, pick the loan in the 'Loan' lookup.", "detail": "Selecting the loan automatically fills in the Borrower (read-only) and the Currency from that loan. The borrower field becomes read-only and shows the derived borrower ID - you do not pick the borrower separately when a loan is chosen." },
-        { "n": 3, "screen": "Borrower disbursement form", "action": "Review the defaulted Amount and BANXUM fee, set Booking/Value dates, and enter Payee name and Payee account.", "detail": "By default the form sends the funded principal minus the BANXUM fee (default fee = funded principal x borrower_success_fee_bps, default 2%). The default amount and fee are READONLY: to change them you must overwrite BOTH together and provide a required explanation note. VALIDATIONS: borrower transfer + fee must exactly equal and fully clear the outstanding borrower payable, and the fee must be between 0 and 10% of the funded amount. Integer minor-unit accounting permits no residual tolerance. Use the 'Formatted amount' helper to confirm the figure. The payee is the borrower's bank account that receives the money." },
-        { "n": 4, "screen": "Borrower disbursement form", "action": "Click 'Finalize disbursement'.", "detail": "GATES (all enforced server-side): the loan must be 'funded'; the loan currency must match; the borrower must match the loan; the borrower must be able to transact (no explicit hold or Declined/Manual review decision; company KYB is offline); transfer + fee must exactly clear the borrower payable; the fee must be between 0 and 10% of funded amount; an override requires the explanation note; and collection cash must cover the transfer. On success the payable is zero, the fee is booked as Garanta revenue, and the loan moves to Active." }
+        {
+          "screen": "Finance ops > Lender deposit",
+          "action": "Paste the bank reference in \"Payment reference\".",
+          "detail": "When the reference contains the investor reference, the investor search uses it."
+        },
+        {
+          "screen": "Finance ops > Lender deposit",
+          "action": "Select the investor. Type the amount in minor units, the currency, the booking date and the value date.",
+          "detail": "Read the formatted amount below the field: 2500000 is 25,000.00."
+        },
+        {
+          "screen": "Finance ops > Lender deposit",
+          "action": "Type the source IBAN and the payer name from the statement. Click \"Declare deposit\".",
+          "detail": "The server checks the IBAN. A possible duplicate needs a check box."
+        },
+        {
+          "screen": "Finance ops > Verify a return account from a deposit",
+          "action": "Type the investor ID and click \"Show deposits\".",
+          "detail": "The card shows the name from the identity check."
+        },
+        {
+          "screen": "Finance ops > Verify a return account from a deposit",
+          "action": "Compare the holder of the transfer with that name. Select both checks, type the evidence reference and verify.",
+          "detail": "A collecting or intermediary account, or a different holder, needs a bank statement or a bank confirmation first."
+        }
       ],
-      "outcome": "The borrower receives the funded principal minus the BANXUM fee (or an explained split that still totals the full payable); the fee registers as Garanta revenue, borrower payable becomes zero, the loan becomes Active, and the action is audited.",
+      "outcome": "The money is on the balance of the investor (a new lot from the value date) and the source account is a verified return account.",
       "pitfalls": [
-        "If you see 'Loan must be funded before borrower disbursement', the campaign has not resolved yet - after its deadline use Manage > Resolve funding deadline.",
-        "Do not change the defaulted amount or fee unless you have a documented reason: they can only be overwritten together, and the explanation note is mandatory and audited.",
-        "'Borrower does not match loan' means the loan/borrower pair is wrong; re-select the loan so the borrower derives correctly.",
-        "Amounts are in minor units - double-check the formatted preview before finalizing a large transfer."
+        "The value date starts the holding period. Use the value date of the bank.",
+        "Do not guess the investor from the payer name when the reference gives the investor reference.",
+        "Restricted, locked and closed accounts cannot receive a deposit."
       ]
     },
     {
-      "title": "Generate a regulatory report and find an action in the audit log",
-      "goal": "Produce an accounting/regulatory export and look up who did what, when, in the audit trail.",
-      "actor": "Operations admin (finance / compliance).",
+      "title": "Decide a KYC case",
+      "goal": "Record a decision on an identity case that Didit could not clear.",
+      "actor": "Compliance officer or operations admin",
       "preconditions": [
-        "Jargon: 'report type' = the kind of export (e.g. Operational Subledger, Trial Balance, Garanta Accrued Revenue, Bexio Accounting Export, Bank Operations). 'redaction mode' = Redacted (personal data hidden) or Full. 'period preset' = Custom (you set start/end) or a rolling window (Daily/Weekly/Monthly/Quarterly/Yearly/Calendar Year). 'audit log' = an immutable record of every admin action.",
-        "You know which report you need and for which dates."
+        "You read the Didit report and the AML screening of the case."
       ],
       "steps": [
-        { "n": 1, "screen": "Reports (left nav 'Reports')", "action": "Open Reports and use the 'Report generation' card.", "detail": "It generates accounting, tax, regulatory and operational exports on demand." },
-        { "n": 2, "screen": "Reports > Report generation", "action": "Choose Report type, Output format (Csv / Pdf / Zip), Redaction mode (Redacted / Full), and Period preset.", "detail": "If Period preset = Custom, fill both Start date and End / anchor date. For a rolling preset, the End / anchor date is used as the anchor and Start date is ignored." },
-        { "n": 3, "screen": "Reports > Report generation", "action": "Add an optional 'Destination note' and click 'Generate report'.", "detail": "On success an artifact panel appears with the filename, a content checksum (SHA-256), the generated timestamp, encoding, a content preview and a manifest." },
-        { "n": 4, "screen": "Reports > Report generation", "action": "Click 'Download artifact' to save the file.", "detail": "CSV/text is shown inline; PDF/ZIP comes back base64-encoded and must be downloaded with this button to get the real file." },
-        { "n": 5, "screen": "Reports > Audit event search", "action": "Switch focus to the 'Audit event search' card (right side) and click 'Refresh' to load recent events.", "detail": "The table shows, per event: When, Action (e.g. loan.published, ledger.investor_withdrawal_finalized, kyc.manual_review_decision_recorded), Actor (type:id), and Target (type:id). Use it to confirm an operation happened and trace who performed it." }
+        {
+          "screen": "Compliance > KYC manual review",
+          "action": "Click the case.",
+          "detail": "The decision form shows the case and its references. The task of the case shows the same form."
+        },
+        {
+          "screen": "Compliance > Record AML decision",
+          "action": "Select the decision and the reason code.",
+          "detail": "Approve, Decline, Request re-verification or Reopen manual review."
+        },
+        {
+          "screen": "Compliance > Record AML decision",
+          "action": "Write the officer note or the evidence summary.",
+          "detail": "One of the two is necessary."
+        },
+        {
+          "screen": "Compliance > Record AML decision",
+          "action": "Click \"Submit KYC decision\".",
+          "detail": "Approve activates an account in Pending KYC."
+        }
       ],
-      "outcome": "A downloadable, checksummed report file, plus a readable list of recent audited admin actions.",
+      "outcome": "The case has its new status, the decision is recorded with your name and the task closes.",
       "pitfalls": [
-        "Pick the right redaction mode - 'Full' includes personal data and should only leave the building when justified.",
-        "For Custom periods you must supply both dates; for rolling presets only the anchor date matters.",
-        "The audit list shows recent reads only; it is for spot-checks and tracing, not a full export."
+        "A Declined or Sanctions hit case cannot be approved directly. For a false positive, reopen it first. A true sanctions hit cannot be overridden.",
+        "A PEP or adverse media flag needs a documented decision."
       ]
     },
     {
-      "title": "Create a new admin user and restrict an investor account",
-      "goal": "Add a colleague to the ops console, and put a hold on a problematic investor account.",
-      "actor": "Superadmin (for creating admins) / compliance admin (for the access change).",
+      "title": "Verify a payout IBAN request of an investor",
+      "goal": "Verify or reject an additional payout IBAN that an investor asked for.",
+      "actor": "Finance operations admin",
       "preconditions": [
-        "Jargon: 'admin user' = a staff member who can log in to the ops console. 'account access change' = restricting, locking, reactivating, or closing any user (investor or admin) account. Statuses: Active, Restricted, Locked, Closed. 'reason code' = why (e.g. Compliance Hold, Kyc Aml Review, Account Closure). Admins sign in with email, password and an authenticator app. There is no self-serve forgot-password for admins.",
-        "For creating an admin you need their email, full name, and an initial password of 12 to 128 characters. The system refuses common passwords and passwords found in known data leaks."
+        "The investor sent the request in the portal (after an email security code). A task opened.",
+        "You have evidence of the owner of the account (bank letter, statement)."
       ],
       "steps": [
-        { "n": 1, "screen": "Users (left nav 'Users')", "action": "Open Users and search the paginated user table by name, email, investor reference, or UUID.", "detail": "The table is backend-filtered and shows all account types by default. Regular admins can manage account access. Superadmins additionally see the read-only impersonation action for non-admin users." },
-        { "n": 2, "screen": "Users > User accounts", "action": "Click 'Create admin', fill Email, Full name, and Initial password, then click 'Create admin'.", "detail": "Only a superadmin can create admin users. The initial password must have 12 to 128 characters and must not be a common or leaked password. At the first sign-in the new admin sets up an authenticator app: the system sends a one-time code to the admin's email for this set-up only. After that the admin signs in with email + password + the code from the app. There is NO forgot-password flow for admins." },
-        { "n": 3, "screen": "Users > User accounts", "action": "To act on an existing account, search for it and click 'Access controls' on its row.", "detail": "Account access controls have moved out of Compliance and Superadmin Settings so account-level actions are reviewed in one place." },
-        { "n": 4, "screen": "Users > Account access controls", "action": "Set 'New account status' to 'Restricted' (or Locked/Closed), pick a Reason code, and write an Admin note plus Evidence summary.", "detail": "'Restricted' limits what the user can do while you investigate; 'Locked' is harder; 'Closed' ends the account." },
-        { "n": 5, "screen": "Account access controls", "action": "If closing an account, tick 'Clean/empty account checked where required for closure', then click 'Apply access change'.", "detail": "The clean-account checkbox is an admin attestation that you verified the balance is empty before closure (it is not yet auto-checked by this endpoint). The change is saved and audit-logged." }
+        {
+          "screen": "Tasks > the IBAN task (or Finance ops > IBAN verification)",
+          "action": "Open the request.",
+          "detail": "You see the investor, the currency, the IBAN, the account name and the origin."
+        },
+        {
+          "screen": "IBAN request",
+          "action": "Type the evidence reference. When the evidence shows another holder name, type the confirmed account name.",
+          "detail": ""
+        },
+        {
+          "screen": "IBAN request",
+          "action": "When the warning \"IBAN used by another investor\" shows, find the reason and type the override reason.",
+          "detail": "Do not continue when you cannot explain it."
+        },
+        {
+          "screen": "IBAN request",
+          "action": "Click \"Verify IBAN\", or \"Reject request\" with an internal reason.",
+          "detail": "The investor gets a notice."
+        }
       ],
-      "outcome": "A new admin can log in; the targeted account is moved to the chosen status with a documented reason in the audit trail.",
+      "outcome": "The IBAN is verified (usable for withdrawals and returns) or rejected, and the task closes.",
       "pitfalls": [
-        "No forgot-password exists for admins - record the initial admin password securely and hand it over safely. An admin who lost the phone asks a superadmin to reset the authenticator app; the affected admin gets a security email and a task, and sets up the app again at the next sign-in. There is no screen for this reset yet: the technical team does it.",
-        "Closing an account asserts it is empty; do not tick the clean-account box unless you actually confirmed there is no balance or holding.",
-        "Always provide a reason code and note; access changes are compliance-sensitive and audited.",
-        "Users cannot be deleted from the directory - only their access status is changed."
+        "Revoke a verified IBAN only with a reason. Open withdrawals to it stop and must be cancelled."
       ]
     },
     {
-      "title": "Work the daily dashboard from open to empty",
-      "goal": "Start your shift, read every queue, triage by priority, and jump to the right module to clear each item.",
-      "actor": "Operations admin (any).",
+      "title": "Finalize or cancel a withdrawal",
+      "goal": "Record that the bank paid a withdrawal, or stop it before the payment.",
+      "actor": "Finance operations admin",
       "preconditions": [
-        "Jargon: 'queue' = a short list of pending work in one area. 'SLA' = service-level deadline; an item past its due date is 'Overdue'. 'priority' = Urgent/High/Normal/Low. The dashboard is read-and-route: you read context here, then go to the module that owns the action.",
-        "You are signed in. The dashboard is the default landing screen ('Daily dashboard' in the nav)."
+        "The withdrawal has the status Requested (Withdrawals queue or Pending finance operations)."
       ],
       "steps": [
-        { "n": 1, "screen": "Daily dashboard (KPI tiles)", "action": "Read the four tiles at the top: Open queue items, High priority (with urgent count), Overdue SLA, and Finance actions.", "detail": "'Finance actions' sums bank exceptions, withdrawals, forced withdrawals, FX settlement, and reconciliation breaks - your money-movement load for the day." },
-        { "n": 2, "screen": "Daily dashboard (Queues list)", "action": "Scan the left-hand queue tabs and their counts: Admin tasks, KYC reviews, Bank exceptions, Withdrawals, Forced withdrawals, Balance ageing, Funding loans, Servicing due, Loan risk, Secondary approvals, FX settlement, Failed emails, Reconciliation breaks.", "detail": "Each tab shows a short label, its group (General/Compliance/Finance/Marketplace/Servicing/Comms), and an open count. Click a tab to load its items on the right." },
-        { "n": 3, "screen": "Daily dashboard (Queue panel)", "action": "Open each non-empty queue; work Urgent and Overdue (highlighted) rows first.", "detail": "Each row shows Item title, Status, Priority, Due, Amount, and the underlying Object (type + id). Overdue rows are visually flagged. Click a row to open a drawer with full metadata and context." },
-        { "n": 4, "screen": "Daily dashboard > queue drawer", "action": "Act on withdrawals in their drawer; route other records to their owning module.", "detail": "NORMAL/FORCED WITHDRAWALS: after the bank transfer executes, enter booking/value date, collection account and note, then Finalize; or Cancel before execution to release the reserved balance. ROUTING FOR OTHER ITEMS: KYC -> Compliance; bank exceptions/balance ageing/FX -> Finance ops; funding/risk/servicing -> Loans; secondary approvals -> Loans; admin tasks -> Tasks." },
-        { "n": 5, "screen": "Daily dashboard (Reconciliation breaks queue)", "action": "When the 'Reconciliation breaks' tab is selected, click 'Create tasks' to turn current breaks into trackable admin tasks, then refresh.", "detail": "'Create tasks' syncs reconciliation-break snapshots into the task list (it reports how many were created vs already existed) so nothing falls through the cracks." },
-        { "n": 6, "screen": "Daily dashboard", "action": "After acting in each module, return to the dashboard and click 'Refresh'; repeat until counts reach zero.", "detail": "Also scan the 'Currency operations' table at the bottom (per-currency Available, Investable, Withdraw-only, Overdue, Frozen, Penalty, Pending withdrawals, Pending bank ops, FX unsettled) to confirm money positions look sane before you finish." }
+        {
+          "screen": "Daily dashboard > Withdrawals (or Finance ops > Pending finance operations > Resolve)",
+          "action": "Open the withdrawal.",
+          "detail": "Check the owner, the destination IBAN and the account name."
+        },
+        {
+          "screen": "Bank",
+          "action": "Send the transfer from the collection account.",
+          "detail": "For a forced return, send it before the cut-off of the order day."
+        },
+        {
+          "screen": "Withdrawal execution",
+          "action": "Type the booking date, the value date, the bank reference and the evidence reference. Click \"Finalize withdrawal\".",
+          "detail": "The bank reference and the evidence reference are necessary."
+        },
+        {
+          "screen": "Withdrawal execution",
+          "action": "To stop a withdrawal before the transfer, write the reason and click \"Cancel before execution\".",
+          "detail": "The money goes back to the balance."
+        }
       ],
-      "outcome": "Every queue is empty or down to non-actionable items; urgent and overdue work is cleared first; reconciliation breaks are converted into tracked tasks.",
+      "outcome": "The withdrawal is Finalized (money left) or Cancelled (money back on the balance).",
       "pitfalls": [
-        "Only withdrawal and forced-withdrawal drawers currently perform the owning action. Other queue drawers still route you to the relevant module.",
-        "Do not ignore Overdue (SLA) rows - they are past their deadline and should be cleared before fresh work.",
-        "Refresh after acting; counts do not update live while you are away in a module."
+        "Finalize only after the bank executed the transfer.",
+        "When the banner \"Destination IBAN revoked\" shows, do not pay. Cancel the withdrawal."
       ]
     },
     {
-      "title": "Run a staging fast-forward QA test and revert it",
-      "goal": "Safely test time-based behavior such as funding-window and 56-day balance ageing, return notices, forced withdrawals, late/default transitions, campaign expiry, and scheduled notices without waiting real days.",
-      "actor": "Active regular admin or superadmin on staging/local only.",
+      "title": "Handle an automatic return (day 57)",
+      "goal": "Send back the money that was not invested before the end of its holding period.",
+      "actor": "Finance operations admin",
       "preconditions": [
-        "You are on the staging deployment (staging.nxnarena.com), not production. QA mode is blocked in production.",
-        "You have a clear test plan: which investor, loan, balance lot, or campaign you are going to observe, and what date outcome you expect.",
-        "You understand that revert restores database state only. External emails/SMS/provider calls already sent, downloaded files, object-storage artifacts, and anything outside the database are not rolled back."
+        "The daily scan sends the notices (14, 10 and 3 days before) and makes the forced withdrawals on the return date.",
+        "The settlement calendars of the year are confirmed."
       ],
       "steps": [
-        { "n": 1, "screen": "QA mode", "action": "Open the QA mode section and read the environment, clock and restore points.", "detail": "Regular active admins have access when staging/local allows QA. Production never exposes this section. Coordinate with all testers before changing the shared database." },
-        { "n": 2, "screen": "QA mode", "action": "Use the enabled regression seed, or enter QA mode if the environment owner has not enabled it yet.", "detail": "The regression seed already contains the starting clock, accounts, balances and loans. Create snapshot optionally saves a later checkpoint without replacing the seed. Without a manual snapshot, Restore seed is the default." },
-        { "n": 3, "screen": "Relevant module before fast-forward", "action": "Create or select the records you want to test.", "detail": "Examples: declare a deposit with a known value date, publish a campaign with a short deadline, create a funded loan with due installments, or register a payout instruction before testing forced withdrawals." },
-        { "n": 4, "screen": "QA mode", "action": "Enter the number of days to advance and run the fast-forward.", "detail": "The system advances simulated business time day by day. For every crossed Europe/Zurich business date it runs the daily scheduled jobs: settlement calendar check, balance ageing (return notices and automatic returns), servicing status scan, primary funding-expiry scan, reconciliation-break task sync, Loan Originator settlement-task sync, Loan Originator opportunity/activation lifecycle scan, and due email dispatch." },
-        { "n": 5, "screen": "Daily dashboard / Finance ops / Loans", "action": "Inspect the effects exactly as you would in normal operations.", "detail": "Check that ageing buckets changed, forced withdrawals appeared on the return date (no penalty is charged), loans moved to late/defaulted, campaigns expired, reconciliation tasks synced, and expected notifications were queued or sent." },
-        { "n": 6, "screen": "QA mode", "action": "Save evidence outside the database. Enter REVERT QA DB and choose Restore seed for a clean regression branch, or Restore snapshot for the saved checkpoint. Confirm the selected target.", "detail": "The selected database state and clock are restored atomically. The restoring admin normally keeps access through a fresh session; everyone else signs in again. If the admin's restored credentials or permissions differ, that admin signs in again too. Verify the restored balances and catalogue before continuing." }
+        {
+          "screen": "Daily dashboard > Forced withdrawals",
+          "action": "Open each forced withdrawal.",
+          "detail": "\"Why this IBAN\" tells why the system chose the account."
+        },
+        {
+          "screen": "Bank, then Withdrawal execution",
+          "action": "Send the transfer before the cut-off of the order day, then finalize the withdrawal.",
+          "detail": ""
+        },
+        {
+          "screen": "Daily dashboard > Balance ageing",
+          "action": "Check the lots that are due back and have no forced withdrawal.",
+          "detail": "These investors have no verified return account. Ask them to add one, or verify an account from a deposit."
+        },
+        {
+          "screen": "Finance ops > Balance ageing scan",
+          "action": "Only after a problem: run the scan as a dry run, then as a live run.",
+          "detail": "A live run cannot use a future time."
+        }
       ],
-      "outcome": "Daily jobs run for the advanced dates. Restore seed returns to the same original seed and QA clock on every run; Restore snapshot returns to the separately saved checkpoint.",
+      "outcome": "The money is back in the bank account of the investor before the 60-day limit.",
       "pitfalls": [
-        "Do not use QA mode with real customer funds or any test where sent emails/SMS/provider calls would create confusion. Database revert does not unsend messages.",
-        "Do not run normal scheduled jobs concurrently with a manual fast-forward test unless instructed by the runbook; fast-forward already runs the relevant daily jobs.",
-        "Restore seed between independent branches. Its simulated clock intentionally remains enabled at the seed date; use the matching dated CSV pack. Do not replace the original seed with a later checkpoint."
+        "A late transfer can put the debit after day 59. Compliance then gets an alert.",
+        "The days count for each lot from its value date. A new deposit does not change an older lot."
       ]
     },
     {
-      "title": "Import, fund, service and settle a Loan Originator claim",
-      "goal": "Fund an at-par LO subscription, activate it automatically at close, record repayments and settle the LO externally.",
-      "actor": "Loans admin plus Finance Operations admin.",
+      "title": "Record a returned transfer and work the failed return",
+      "goal": "Put the money of a returned transfer back on the balance and send it again correctly.",
+      "actor": "Finance operations admin",
       "preconditions": [
-        "The Loan Originator has completed off-platform KYB/AML, is Active, and has verified settlement account details.",
-        "Review the contract, servicing export and bank evidence offline. Prepare anonymized disclosure and a UTF-8 CSV matching imports_examples/README.md.",
-        "The loan is performing, unheld, not repaid, and has more than 30 calendar days to maturity."
+        "The bank sent a finalized withdrawal or return back, with a reason."
       ],
       "steps": [
-        { "n": 1, "screen": "Loans > Loan Originators", "action": "Select or create the originator; verify its identity, jurisdiction, settlement details and Active status.", "detail": "Active confirms completed offline review. KYB references are optional. The LO has no platform login or wallet." },
-        { "n": 2, "screen": "Loans > Create originator claim", "action": "Enter borrower disclosure (with the Swiss UID and the underlying financing ID for a Swiss borrower), funding deadline, the day-count convention, coupon, participation rates, minimum investment and retention.", "detail": "Investors pay the principal at the planned settlement day (1 settlement day after the funding deadline) plus the accrued interest of the rights they buy, and receive the whole next payment. Coupon is the borrower's rate; interest/penalty participation defines investor rights." },
-        { "n": 3, "screen": "Originator claim import", "action": "Upload the full schedule and all payments through the import as-of date.", "detail": "Check outstanding principal, maturity and validation results. Every component must reconcile; investigate errors rather than altering evidence to pass validation." },
-        { "n": 4, "screen": "Loans > Manage", "action": "Choose Publish funding round; review all terms and the schedule, then confirm.", "detail": "Check public disclosure, participation, the planned settlement day (before the next due date) and the maximum 50-day inclusive subscription window. Inactive originators, holds/adverse states, impaired loans and invalid imports block publishing." },
-        { "n": 5, "screen": "Investment Opportunities", "action": "In QA, place a subscription and check the price: principal plus accrued interest.", "detail": "A partial subscription reserves eligible balance in funding escrow. Filling the round closes and activates it automatically. Repeating the same idempotency key must not duplicate the order." },
-        { "n": 6, "screen": "Loans > Manage > Close funding round", "action": "For deadline closure, use the resolver or Close funding round after the deadline.", "detail": "Any positive round closes; an empty round cancels. Close creates holdings, fixed entitlements and LO payable atomically. A failed close preserves reservations, raises an urgent task/email, and retries automatically after the cause is repaired." },
-        { "n": 7, "screen": "Loans > Manage", "action": "When a borrower payment reaches Garanta after the close, choose Record borrower repayment / schedule revision. If the borrower paid during the offer, use 'Borrower paid during the offer' with the payment reference, value date, amount and evidence: the offer fails.", "detail": "Enter the actual bank evidence and reconciled replacement CSV. Holdings already exist. The first payment includes the accrued interest the investors paid in the price; it is shown to them as paid back, not as interest earned." },
-        { "n": 8, "screen": "Loans > Manage", "action": "Record later repayments with complete replacement CSV history. Review investor credits, LO payable and Garanta costs in the confirmation and retained history.", "detail": "Priority is legal/recovery costs, penalty, interest, principal. Principal follows ownership; interest and penalty use the declared participation rates." },
-        { "n": 9, "screen": "Finance operations > Originator settlement", "action": "Reconcile the originator/currency batch and record the external transfer with bank evidence.", "detail": "Settle the complete batch once. Tasks start at day 3; escalate before day 5. Partial settlement is not supported." },
-        { "n": 10, "screen": "Reconciliation / Tasks", "action": "Create a reconciliation snapshot, check for breaks and resolve the settlement task.", "detail": "Funding escrow is tracked before close; LO payable remains tracked until external settlement." }
+        {
+          "screen": "Finance ops > Record a returned transfer",
+          "action": "Type the withdrawal ID, the value date of the returned money, the bank reason, the text of the bank, the bank reference and the evidence. Record it one time.",
+          "detail": "The money goes back to its lots with their original age."
+        },
+        {
+          "screen": "Finance ops > Failed returns",
+          "action": "When a failed return opened, open it.",
+          "detail": "The investor gets a notice every day and a task stays open."
+        },
+        {
+          "screen": "Failed return",
+          "action": "Select another verified account of the investor and click \"Send again\".",
+          "detail": "This makes a new return request. Then finalize it after the transfer."
+        },
+        {
+          "screen": "Failed return",
+          "action": "Use the same account only after a bank restriction or a technical error: select \"The cause is cleared\" and write who confirmed it.",
+          "detail": ""
+        }
       ],
-      "outcome": "Active holdings start at funding close; repayments and external LO settlements remain reconciled and auditable.",
+      "outcome": "The money is sent again to a correct account, and the failed return is resolved.",
       "pitfalls": [
-        "Use LO actions, not direct-loan disbursement or servicing forms. One underlying financing can be on the platform in one live offer only.",
-        "Borrower legal name is private unless explicitly published per loan; bank details and settlement state remain internal.",
-        "Holds and legacy repair exceptions preserve reservations. Investigate promptly. A subscribed expired or failed round requires repair and automatic retry, not discretionary cancellation; historical upgrade exceptions retain their reviewed legacy resolution path.",
-        "Only performing originator holdings may be resold; late/defaulted transfers remain blocked."
+        "The platform never sends a failed return again by itself.",
+        "After an account or holder reason, the system revokes the account. Do not ask the bank to use it again.",
+        "Compliance takes the case after 5 days, or at once when the money is at day 57 or later."
       ]
     },
     {
-      "title": "Handle a declaration review (compliance)",
-      "goal": "Decide a review opened by an investor's declarations or by compliance, so that the investor can invest again or the file is explained.",
-      "actor": "An admin with the compliance or compliance deputy role.",
+      "title": "Confirm the settlement calendar of the next year",
+      "goal": "Make sure that the return dates and due dates use the correct bank days.",
+      "actor": "Finance operations admin",
       "preconditions": [
-        "A necessary review is open: you see the admin task \"Compliance review: <investor>\" and the team email, or the review in Compliance > Declaration reviews.",
-        "New investments of this investor are paused until you close the review.",
-        "The task does not close alone: \"Resolve\" and \"Cancel task\" are refused while the review is open. The task closes when you close the review. Without the compliance role, the task tells you who decides."
+        "From 1 November, a task (priority High) opens for each currency whose next year is not confirmed."
       ],
       "steps": [
-        { "n": 1, "screen": "Tasks > the task \"Compliance review: <investor>\"", "action": "Open the task. The left side shows the review with the investor selected.", "detail": "You see why the review opened (PEP, another beneficial owner, source \"Other\", volume over 250,000, or a manual reason), the investor's latest declaration and the decision. The same file is in Compliance > Declaration reviews (choose Open and click the investor's row)." },
-        { "n": 2, "screen": "The task, or Compliance > Declaration reviews", "action": "If you need more facts, write the message to the investor and click \"Ask for more information\".", "detail": "The investor gets an email. When the investor sends a new declaration, the review is open again and waits for you." },
-        { "n": 3, "screen": "The task, or Compliance > Declaration reviews", "action": "When the file is clear, write the outcome and click \"Close the review\". A message to the investor is optional.", "detail": "The outcome is recorded with your name. The admin task closes. The investor gets an email and a portal notice that the review is complete, with your message if you wrote one, and can invest again (if no other block applies). If the investor saves the same answers again later, no new review opens; a changed answer with a trigger opens one." },
-        { "n": 4, "screen": "The task, or Compliance > Investor compliance file", "action": "If the investor needs a later check, set a re-verification date.", "detail": "The investor gets notices 30 and 7 days before. After the date, new investments pause until you mark the re-verification done." }
+        {
+          "screen": "Finance ops > Settlement calendars",
+          "action": "Select the currency (CHF SIX SIC or EUR TARGET) and the year.",
+          "detail": ""
+        },
+        {
+          "screen": "Finance ops > Settlement calendars",
+          "action": "Compare the closed days with the official list. Add a missing day with its name (\"Close this day\"). Remove a wrong day (\"Open this day\" with a reason).",
+          "detail": ""
+        },
+        {
+          "screen": "Finance ops > Settlement calendars",
+          "action": "Write the confirmation note and click \"Confirm <currency> <year>\".",
+          "detail": "The task closes."
+        }
+      ],
+      "outcome": "The calendar of the year is confirmed.",
+      "pitfalls": [
+        "A change after the confirmation needs a new confirmation."
       ]
     },
     {
-      "title": "Open a manual review or a re-verification date for any investor",
-      "goal": "Start a compliance check without a declaration trigger (for example, after adverse media).",
-      "actor": "An admin with the compliance or compliance deputy role.",
+      "title": "Make a borrower and add its Swiss UID",
+      "goal": "Make a borrower record that can be used for a loan.",
+      "actor": "Loans admin",
       "preconditions": [
-        "You know the investor's name, email or account ID."
+        "Garanta completed the KYB of the company offline.",
+        "You have the legal data, the financial data and, for a Swiss company, the Swiss UID."
       ],
       "steps": [
-        { "n": 1, "screen": "Compliance > Investor compliance file", "action": "Type at least two characters of the name, email or ID and click \"Open file\".", "detail": "Only investor accounts are found. The file shows the declarations and the current re-verification date." },
-        { "n": 2, "screen": "Compliance > Investor compliance file", "action": "Write the reason, keep \"Necessary review\" on to pause new investments, and click \"Open the review\".", "detail": "If a necessary review is already open, your reason joins it. The review then appears in Declaration reviews." },
-        { "n": 3, "screen": "Compliance > Investor compliance file", "action": "Optionally set a re-verification date with the internal reason.", "detail": "A new date replaces the current one; the history stays." }
+        {
+          "screen": "Loans > Borrowers",
+          "action": "Click \"Create borrower\" and fill the form.",
+          "detail": "Select the check boxes of the data that investors can see."
+        },
+        {
+          "screen": "Loans > Borrowers > Edit",
+          "action": "When the UID was not known, add it later in \"Swiss UID\" and save.",
+          "detail": "The server checks the check digit. The form loads the saved data again."
+        },
+        {
+          "screen": "Loans > Borrowers > Edit",
+          "action": "Write the story (\"Borrower story\") and save with an admin note.",
+          "detail": ""
+        },
+        {
+          "screen": "Loans > Borrowers > Preview as investor",
+          "action": "Check what investors will see.",
+          "detail": ""
+        },
+        {
+          "screen": "Loans > Borrowers > Credit file",
+          "action": "Add the financial years, the existing debt and the documents.",
+          "detail": ""
+        }
+      ],
+      "outcome": "The borrower can be used for a loan. A Swiss borrower has its UID.",
+      "pitfalls": [
+        "A compliance hold or the KYB status Declined or Manual review stops the borrower.",
+        "When a loan of a Swiss borrower has no UID, a task \"Record the Swiss UID of the borrower of ...\" opens."
       ]
     },
     {
-      "title": "Verify the securities of a loan before publication",
-      "goal": "Record a named verification for each security, so that the loan can be published and stays open for investments.",
-      "actor": "An admin with the security verifier or security verifier deputy role.",
+      "title": "Make, check and publish a direct loan",
+      "goal": "Put a new direct loan on the primary market.",
+      "actor": "Loans admin, and an admin with the Security verifier role",
       "preconditions": [
-        "The proof documents are uploaded: the borrower's documents for a direct loan, or loan documents (Loans > loan > Securities > Loan documents) for any loan, including a Loan Originator claim.",
-        "The required proofs per security type come from the setting loans.security_required_proofs (the Q13 list by default)."
+        "The borrower exists and can transact.",
+        "The documents of the securities are uploaded."
       ],
       "steps": [
-        { "n": 1, "screen": "Loans > loan > Securities > Loan documents", "action": "To add a file, choose a PDF, PNG or JPEG file (20 MB at most), enter the document name, type and date, and click \"Upload\".", "detail": "The file is stored with the loan and waits for its check. It is visible to admins only." },
-        { "n": 2, "screen": "Loans > loan > Securities > Loan documents", "action": "On your computer, scan the original file with your malware scanner and read it. Enter its SHA-256 (on a Mac: shasum -a 256 file.pdf), write a note (5 characters or more) and click \"Confirm check\".", "detail": "The platform does not open a file before its check, and there is no automatic malware scan yet. The check is accepted only when the SHA-256 matches the uploaded copy. It is recorded with your name, the time, the note and the SHA-256. Only checked files can prove a security, and a file that later fails a scan ends the verification." },
-        { "n": 3, "screen": "Loans > loan > Proof of securities", "action": "For each security, read the linked documents (title, type, date, full ID) and click \"Open\" to check each file.", "detail": "Each opening is in the audit log. Only documents linked to the security open." },
-        { "n": 4, "screen": "Loans > loan > Proof of securities", "action": "Choose one checked document per required proof, add a note and click \"Record the verification\".", "detail": "The verification records your name and the date. The history keeps every earlier verification." },
-        { "n": 5, "screen": "Loans > loan", "action": "Publish the loan when every security that is not released is verified.", "detail": "Publication is refused while one is missing." },
-        { "n": 6, "screen": "Loans > loan > Proof of securities", "action": "After an essential change (type, holder, value, valuation details, rank, prior debt, LTV counting, scope, limit, insurance or documents) or a change of the required proofs, verify the security again.", "detail": "Until then, new orders, allocations, Loan Originator purchases and resale purchases of this loan stop. Existing investments do not change. The panel shows why a new verification is needed." }
+        {
+          "screen": "Loans > Loans > Create direct loan",
+          "action": "Select the borrower and type the terms.",
+          "detail": "The funding deadline is at most 50 days including today."
+        },
+        {
+          "screen": "Loans > Manage > Securities",
+          "action": "Add each security with its owner, rank, value and valuation.",
+          "detail": "Select \"Counts in the loan-to-value\" only for a documented valuation of a distinct asset."
+        },
+        {
+          "screen": "Loans > Manage > Securities",
+          "action": "A security verifier checks the documents and records the verification of each security.",
+          "detail": "A change of an essential detail later needs a new verification."
+        },
+        {
+          "screen": "Loans > Manage > Checks & updates",
+          "action": "Record the checks, the monitoring and the source of repayment.",
+          "detail": "They show in the credit file."
+        },
+        {
+          "screen": "Loans > Manage > Show as Coming soon",
+          "action": "Optional: show the draft with its planned opening date.",
+          "detail": "Nobody can invest before the publication."
+        },
+        {
+          "screen": "Loans > Manage > Publish loan",
+          "action": "Read the schedule (for a refinancing, also the original schedule), write the publish note and click \"Publish loan after schedule review\".",
+          "detail": "For a Swiss borrower, confirm the creditor mode when the system asks."
+        }
+      ],
+      "outcome": "The loan is Published. Investors can invest until the funding deadline.",
+      "pitfalls": [
+        "After the publication, the funding deadline, the minimum subscription and the terms do not change. You can only lower the principal, with a message to the investors.",
+        "Loans and borrowers cannot be deleted."
+      ]
+    },
+    {
+      "title": "Close a campaign and pay out a funded loan",
+      "goal": "Move a loan from Published to Active.",
+      "actor": "Loans admin and finance operations admin",
+      "preconditions": [
+        "The funding deadline is passed. The daily job resolves the campaign."
+      ],
+      "steps": [
+        {
+          "screen": "Loans > Loans",
+          "action": "Check the status: Funded, Cancelled or Funding close failed.",
+          "detail": "Below the minimum, the campaign is cancelled and the money goes back."
+        },
+        {
+          "screen": "Tasks",
+          "action": "For Funding close failed, repair the cause that the urgent task gives. Then use Manage > Resolve funding deadline for this loan.",
+          "detail": "The reservations of the investors stay until the close."
+        },
+        {
+          "screen": "Bank",
+          "action": "Send the payout to the borrower: the funded principal minus the BANXUM fee.",
+          "detail": ""
+        },
+        {
+          "screen": "Loans > Manage > Borrower disbursement",
+          "action": "Check the amount and the fee, type the dates, the payee name and the payee account, and click \"Finalize disbursement\".",
+          "detail": "Another amount or fee needs an override note."
+        }
+      ],
+      "outcome": "The loan is Active and the fee is booked as revenue.",
+      "pitfalls": [
+        "The disbursement needs the KYB status Approved and no compliance hold.",
+        "Amount plus fee must be equal to the open payable of the loan."
+      ]
+    },
+    {
+      "title": "Service a direct loan, follow late payments and declare Default",
+      "goal": "Record the payments of the borrower and act when the loan is late.",
+      "actor": "Servicing admin; a superadmin to cancel a Default",
+      "preconditions": [
+        "The loan is Active, Late or Defaulted. New direct loans use the interest engine."
+      ],
+      "steps": [
+        {
+          "screen": "Loans > Manage > Record a borrower payment",
+          "action": "Type the amount and its value date from the bank statement. Read the preview and confirm.",
+          "detail": "The server pays expenses, penalty X, interest and principal in the order of the loan. Money beyond what is due repays principal early."
+        },
+        {
+          "screen": "Loans > Manage > Late payments and Default",
+          "action": "Read the status and the days late. Record each recovery expense with its document.",
+          "detail": "An expense cannot be changed later."
+        },
+        {
+          "screen": "Loans > Manage > Publish a loan note",
+          "action": "Tell the lenders about a material change.",
+          "detail": ""
+        },
+        {
+          "screen": "Tasks > Loan default task",
+          "action": "When the task says that Default can be declared, decide: wait, or declare.",
+          "detail": ""
+        },
+        {
+          "screen": "Loans > Manage > Late payments and Default",
+          "action": "To declare, write a note and click \"Declare Default\".",
+          "detail": "The payment plan stops and the whole amount becomes due. The investors are told."
+        },
+        {
+          "screen": "Loans > Manage > Recovery stages",
+          "action": "Record each recovery stage with its date and a note for the lenders.",
+          "detail": ""
+        }
+      ],
+      "outcome": "The position of the loan is correct and the lenders see the stages.",
+      "pitfalls": [
+        "Record payments and expenses in the order of their value dates. An older value date after a newer event is refused.",
+        "Default is never automatic.",
+        "A superadmin can cancel a Default declaration only while no money was recorded after it."
+      ]
+    },
+    {
+      "title": "Fund and settle a Loan Originator claim",
+      "goal": "Run the funding round of a claim and pay the Loan Originator.",
+      "actor": "Loans admin and finance operations admin",
+      "preconditions": [
+        "The Loan Originator is Active and has verified settlement account details.",
+        "You reconciled the schedule file with the contract, the servicing export of the originator and the bank evidence."
+      ],
+      "steps": [
+        {
+          "screen": "Loans > Import originator claim loan",
+          "action": "Select the originator, type the terms and upload the full schedule file.",
+          "detail": "Do not change the file only to pass the checks."
+        },
+        {
+          "screen": "Loans > Manage (claim) > Securities and proof",
+          "action": "Record and verify each security.",
+          "detail": ""
+        },
+        {
+          "screen": "Loans > Manage (claim) > Publish funding round",
+          "action": "Check the terms, the settlement day and the deadline, then publish.",
+          "detail": ""
+        },
+        {
+          "screen": "Loans > Manage (claim)",
+          "action": "At the close, the system makes the holdings and the payable. For a failed close, repair the cause; the retry keeps the result.",
+          "detail": "When the final borrower paid during the offer, use \"Borrower paid during the offer\"."
+        },
+        {
+          "screen": "Finance ops > Loan Originator settlement queue",
+          "action": "Select the batch, send the bank transfer, then finalize the batch settlement with the references.",
+          "detail": "The task opens on day 3; the settlement is due by day 5."
+        }
+      ],
+      "outcome": "The investors hold active participations and the Loan Originator is paid.",
+      "pitfalls": [
+        "Do not use the direct-loan disbursement or servicing for a claim.",
+        "You cannot settle a part of a batch."
+      ]
+    },
+    {
+      "title": "Handle a declaration review",
+      "goal": "Close a compliance review of the declarations of an investor.",
+      "actor": "Admin with the Compliance role or its deputy",
+      "preconditions": [
+        "A task \"Compliance review: <investor>\" is open. New investments of the investor are paused."
+      ],
+      "steps": [
+        {
+          "screen": "Tasks > the review task (or Compliance > Declaration reviews)",
+          "action": "Open the review and read the reasons and the last declaration.",
+          "detail": ""
+        },
+        {
+          "screen": "Review",
+          "action": "When you need more facts, write the message and click \"Ask for more information\".",
+          "detail": "The review waits for a new declaration."
+        },
+        {
+          "screen": "Review",
+          "action": "When the file is clear, write the outcome (and optionally a message to the investor) and click \"Close the review\".",
+          "detail": "The task closes and the investor can invest again when no other block applies."
+        },
+        {
+          "screen": "Compliance > Investor compliance file",
+          "action": "When a later check is necessary, set a re-verification date.",
+          "detail": "Notices go out 30 and 7 days before."
+        }
+      ],
+      "outcome": "The review is closed with your name and the investor is told.",
+      "pitfalls": [
+        "The task cannot be resolved by hand while the review is open."
+      ]
+    },
+    {
+      "title": "Change the status of an investor account",
+      "goal": "Restrict, lock, activate or close an account with evidence.",
+      "actor": "Operations admin (a superadmin for an admin account)",
+      "preconditions": [
+        "You have the reason and the evidence. For a closure request, the task of the request is open."
+      ],
+      "steps": [
+        {
+          "screen": "Users (or the task of the account)",
+          "action": "Find the account and click \"Access controls\".",
+          "detail": ""
+        },
+        {
+          "screen": "Account access",
+          "action": "Select the new status and the reason code. Write the note and the evidence summary.",
+          "detail": ""
+        },
+        {
+          "screen": "Account access",
+          "action": "For Closed, check that the account is empty and select the clean account check box.",
+          "detail": "The server refuses a closure while money, holdings, orders, withdrawals or listings remain."
+        },
+        {
+          "screen": "Account access",
+          "action": "Click \"Apply access change\".",
+          "detail": ""
+        }
+      ],
+      "outcome": "The account has its new status and the change is in the audit log.",
+      "pitfalls": [
+        "Closed is final.",
+        "Restricted and Locked accounts cannot sign in."
+      ]
+    },
+    {
+      "title": "Make an admin account",
+      "goal": "Give a new member of the staff access to the console.",
+      "actor": "Superadmin",
+      "preconditions": [],
+      "steps": [
+        {
+          "screen": "Users > Create admin",
+          "action": "Type the email, the full name and an initial password. Click \"Create admin\".",
+          "detail": "The password rules of investors apply."
+        },
+        {
+          "screen": "Outside the console",
+          "action": "Give the password to the new admin by a safe channel.",
+          "detail": ""
+        },
+        {
+          "screen": "Sign-in",
+          "action": "At the first sign-in, the new admin sets up the authenticator app with an email code and a QR code.",
+          "detail": ""
+        },
+        {
+          "screen": "Compliance > Staff roles",
+          "action": "When necessary, give the Compliance or Security verifier role.",
+          "detail": ""
+        }
+      ],
+      "outcome": "The new admin can sign in with email, password and an authenticator code.",
+      "pitfalls": [
+        "A lost phone: a superadmin resets the authenticator app through the admin API. The admin then sets up a new app."
+      ]
+    },
+    {
+      "title": "Generate a report and find an action in the audit log",
+      "goal": "Make an export and prove who did an action.",
+      "actor": "Admin (a superadmin for full reports)",
+      "preconditions": [],
+      "steps": [
+        {
+          "screen": "Reports > Report generation",
+          "action": "Select the report type, the format, the redaction and the period. Write the destination note.",
+          "detail": ""
+        },
+        {
+          "screen": "Reports > Report generation",
+          "action": "Click \"Generate report\" and download the file. Keep the checksum.",
+          "detail": ""
+        },
+        {
+          "screen": "Reports > Audit event search",
+          "action": "Read the latest events, or generate the report \"Audit log\" for a period.",
+          "detail": ""
+        }
+      ],
+      "outcome": "You have the file and its checksum, and the request is in the audit log.",
+      "pitfalls": [
+        "Full reports contain personal data. Send them only to authorized people."
+      ]
+    },
+    {
+      "title": "Test with QA mode on staging",
+      "goal": "Test the behavior that depends on time, then go back to a clean state.",
+      "actor": "Admin on a staging or local environment",
+      "preconditions": [
+        "QA mode shows in the menu (never on production).",
+        "Tell the other testers before you start."
+      ],
+      "steps": [
+        {
+          "screen": "QA mode > Enable mode",
+          "action": "Write the session note and click \"Enable QA mode\".",
+          "detail": "The system saves the database first."
+        },
+        {
+          "screen": "QA mode > Snapshots and restore",
+          "action": "Optional: click \"Create snapshot\" to save a checkpoint.",
+          "detail": ""
+        },
+        {
+          "screen": "QA mode > Advance time",
+          "action": "Type the days and click \"Advance time\".",
+          "detail": "The daily jobs run for each business day that the time crosses."
+        },
+        {
+          "screen": "QA mode > Scheduled-job replay",
+          "action": "Check that no job failed.",
+          "detail": ""
+        },
+        {
+          "screen": "QA mode > Snapshots and restore",
+          "action": "Type REVERT QA DB and click \"Restore snapshot\" or \"Restore seed\".",
+          "detail": "Sent emails and uploaded files are not undone."
+        }
+      ],
+      "outcome": "The test is done and the database is back at the chosen point.",
+      "pitfalls": [
+        "Never use QA mode with real money or real customers."
       ]
     }
   ]

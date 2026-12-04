@@ -1,161 +1,114 @@
 {
-  "title": "BANXUM P2P Primer: what you need to know before you touch a screen",
+  "title": "The BANXUM model: what to know before you use the console",
   "sections": [
     {
       "heading": "1. What BANXUM is",
       "body": [
-        "BANXUM is a peer-to-peer (P2P) lending marketplace. \"Peer-to-peer\" means individual people lend money directly to businesses, instead of a bank sitting in the middle and lending its own money.",
-        "Here is the basic idea. Individual investors (we also call them \"lenders\") put money into BANXUM. That money is then used to fund loans to vetted business borrowers. The borrowers pay the money back over time, with interest. The interest is shared back to the investors who funded that loan. Investors can later take their money out again.",
-        "BANXUM is operated by Garanta Finanzgruppe AG, a Swiss financial group. \"Garanta\" is the operator, and you, as an operations admin, work for Garanta. BANXUM does not lend its own money and is not a bank. It runs the marketplace, checks who everyone is, moves money correctly, and keeps records.",
-        "This manual is about the internal ops console served at /admin, which only Garanta staff use. It is NOT the app that investors log into. Throughout this manual, \"the console\" or \"the admin console\" always means the staff tool, never the investor app."
+        "BANXUM is a Swiss peer-to-peer lending platform. Investors (also called lenders) lend money to companies through the platform. BANXUM does not lend its own money and is not a bank.",
+        "Garanta Finanzgruppe AG operates BANXUM. As an admin, you work for Garanta. You check the people and the companies, you record the money that moves through the bank accounts, and you keep the records.",
+        "This manual is about the admin console at /admin. Only Garanta staff use it. Investors use the portal, which is a different application."
       ]
     },
     {
-      "heading": "2. The four people in the story",
-      "body": [
-        "Almost everything in BANXUM involves these four parties. Learn them first; the rest of the manual refers to them constantly."
-      ],
+      "heading": "2. The parties",
       "bullets": [
-        "Investor (lender): an individual who deposits money and funds loans to earn interest. In the system an investor account has an account_type of either \"natural_person_lender\" (a real human investing for themselves) or \"legal_entity_lender_representative\" (a person acting on behalf of a company that invests). Every lender account is given a short unique investor_reference code when it is created. Investors log into the investor app themselves; they do not use the admin console.",
-        "Borrower: a company that receives a loan and pays it back with interest. A borrower is NEVER a login account. It is a record (a \"BorrowerEntity\") that you, the admin, create and maintain by hand. The borrower has no portal, no password, and never logs in anywhere. Borrowers are vetted through KYB (explained in section 7) before they can receive money.",
-        "Garanta operator (you): a Garanta staff member working in the admin console. There are two staff account types: \"admin\" (normal operations staff) and \"superadmin\" (staff who can also change platform-wide settings and create other admins). Note that the account type alone is not enough: admin powers also depend on the account's is_staff flag being set, and superadmin powers additionally require the is_superuser flag, so a \"superadmin\" account type that lacks is_superuser would not pass superadmin checks. You enter borrowers and loans, review compliance, confirm bank movements, and run the day-to-day operation.",
-        "Didit: an external identity-verification company. \"External\" means it is a third-party provider, not part of Garanta. When a person needs their identity checked, BANXUM sends them to Didit. Didit runs the identity and anti-money-laundering checks and reports the result back. The default identity provider on every verification case is \"didit\"."
+        "Investor: a person who puts money on the platform and invests in loans. There are two account types: natural person lender (a person who invests for himself or herself) and legal entity lender representative (a person who invests for a company).",
+        "Borrower: a company that receives a direct loan. A borrower has no login. An admin makes and keeps the borrower record.",
+        "Loan Originator: a company that already holds loan claims against final borrowers and sells participations in them through BANXUM. A Loan Originator has no login either.",
+        "Admin and superadmin: Garanta staff. A superadmin can also make admin accounts, change the settings, see full reports and start the read-only view of an investor. Staff roles (Compliance, Security verifier and their deputies) give more rights; a superadmin gives them.",
+        "Didit: the external provider that checks the identity of investors (KYC) and does the AML screening."
       ]
     },
     {
       "heading": "3. How money moves",
       "body": [
-        "Money flows in one big cycle. Follow it once and most screens will make sense.",
-        "Step 1, the investor sends a bank transfer. The investor wires money from their own bank to a Garanta collection bank account. \"Collection account\" just means the Garanta-controlled bank account that receives investor money.",
-        "Step 2, the transfer is matched and ledgered. When the money arrives, an admin confirms the bank operation and records it in the ledger (the system's official books), including the payer/source IBAN shown on the bank statement. The source IBAN must pass full checksum validation. It does not become a verified payout account by itself: an admin verifies it from the deposit (the holder against the name from the identity check, no collecting account, evidence). Crucially, the investor must also put a specific payment reference on their transfer so we can tell whose money it is. That reference has the exact format BX-{currency}-{investor_reference}, for example BX-CHF-AB12CD. The CHF deposit screen also shows a verified Swiss QR-bill code for Garanta_CHF, but that code identifies the collection account only; it does not replace the investor-specific BANXUM reference.",
-        "Step 3, the money becomes an investable balance. Once matched, the deposit creates a \"balance lot\" (think of it as a dated parcel of that investor's money) and the amount becomes investable. Balance buckets are explained in section 5.",
-        "Step 4, the investor invests in a loan (the primary market). The investor places an investment order against a published loan. Their investable balance is reserved for that loan. When the loan finishes funding, the reserved money is committed to it.",
-        "Step 5, the borrower is disbursed. Once a loan is fully funded and the borrower's KYB is approved, an admin pays out (disburses) the loan principal to the borrower's bank account.",
-        "Step 6, the borrower repays. Over the loan term the borrower sends money back to a Garanta collection account. Every payment follows one fixed order: Garanta legal costs/recovery fee, penalty, contractual interest, then principal. An admin records the evidence and amounts due; the server applies that order and distributes lender-facing amounts in proportion to current holdings.",
-        "Step 7, returns land back in the investor's balance. Each investor's share of principal and interest is credited back to their BANXUM balance as new balance lots.",
-        "Step 8, the investor withdraws to their bank. They can use a verified source account established by a deposit or request verification of another IBAN. An additional self-service request opens an admin finance task and remains unusable until reviewed. An admin then finalises the requested withdrawal after the bank transfer executes, or cancels it before execution."
+        "Money moves between real bank accounts only at four points: the deposit of an investor, the payout to a borrower (disbursement), the payment of a borrower, and the withdrawal of an investor (also the automatic return). All other movements are entries in the ledger of the platform.",
+        "1. The investor sends a bank transfer to a collection account of Garanta, with the payment reference BX-{currency}-{investor reference}.",
+        "2. An admin matches the transfer to the investor and declares the deposit (Finance ops > Lender deposit). The deposit makes a balance lot: a dated part of the money of the investor.",
+        "3. The investor invests in a published loan. The money is reserved. When the funding closes, the reserved money goes into the loan.",
+        "4. An admin records the payout of the funded loan to the borrower (Borrower disbursement). The loan becomes Active.",
+        "5. The borrower pays. An admin records each payment. The investors receive their part of the interest and principal on their balance.",
+        "6. The investor withdraws the money to a verified IBAN. An admin finalizes the withdrawal after the bank transfer."
       ],
       "bullets": [
-        "Deposit reference format: BX-{currency}-{investor_reference}. It must appear, unchanged, in the bank transfer reference field, even when the investor uses the CHF QR-bill code.",
-        "Money only moves between real bank accounts at deposit (step 1-2), disbursement (step 5), repayment (step 6), and withdrawal (step 8). Everything in between is internal bookkeeping in the ledger.",
-        "Every money movement is recorded as a balanced double-entry journal in the ledger, and every confirmed bank transfer is recorded as a \"bank operation\". These records are append-only: they are never edited or deleted, only added to or reversed with a new entry."
+        "The ledger uses double entry. Nobody changes or deletes an entry; a correction is a new entry.",
+        "A deposit does not verify its source IBAN. An admin verifies a return account from the deposit or from evidence of the bank."
       ]
     },
     {
-      "heading": "4. Money in BANXUM is not a bank account",
+      "heading": "4. The holding period of the balance",
       "body": [
-        "This is the single most important idea for an operations admin. An investor's BANXUM balance is NOT a savings account.",
-        "The balance is non-interest-bearing operational money. \"Non-interest-bearing\" means simply holding money in BANXUM earns the investor nothing; interest only comes from funding loans. \"Operational\" means the balance exists so the investor can invest or withdraw, not to park cash. The funds are also segregated, meaning investor money is kept apart from Garanta's own money, not mixed with it.",
-        "Because BANXUM is not a deposit-taking bank, regulators do not allow investors to sit on idle cash indefinitely. So every balance lot is subject to ageing. Ageing means a parcel of money has clocks running against it from the day it was received, and what the investor is allowed to do with it changes as those clocks pass.",
-        "There are two ageing windows, measured from when the money was received:",
-        "Investment eligibility depends on the loan's remaining funding window, not a fixed day-30 cutoff. A 30-day remaining window needs at least 30 holding days left on every consumed source; a 10-day window needs 10. The final subscription date must precede the source's last day (day 56 since November 2026; for a direct loan the funding close plus 3 business days must be on or before day 56). Funding windows contain at most 50 inclusive subscription dates. Eligible sources are consumed oldest-first.",
-        "The 60-day legal limit and the 56-day return. Money that is not invested may not stay on BANXUM longer than 60 days; neither the investor nor Garanta can extend this. Since November 2026 the platform returns the money earlier: day 56 after the value date is the last day (the investor can withdraw the money but not invest it), and the return is requested on day 57, or on the settlement day before when the bank is closed or when the debit would come after day 59. The investor gets notices 14, 10 and 3 days before the return date.",
-        "What happens on the return date depends on whether the investor has a usable bank account. \"Usable\" means a payout account (IBAN) that an admin has verified; a deposit does not verify its source IBAN. The balance ageing scan handles both cases; it also runs every day as a scheduled job."
+        "The balance on BANXUM is not a savings account. It earns no interest and it can stay only for a limited time. The law allows at most 60 days for money that is not invested.",
+        "Each balance lot counts its days from its value date. Day 56 is the last day: on that day the investor can withdraw the money but cannot invest it. The return is requested on day 57 (or on the business day before when the bank is closed). The investor gets notices 14, 10 and 3 days before the return date.",
+        "A loan accepts money only when the money can stay until the last subscription day of the loan. The platform uses the oldest money first."
       ],
       "bullets": [
-        "Forced withdrawal: if the investor HAS a verified payout account on the return date, the system creates a withdrawal request for the money that is due back, to the investor's default return account. \"Forced\" means the investor did not ask for it. An admin sends the bank transfer before the cut-off on the order day and finalises it like any other withdrawal. If the bank sends the transfer back, record the returned transfer: the money goes back to its lots with their original age and a failed return opens.",
-        "No verified account: the money stays on the balance as due back. The investor can withdraw it but not invest it, gets urgent notices to add a bank account, and pays no penalty; the account is not frozen. Compliance is alerted when the money reaches day 59. (Before November 2026 such a lot entered \"penalty mode\" with a daily charge. Penalty mode and the daily penalty were removed; penalties charged before stay in the history.)",
-        "Frozen: a separate balance lot status used when a lot is administratively held (for example during a compliance review). Frozen money still belongs to the investor but cannot be invested or withdrawn until the hold is lifted. Frozen is set deliberately, not by the ageing clock."
+        "Forced withdrawal (automatic return): on the return date, when the investor has a verified return account, the daily scan makes a withdrawal of the money that is due back. An admin sends the bank transfer and finalizes the withdrawal.",
+        "No verified account: the money stays on the balance, due back and withdraw-only. The investor gets urgent notices. There is no penalty. Compliance gets an alert when the money reaches day 59.",
+        "Frozen: an admin holds the lot, for example during a compliance hold. Frozen money cannot be invested or withdrawn.",
+        "Since November 2026 there is no penalty mode. The column Penalty is an old column and is normally zero."
       ]
     },
     {
-      "heading": "5. The balance buckets",
+      "heading": "5. The balance groups",
       "body": [
-        "When you look at an investor's money, it is grouped into buckets. A bucket is just a label describing what the investor can currently do with that money. The bucket is decided per balance lot, from the lot's status and its two ageing clocks. The same investor can have money in several buckets at once.",
-        "Only money that is genuinely still sitting in the balance (the \"available\" amount of a lot) counts toward these buckets; money already invested, withdrawn, converted in an FX exchange, or eaten by penalties does not."
+        "The dashboard and the balance lookup show the balance in groups. The group of each lot comes from its status and its age."
       ],
       "bullets": [
-        "investable: available money before its holding deadline. This is a potential amount: each loan's remaining funding window must fit within each consumed source's holding time. Shorter windows can use older funds.",
-        "withdraw-only: money on its last day (day 56): the investor can withdraw it but not invest it. There is no automatic day-30 investment ban.",
-        "overdue (due back): available money past its last day. The ageing scan turns it into a forced withdrawal when a verified account exists; without one it stays due back and withdraw-only, with no penalty.",
-        "frozen: money in a lot that has been administratively frozen. The investor can neither invest nor withdraw it until the freeze is removed.",
-        "penalty: a historical bucket, normally zero. The daily penalty and penalty mode were removed in November 2026.",
-        "available (total): a roll-up of all of the above that still has money in it. It is the sum of every bucket; it is not a separate spendable pot of its own."
+        "Investable: money before its last day.",
+        "Withdraw-only: money on its last day (day 56).",
+        "Overdue: money after its last day. It is due back to the bank of the investor.",
+        "Frozen: money in a frozen lot.",
+        "Available: the sum of all groups. It is not an amount that can be invested."
       ]
     },
     {
-      "heading": "6. The life of a loan",
+      "heading": "6. The life of a direct loan",
       "body": [
-        "A loan moves through a fixed set of statuses. Knowing the order tells you what is and is not allowed at each step.",
-        "draft: the loan exists only as an internal record an admin is preparing. Investors cannot see it. It can still be edited freely.",
-        "published: an admin has published the loan to the marketplace, so investors can now see it and invest. A loan can only be published from draft, and only when its required fields, repayment schedule, funding window and the borrower's KYB gate all pass. Once published it has a published_at timestamp.",
-        "funded: enough investor money has been committed and an admin closes funding. Only a funded loan can be disbursed to the borrower. (Funding can also be cancelled before close, returning reserved money to investors; a never-funded loan can end up cancelled.)",
-        "performing vs late vs defaulted: after disbursement the borrower repays on a schedule. As long as installments are paid on time the loan keeps performing (its status stays funded). If an installment is overdue by 5 days or more the system marks the loan late. If an installment is overdue by 16 days or more it is marked defaulted.",
-        "repaid: the borrower has paid everything back. The loan is complete and investors have received their principal and interest.",
-        "defaulted then recovery or written-off: a defaulted loan moves into recovery, where Garanta tries to collect what it can (for example by enforcing collateral). Money recovered is distributed to investors. If nothing more can be collected, the remaining amount is written off, meaning it is formally recognised as a loss to the investors who funded it.",
-        "Primary market vs secondary market, in one line each:"
+        "Draft: an admin prepares the loan. Investors do not see it, except when it is shown as Coming soon. All terms can change.",
+        "Published: investors can invest until the funding deadline (at most 50 days). The publication needs a valid schedule, a funding deadline, verified securities, a borrower without a compliance hold or adverse KYB decision and, for a Swiss borrower, a valid UID and a confirmed creditor mode.",
+        "Funded or Cancelled: after the funding deadline, the loan closes at the subscribed amount when the subscriptions reach the minimum. Below the minimum, the campaign is cancelled and the money goes back. When the close fails, the status is Funding close failed and an urgent task opens.",
+        "Active: after the disbursement to the borrower.",
+        "Late: from day 15 after the due date of the oldest unpaid installment (platform days; a contract can have its own days).",
+        "Defaulted: an admin can declare Default from day 60. Default is never automatic. The payment plan stops and the whole amount becomes due.",
+        "Repaid: the borrower paid everything. Written off: the rest of the loan is a loss to the investors."
       ],
       "bullets": [
-        "Primary market: where loans are funded for the first time. An investor places an investment order on a published loan, their balance is reserved and allocated, and when funding closes the money is committed and the borrower is disbursed. This is the normal way money goes into a loan.",
-        "Secondary market: where an investor who already holds a piece of a loan resells that holding to another investor before the loan finishes, to get their money out early. The seller lists the holding (sometimes at a discount or premium); a buyer pays for it; Garanta takes a fee from each side. Some listings publish automatically and some need admin approval."
+        "New direct loans use the interest engine (Actual/365 Fixed). A payment of any amount is applied in the order of the loan: expenses, penalty X, interest, principal. Older loans signed before 19 November 2026 keep the earlier monthly schedule.",
+        "Primary market: the first financing of a loan. Secondary market: an investor sells a holding to another investor. Late and defaulted loans cannot be listed."
       ]
     },
     {
-      "heading": "7. Gates that protect everyone",
+      "heading": "7. Loan Originator claims",
       "body": [
-        "BANXUM blocks risky or non-compliant actions by design. These blocks are called gates. The most important thing to understand: gates are enforced on the server (the backend), not just hidden in the screen. You cannot click your way past them in the admin console, and neither can an investor. If a gate is not satisfied, the action is refused server-side, full stop.",
-        "Identity gates. People are checked with KYC; companies are checked with KYB.",
-        "KYC (Know Your Customer) is identity and anti-money-laundering verification for a person, run through Didit. A KYC case has a status, and only one status, \"approved\", lets the person act. Every other status blocks them, including not_started, pending, declined, manual_review, high_risk, sanctions_hit, pep_hit, adverse_media_hit, expired, and reverification_required. A \"sanctions hit\" means the person matched a sanctions list; a \"PEP hit\" means they were flagged as a Politically Exposed Person (someone in or close to public office, who needs extra scrutiny). When Didit's automated result is unclear or flagged, the case goes to manual_review, where a Garanta compliance admin decides to approve, decline, or request re-verification. Company KYB is handled offline as described below.",
-        "Company KYB/AML is completed and retained by Garanta offline for borrowers, Loan Originators and legal-entity lenders. No platform company case or document pack is required. Explicit borrower compliance holds and Declined/Manual review decisions remain blocking. Missing, Pending or Expired optional records alone do not block transactions.",
-        "Phone verification. Sensitive money actions also require the investor's phone number to be verified. An account is phone-verified only once a verification challenge has been confirmed.",
-        "Account statuses. Every account carries a status: pending_kyc (the default for a brand-new account that has not finished verification), active, restricted, locked, or closed. Pending-KYC lender accounts may still log in so onboarding can resume, but they cannot use financial features yet. Restricted, locked, and closed accounts cannot log in; closing also makes the account inactive.",
-        "Putting it together for investors: the system only lets an investor reach financial features (balances, investing, withdrawing) when the account is an active lender AND the phone is verified. There is one more gate that depends on the account type. For a natural-person lender (\"natural_person_lender\"), that person must also have an approved KYC case. For a company representative (\"legal_entity_lender_representative\"), active-lender plus phone-verified is enough; there is no personal-KYC check on the representative, because Garanta completes company KYB offline; no stored company approval or documents are required. Miss a required gate and the financial screens are refused."
+        "A Loan Originator offers a participation in a performing claim in a funding round with a deadline. The money of investors is reserved during the round.",
+        "At the close, the system makes the holdings of the investors and a payable to the Loan Originator in one step. There is no separate activation and no disbursement to a borrower. Finance ops settles the payables in complete batches: a task opens on day 3 and the settlement is due by day 5.",
+        "A payment of the final borrower before the settlement makes the offer fail: all participations are cancelled and the money goes back. A failed close keeps the reservations and opens an urgent task."
       ],
       "bullets": [
-        "For natural-person lender KYC, only Approved permits financial access. Company KYB is offline; explicit restrictions remain enforceable.",
-        "Compliance hold overrides KYB: a borrower with approved KYB but an active compliance hold still cannot receive money.",
-        "Gates live in the backend. The console will not offer an override button, because the rule is enforced where the money actually moves."
+        "Use only the actions of the claim loan (Manage of the claim). Do not use the disbursement or the servicing of direct loans for a claim.",
+        "Do not change the schedule file only to pass the checks. Pause the round and find the cause."
       ]
     },
     {
-      "heading": "8. What the admin console is for",
+      "heading": "8. The gates",
       "body": [
-        "The console at /admin is organised into the main areas in the left-hand navigation. Here is each one in a single sentence so you know where to go."
+        "The server enforces the gates. The console has no button to go past a gate, and the server refuses an action that does not pass.",
+        "An investor can use the financial features only when the account is an active lender account and the phone is verified. A natural person lender also needs an approved KYC case. Garanta does the KYB of companies offline.",
+        "New investments also need the declarations of the investor (beneficial owner, sources of funds, politically exposed person, expected volume). An open necessary compliance review or a passed re-verification date pauses new investments.",
+        "Account statuses: Pending KYC (the onboarding is not complete; the person can sign in), Active, Restricted and Locked (the person cannot sign in), Closed (final)."
       ],
       "bullets": [
-        "Daily dashboard: your morning overview, showing the work queues that need attention today (KYC reviews, bank exceptions, withdrawals, forced withdrawals, balance ageing, funding loans, servicing, loan risk, secondary approvals, FX settlement, failed emails, reconciliation breaks).",
-        "Tasks: the admin task list, where operational to-dos are tracked and worked through.",
-        "Compliance: review natural-person lender KYC, manual-review cases and Didit risk flags. Company KYB is handled offline.",
-        "Finance ops: where money is handled, confirming deposits and bank operations, finalising withdrawals (including forced ones), running the balance ageing scan, handling FX (currency exchange) settlement, and doing reconciliation against the bank.",
-        "Loans: where you create and edit borrowers and loans, publish loans to the marketplace, and close or cancel funding.",
-        "Reports: where you generate operational and financial reports (for example FX delta and realised-settlement reports) for a chosen date range.",
-        "Users: where you search the full user directory, inspect account state, open read-only investor views, and apply audited account access controls.",
-        "Superadmin settings: superadmin-only configuration, such as document templates, platform settings and creating other admin accounts. QA mode is a separate staging/local section available to active regular admins as well."
+        "KYC: only the status Approved lets the investor act. Didit cases that it cannot clear come to Compliance.",
+        "Borrower: a compliance hold, or the KYB status Declined or Manual review, stops publication and disbursement. The disbursement also needs the KYB status Approved.",
+        "Swiss borrower: a valid Swiss UID before the publication, and the limits of its creditor mode."
       ]
     },
     {
-      "heading": "9. Staging, production, and QA fast-forwarding",
+      "heading": "9. Preview, staging, production and QA mode",
       "body": [
-        "BANXUM has separate deployment contexts. Production is the real customer environment at nxnarena.com. Staging is the private testing and training environment at staging.nxnarena.com. Staging runs the real application stack, not the browser-only preview fixtures, but it is still a test environment: data can be changed, reset, or rolled back during QA.",
-        "Preview mode, staging, and production are three different things. Preview mode is local/demo UI data and is marked as not real account data. Staging is a live backend/database used for private testing. Production is the real operating environment and should be treated as legal and operational truth.",
-        "QA mode is a staging/local-only admin feature for testing time-based behavior. Active regular admins and superadmins can open the separate QA mode section when the deployment allows it. Production hides these controls and rejects their API requests even for superadmins. Never use QA mode with real customer funds, real customer onboarding or live-money provider actions.",
-        "When QA mode is entered, the system captures a database snapshot. While QA mode is active, BANXUM's business-time helper returns the simulated time instead of normal wall-clock time. Advancing time is day-based: for each Europe/Zurich business date crossed, the system runs the daily jobs that would normally happen in real time.",
-        "Fast-forwarding is intended to behave like real time for core platform jobs. It runs the settlement calendar check, balance ageing (return notices and automatic returns), servicing status scans, primary funding-deadline resolution, reconciliation-break task sync, Loan Originator settlement-task sync, originator lifecycle scans and due email dispatch for the crossed dates. This lets admins test funding-window and 56-day balance behavior, forced withdrawals, late/default transitions, campaign expiry, automatic LO activation at funding close and scheduled notifications without waiting weeks.",
-        "Restore seed returns to the original regression seed, including its original simulated clock, accounts and balances. Create snapshot saves a later checkpoint without replacing that seed; Restore snapshot returns to this checkpoint. Without a manually saved snapshot, seed is the default and Restore snapshot is disabled. Records created after the selected restore point disappear. The restoring admin receives a fresh session if the restored credentials and permissions still match; all other sessions must sign in again."
-      ],
-      "bullets": [
-        "Use staging QA mode only for private testing, training, and regression checks. Do not use it to create legal production evidence or operate real money.",
-        "Snapshot/revert covers database state, not already-sent email/SMS, downloaded files, object-storage artifacts or other external side effects. Restore checks the snapshot checksum and migration signature before an atomic flush/load; failure leaves the previous database intact. After schema migrations, the environment owner must upgrade the saved baseline in an isolated database or explicitly create a new seed; never bypass these checks.",
-        "QA snapshot, restore and fast-forward take an exclusive environment lock. Concurrent application requests and scheduled jobs are refused temporarily. Fast-forward runs the relevant jobs for crossed dates. Do not run uncoordinated database scripts during QA operations.",
-        "Coordinate with other testers, save evidence outside the database, then restore the seed between independent regression branches. Use Restore snapshot only when intentionally resuming that saved checkpoint."
-      ]
-    },
-    {
-      "heading": "10. Loan Originators: funding and activating an existing claim",
-      "body": [
-        "A Loan Originator is a professional lender that already owns loans to final business borrowers. It can offer part of a performing loan through a finite BANXUM subscription round. Investor money is reserved during funding; it does not immediately become a holding or start earning interest.",
-        "Company KYB is completed and retained by Garanta offline; platform compliance files are optional. The final borrower's legal name is private unless an admin explicitly publishes it for that loan. Otherwise investors see its public display name. The originator has no BANXUM login or wallet; an internal payable tracks external transfers.",
-        "The underlying coupon is what the final borrower pays. The admin separately declares what percentage of attributable interest and penalty belongs to investors. Since 18.7 the investor pays the principal at the planned settlement day plus the accrued interest of the rights bought; that accrued interest comes back with the first payment and is not income. The displayed Yield is a nominal participating-coupon indicator, not a guaranteed effective return.",
-        "At full subscription, or after the funding deadline with any positive subscription, BANXUM closes the round and immediately creates active holdings and originator payable in one transaction. No separate activation action or borrower receipt is required. A due date or a borrower payment before the settlement makes the offer fail and releases every reservation. Investor principal, interest and penalty rights follow the original published schedule after that boundary.",
-        "A processing failure preserves reservations, hides the opportunity and raises an urgent task plus operations email. Repair its cause promptly; automatic retries retain the published funding outcome. An admin cannot cancel a subscribed expired or failed round instead. A change discovered while funding is still open requires cancellation and a replacement opportunity before the deadline. Missing borrower payments after activation follow servicing, not an activation waiting stage. Incompatible legacy closed records raise a repair task without invented payment evidence.",
-        "Activation creates originator payable rather than borrower disbursement. Finance Operations settles accumulated activation and servicing payables in complete batches. A task appears when the oldest amount is three days old and settlement must occur no later than day five. There is no originator buyback or recourse guarantee."
-      ],
-      "bullets": [
-        "Use only the Loan Originator close, cancellation and repayment actions. Activation is automatic at close. Do not use direct-loan disbursement or direct servicing for LO claims.",
-        "Do not publish from an unverified spreadsheet. Reconcile the full CSV to the legal contract, originator servicing export and bank evidence.",
-        "Do not change the CSV simply to make validation pass. Put the opportunity on hold and investigate discrepancies.",
-        "New refinancing-loan creation is disabled. Existing legacy refinancing loans remain readable and serviceable; Loan Originator claims are the new product for purchasing an existing loan claim.",
-        "Only performing originator holdings are resellable in v1. Current holdings may be listed only at par or a discount; premiums are rejected. Private acquisition economics are never shown to a secondary buyer."
+        "Production is the real platform. Staging is a test platform with a real backend; its data can change and be reset. The preview is a build of the console with fixed example data; some cards show data only with live data.",
+        "QA mode works only on staging and local environments. It keeps a simulated time; when you move the time forward, the daily jobs run for each business day that the time crosses. A restore removes the database changes after the chosen point, but sent emails and uploaded files stay. Do not use QA mode with real money or real customers."
       ]
     }
   ]
