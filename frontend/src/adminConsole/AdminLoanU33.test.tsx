@@ -510,3 +510,94 @@ test("a check gets its status and the loan gets the standard reporting plan as a
   expect(plans[0].status).toBe("proposed");
   expect((plans[0].milestones as unknown[]).length).toBe(3);
 }, 20_000);
+
+test("QA 2026-12-04: Manage shows the repayment schedule of a loan after publication", async () => {
+  const row = {
+    id: "i1",
+    schedule_version: 1,
+    installment_number: 1,
+    due_date: "2026-02-28",
+    principal_minor: 1_500_000,
+    interest_minor: 26_250,
+    total_minor: 1_526_250,
+    paid_principal_minor: 1_500_000,
+    paid_interest_minor: 26_250,
+    outstanding_principal_minor: 0,
+    outstanding_interest_minor: 0,
+    outstanding_total_minor: 0,
+    is_paid: true,
+    days_past_due: 0,
+    status: "paid",
+    row_type: "installment",
+    label: "",
+    payment_date: "2026-02-27",
+    admin_overridden: false
+  };
+  server.use(
+    http.get("*/api/v1/loans/admin/loans/:loanId/schedule/", () =>
+      HttpResponse.json([
+        row,
+        { ...row, id: "i2", installment_number: 2, due_date: "2026-03-31", paid_principal_minor: 0, paid_interest_minor: 0, outstanding_principal_minor: 1_500_000, outstanding_interest_minor: 26_250, outstanding_total_minor: 1_526_250, is_paid: false, days_past_due: 12, status: "overdue", payment_date: null }
+      ])
+    ),
+    ...adminHandlers()
+  );
+  renderAdmin(`/admin/loans/${adminLoanId}/manage`);
+  // The loan is late (not a draft): the schedule is one of its actions.
+  fireEvent.click(await screen.findByRole("button", { name: /Repayment schedule/ }, { timeout: 10_000 }));
+
+  const table = await screen.findByRole("table", { name: "Repayment schedule" }, { timeout: 10_000 });
+  const [, first, second] = within(table).getAllByRole("row");
+  expect(first).toHaveTextContent("28 Feb 2026");
+  expect(first).toHaveTextContent("Paid");
+  expect(first).toHaveTextContent("27 Feb 2026");
+  expect(second).toHaveTextContent("31 Mar 2026");
+  expect(second).toHaveTextContent("Overdue");
+  expect(second).toHaveTextContent("12 days late");
+  // What is open of the second instalment: its principal and its interest.
+  expect(second).toHaveTextContent("15'262.50");
+  expect(within(second).getAllByRole("cell")[0]).toHaveTextContent("2");
+}, 20_000);
+
+test("QA 2026-12-04: the order search of Release shows the amount and the status of each order", async () => {
+  const orderId = "77777777-7777-4777-8777-777777777777";
+  // Funding is open (the deadline is after the business date): an order can be released.
+  const published = { ...adminLoan, status: "published", opportunity_status: "open", funding_deadline: "2026-04-30" };
+  server.use(
+    http.get("*/api/v1/loans/admin/loans/", () => HttpResponse.json([published])),
+    http.get("*/api/v1/loans/admin/loans/:loanId/", () => HttpResponse.json(published)),
+    http.get("*/api/v1/admin-ops/lookups/primary-orders/", () =>
+      HttpResponse.json([
+        {
+          id: orderId,
+          kind: "primary_order",
+          label: "Alice Lender - History loan",
+          meta: "balance_allocated / CHF 4'011.32 reserved",
+          payload: { status: "balance_allocated", requested_amount_minor: 400_000, allocated_amount_minor: 400_000, reserved_amount_minor: 401_132, currency: "CHF" }
+        }
+      ])
+    ),
+    ...adminHandlers()
+  );
+  renderAdmin(`/admin/loans/${adminLoanId}/manage/release`);
+
+  const search = await screen.findByLabelText(/Primary order/, undefined, { timeout: 10_000 });
+  fireEvent.change(search, { target: { value: "alice" } });
+  // The suggestion starts with the amount and the status (a long suggestion is cut at its end).
+  const option = await waitFor(() => {
+    // The suggestions of this field (the page has other search fields with their own lists).
+    const found = document.getElementById(search.getAttribute("list") ?? "")?.querySelector<HTMLOptionElement>("option") ?? null;
+    expect(found).not.toBeNull();
+    return found as HTMLOptionElement;
+  }, { timeout: 5_000 });
+  expect(option.value).toMatch(new RegExp(`^CHF 4.011.32 reserved · Balance Allocated · Alice Lender - History loan \\(${orderId}\\)$`));
+  fireEvent.change(search, { target: { value: option.value } });
+  const selected = await screen.findByRole("group", { name: "Selected order" });
+  expect(selected).toHaveTextContent("CHF 4'011.32");
+  expect(selected).toHaveTextContent("reserved");
+  expect(selected).toHaveTextContent("Balance Allocated");
+  fireEvent.click(screen.getByRole("button", { name: "Release order balance" }));
+  const confirmDialog = await screen.findByRole("dialog", { name: "Confirm order balance release" });
+  expect(confirmDialog).toHaveTextContent("Amount reserved");
+  expect(confirmDialog).toHaveTextContent("Alice Lender - History loan");
+}, 20_000);

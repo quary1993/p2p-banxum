@@ -304,3 +304,23 @@ export function countryChoices(saved: readonly string[], others: ReadonlyArray<s
   others.forEach(add);
   return { selected, values: Array.from(byKey.values()) };
 }
+
+/** The server limits of the maximum loan-to-value: 1 to 10,000 basis points (0.01% to 100%). */
+export const LTV_LIMIT_MESSAGE = "Maximum loan-to-value must be between 0.01% and 100%.";
+
+/**
+ * QA 2026-12-04: a typed maximum loan-to-value (percent) that the server accepts, or null. A
+ * value of 0, a negative value, a value above 100 or a value that rounds to less than 0.01 was
+ * cleared with no message; the field now says why.
+ */
+export function validLtvPercent(value: number | null) {
+  if (value === null || !Number.isFinite(value)) return null;
+  const bps = Math.round(value * 100);
+  return bps >= 1 && bps <= 10_000 ? bps / 100 : null;
+}
+
+/** The decimals that show a percentage of whole basis points in full: 70, 62,5 or 0,01. */
+export function ltvDecimals(value: number) {
+  const bps = Math.round(value * 100);
+  return bps % 100 === 0 ? 0 : bps % 10 === 0 ? 1 : 2;
+}

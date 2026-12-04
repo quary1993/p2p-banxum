@@ -12068,6 +12068,7 @@ components:
           items:
             type: object
             additionalProperties: {}
+        story: {}
       required:
       - legal_name
       - year_founded

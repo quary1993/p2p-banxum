@@ -770,6 +770,21 @@ def _read_borrower_document(document: BorrowerDocument | None) -> InvestorBorrow
     )
 
 
+def borrower_investor_preview(borrower: BorrowerEntity) -> dict[str, Any]:
+    """What investors see of a borrower, for the admin preview (QA 2026-12-04).
+
+    The disclosure of the marketplace (public fields and investor-visible documents) and the
+    story of "Meet the borrower". Never the ownership, the bank notes, the KYB/AML observations
+    or the financial risk notes: those are not in the disclosure.
+    """
+    story = borrower.investor_story if isinstance(borrower.investor_story, dict) else {}
+    blocks = story.get("blocks")
+    return {
+        **borrower_investor_disclosure(borrower),
+        "story": {"version": 1, "blocks": list(blocks) if isinstance(blocks, list) else []},
+    }
+
+
 def borrower_investor_disclosure(borrower: BorrowerEntity) -> dict[str, Any]:
     disclosure: dict[str, Any] = {
         "legal_name": borrower.legal_name,

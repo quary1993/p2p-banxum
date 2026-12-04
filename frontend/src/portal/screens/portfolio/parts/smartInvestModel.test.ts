@@ -11,6 +11,8 @@ import {
   DEFAULT_PREFERENCES,
   countryChoices,
   hasEffectiveCriterion,
+  ltvDecimals,
+  validLtvPercent,
   matchesPreferences,
   preferencesFromRule,
   previewPaused,
@@ -185,5 +187,25 @@ describe("country options (QA 2026-12-04)", () => {
 
   test("no saved country gives no selection", () => {
     expect(countryChoices([], ["IT"])).toEqual({ selected: [], values: ["IT"] });
+  });
+});
+
+describe("maximum loan-to-value (QA 2026-12-04)", () => {
+  test("only 0.01% to 100% is a limit", () => {
+    expect(validLtvPercent(0)).toBeNull();
+    expect(validLtvPercent(-5)).toBeNull();
+    expect(validLtvPercent(0.004)).toBeNull();
+    expect(validLtvPercent(100.01)).toBeNull();
+    expect(validLtvPercent(null)).toBeNull();
+    expect(validLtvPercent(0.01)).toBe(0.01);
+    expect(validLtvPercent(62.5)).toBe(62.5);
+    expect(validLtvPercent(100)).toBe(100);
+  });
+
+  test("a limit shows all its decimals", () => {
+    expect(ltvDecimals(70)).toBe(0);
+    expect(ltvDecimals(62.5)).toBe(1);
+    expect(ltvDecimals(0.01)).toBe(2);
+    expect(ltvDecimals(12.34)).toBe(2);
   });
 });

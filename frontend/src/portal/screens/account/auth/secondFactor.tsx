@@ -18,6 +18,7 @@ import { useT } from "../../../../i18n";
 import { isFixturePreview } from "../../../../investorPortal/data";
 import { brandDisplayName } from "../../../brand";
 import { AuthenticatorApps, AuthenticatorStep } from "../parts/AuthenticatorApps";
+import { CopyCodesButton } from "../parts/CopyCodesButton";
 import { CaCodeField, CaError, CaIcon } from "./AuthLayout";
 import { requestErrorText } from "./authState";
 
@@ -233,7 +234,6 @@ export function RecoveryCodesStep({ confirmationId, onDone, doneLabel }: { confi
   const mutation = useV1AuthSecurityRecoveryCodesCreate();
   const [codes, setCodes] = useState<string[]>(isFixturePreview ? previewCodes() : []);
   const [saved, setSaved] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
   const requested = useRef(false);
   const mutate = mutation.mutate;
@@ -257,9 +257,6 @@ export function RecoveryCodesStep({ confirmationId, onDone, doneLabel }: { confi
     link.click();
     URL.revokeObjectURL(url);
   };
-  const copy = () => {
-    void navigator.clipboard?.writeText(text).then(() => setCopied(true)).catch(() => setCopied(false));
-  };
   return (
     <div className="acc-recovery-codes">
       {codes.length ? (
@@ -274,7 +271,7 @@ export function RecoveryCodesStep({ confirmationId, onDone, doneLabel }: { confi
         <>
           <div className="acc-recovery-actions">
             <button className="ca-secondary" onClick={download} type="button">{t("Download")}</button>
-            <button className="ca-secondary" onClick={copy} type="button">{copied ? t("Copied") : t("Copy")}</button>
+            <CopyCodesButton className="ca-secondary" codes={codes} />
           </div>
           <label className="ca-checkbox acc-recovery-saved">
             <input checked={saved} onChange={(event) => setSaved(event.target.checked)} type="checkbox" />

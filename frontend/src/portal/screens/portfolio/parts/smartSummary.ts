@@ -7,7 +7,7 @@ import { t } from "../../../../i18n";
 import { formatDecimal, formatMoneyLabel } from "../../../../investorPortal/format";
 import { countryName } from "../../invest/loanFacts";
 import { securityPreferenceText } from "./labels";
-import { BANXUM_SOURCE, REPAYMENT_OPTIONS, countryChoices, type SmartPreferences } from "./smartInvestModel";
+import { BANXUM_SOURCE, REPAYMENT_OPTIONS, countryChoices, ltvDecimals, type SmartPreferences } from "./smartInvestModel";
 
 const REPAYMENT_LABELS: Record<string, string> = {
   interest_only: "Periodic: interest only",
@@ -35,7 +35,7 @@ export function preferenceSummary(preferences: SmartPreferences, originators: Ar
     preferences.maxTerm !== null ? t("Up to {count} months", { count: preferences.maxTerm }) : t("Any duration")
   ];
   if (preferences.security !== null) parts.push(securityPreferenceText(preferences.security));
-  if (preferences.maxLtv !== null) parts.push(t("Loan-to-value up to {ratio}%", { ratio: formatDecimal(preferences.maxLtv, Number.isInteger(preferences.maxLtv) ? 0 : 1) }));
+  if (preferences.maxLtv !== null) parts.push(t("Loan-to-value up to {ratio}%", { ratio: formatDecimal(preferences.maxLtv, ltvDecimals(preferences.maxLtv)) }));
   if (preferences.repayment.length > 0) parts.push(repaymentPreferenceText(preferences.repayment));
   // Each country one time, also when the saved rule has two spellings of it (QA 2026-12-04).
   if (preferences.countries.length > 0) parts.push(countryChoices(preferences.countries, []).selected.map(countryName).join(", "));

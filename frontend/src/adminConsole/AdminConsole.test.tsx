@@ -333,3 +333,19 @@ test("user filters, page and the open user dialog are kept in the URL", () => {
   reload();
   expect(screen.getByRole("dialog", { name: "Accepted documents - Marie Dupont" })).toBeInTheDocument();
 });
+
+test("QA 2026-12-04: a borrower opens as investors see it, from the list and from the Edit form", () => {
+  renderAdmin("/admin/loans");
+  const row = screen.getAllByText("Helvetic Wohnbau AG").map((cell) => cell.closest("tr")).find((item): item is HTMLTableRowElement => Boolean(item && within(item).queryByRole("button", { name: "Preview as investor" })));
+  expect(row).toBeDefined();
+  fireEvent.click(within(row as HTMLElement).getByRole("button", { name: "Preview as investor" }));
+  const preview = screen.getByRole("dialog", { name: "Preview as investor - Helvetic Wohnbau AG" });
+  expect(within(preview).getByText("What investors see of this borrower")).toBeInTheDocument();
+  expect(within(preview).getByRole("group", { name: "Public fields" })).toHaveTextContent("Helvetic Wohnbau AG");
+  fireEvent.click(within(preview).getByRole("button", { name: /Close/ }));
+
+  fireEvent.click(within(row as HTMLElement).getByRole("button", { name: "Edit" }));
+  const edit = screen.getByRole("dialog", { name: "Edit borrower - Helvetic Wohnbau AG" });
+  fireEvent.click(within(edit).getByRole("button", { name: "Preview as investor" }));
+  expect(screen.getByRole("dialog", { name: "Preview as investor - Helvetic Wohnbau AG" })).toBeInTheDocument();
+});

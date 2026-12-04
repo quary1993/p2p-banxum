@@ -283,7 +283,7 @@ export function DeclarationsTab({ account }: { account: AccountData }) {
       ) : null}
       {!current ? (
         <Notice title={t("Complete your declarations")} tone="info">
-          {t("We need these answers before your next investment. They take about two minutes.")}
+          {t("We need these answers before you confirm your investment. They take about two minutes.")}
         </Notice>
       ) : null}
       {data.reverification_due_date ? (

@@ -240,6 +240,8 @@ class BorrowerInvestorDisclosureSerializer(serializers.Serializer[Any]):
     revenue_last_year_minor = serializers.IntegerField(required=False)
     profit_last_year_minor = serializers.IntegerField(required=False)
     documents = serializers.ListField(child=serializers.DictField(), required=False)
+    # The admin preview adds the story of "Meet the borrower" (always a story document).
+    story = serializers.JSONField(required=False)
 
 
 def serialize_borrower_entity(borrower: BorrowerEntity) -> dict[str, Any]:

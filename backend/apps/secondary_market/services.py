@@ -3641,7 +3641,15 @@ def get_active_secondary_market_listing_detail(
         ),
         "purpose": str(loan.purpose),
         "collateral_type": str(loan.collateral_type),
-        "interest_rate_bps": int(loan.interest_rate_bps),
+        # QA 2026-12-04: "Annual interest rate" of the offer page. The rate of the loan as its
+        # holder sees it: the loan rate, or the investor rate of a Loan Originator claim (the
+        # borrower rate of a claim is underlying_interest_rate_bps). The buyer's return at
+        # this price is projected_yield_bps (yield_bps is its older name).
+        "interest_rate_bps": (
+            int(originator_loan_payload["interest_rate_bps"])
+            if originator_loan_payload is not None
+            else int(loan.interest_rate_bps)
+        ),
         "yield_bps": projected_yield_bps,
         "projected_yield_bps": projected_yield_bps,
         "underlying_interest_rate_bps": int(loan.interest_rate_bps),

@@ -131,7 +131,9 @@ function OfferPage({ detail, back, onMine, refetch, refreshing }: { detail: Seco
           <section className="l8-information">
             <div className="l8-terms">
               <div>
-                <strong>{formatRateBps(detail.yield_bps ?? detail.interest_rate_bps)}</strong>
+                {/* QA 2026-12-04: the rate of the loan (for a claim, the investor rate). The return
+                    of the buyer at this price is "Projected annual return" in the price panel. */}
+                <strong>{formatRateBps(detail.interest_rate_bps)}</strong>
                 <span>{t("Annual interest rate")}</span>
               </div>
               <div>

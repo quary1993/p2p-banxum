@@ -3583,6 +3583,17 @@ def test_qa_clock_lo_resale_lot_is_yours_since_the_purchase_not_activation(
             other_investor, "secondary_market_purchase"
         )
         r87_review = _secondary_purchase_review(other_investor, str(listing.id))
+        # QA 2026-12-04: the offer page shows the investor rate of the claim as its interest
+        # rate. The borrower rate is the underlying rate; the buyer's return is its own figure.
+        r87_detail = secondary.get_active_secondary_market_listing_detail(
+            actor=other_investor, listing_id=str(listing.id)
+        )
+        r87_profile = OriginatorLoanProfile.objects.select_related("loan").get(
+            pk=result.profile.pk
+        )
+        assert r87_detail["interest_rate_bps"] == r87_profile.target_yield_bps
+        assert r87_detail["underlying_interest_rate_bps"] == r87_profile.loan.interest_rate_bps
+        assert r87_detail["yield_bps"] == r87_detail["projected_yield_bps"]
         resale = secondary.purchase_secondary_market_listing(
             secondary.PurchaseSecondaryMarketListingCommand(
                 actor=other_investor,

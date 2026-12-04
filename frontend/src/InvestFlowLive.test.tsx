@@ -461,7 +461,7 @@ test("Review & sign opens missing declarations and enables confirmation after an
   const status = () => ({
     declaration, declaration_subject: "person", review_open: false, review_status: null, review_message: "",
     reverification_due_date: null, investment_block: declaration ? null : "declaration_missing",
-    investment_block_message: declaration ? "" : "Complete your declarations (Settings > Declarations) before your next investment."
+    investment_block_message: declaration ? "" : "Complete your declarations (Settings > Declarations) to confirm this investment."
   });
   server.use(
     http.get("*/api/v1/kyc/declarations/", () => HttpResponse.json(status())),

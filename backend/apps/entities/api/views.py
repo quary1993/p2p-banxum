@@ -55,7 +55,7 @@ from backend.apps.entities.services import (
     CreateBorrowerEntityCommand,
     UpdateBorrowerEntityCommand,
     add_borrower_document,
-    borrower_investor_disclosure,
+    borrower_investor_preview,
     create_borrower_entity,
     update_borrower_entity,
 )
@@ -326,7 +326,7 @@ class BorrowerInvestorDisclosurePreviewView(APIView):
                 {"detail": "Borrower entity does not exist."},
                 status=status.HTTP_404_NOT_FOUND,
             )
-        return Response(borrower_investor_disclosure(borrower), status=status.HTTP_200_OK)
+        return Response(borrower_investor_preview(borrower), status=status.HTTP_200_OK)
 
 
 def _credit_file_error(exc: Exception) -> Response:

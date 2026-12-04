@@ -131,9 +131,56 @@ const forcedItem: AdminDashboardQueueItem = {
   }
 };
 
+/** The status of the withdrawal that a form starts with (the form asks before it offers it). */
+function withdrawalStatus(id: string, status: string) {
+  return http.get("*/api/v1/admin-ops/lookups/withdrawal-requests/", () =>
+    HttpResponse.json([{ id, kind: "withdrawal_request", label: "Anna Keller - CHF 2'500.00", meta: status, payload: { status } }])
+  );
+}
+
+test("QA 2026-12-04: after Finalize the form is empty again and cannot send the same withdrawal", async () => {
+  const done: string[] = [];
+  let finalized = false;
+  server.use(
+    http.get("*/api/v1/admin-ops/lookups/withdrawal-requests/", () =>
+      HttpResponse.json([{ id: "wd-77", kind: "withdrawal_request", label: "Anna Keller - CHF 2'500.00", meta: "", payload: { status: finalized ? "finalized" : "requested" } }])
+    ),
+    http.post("*/api/v1/ledger/admin/withdrawal-requests/:id/finalize/", () => {
+      finalized = true;
+      return HttpResponse.json(getV1LedgerAdminWithdrawalRequestsFinalizeCreateResponseMock());
+    })
+  );
+  const view = renderLive(<panels.WithdrawalExecutionForm allowLookup={false} initialWithdrawalId="wd-77" onCompleted={(id) => done.push(id)} />);
+  const request = screen.getByLabelText("Withdrawal request");
+  expect(request).toHaveValue("wd-77");
+  fireEvent.change(screen.getByLabelText("Bank reference"), { target: { value: "BANK-77" } });
+  fireEvent.change(screen.getByLabelText("Evidence reference"), { target: { value: "statement:77" } });
+  fireEvent.change(screen.getByLabelText("Value date"), { target: { value: "2026-01-05" } });
+  const defaultDate = (screen.getByLabelText("Booking date") as HTMLInputElement).value;
+  fireEvent.click(screen.getByRole("button", { name: "Finalize withdrawal" }));
+
+  // The message names the withdrawal; the fields are empty and the dates are the default again.
+  expect(await screen.findByText("Withdrawal was finalized after bank execution. Withdrawal wd-77.")).toBeInTheDocument();
+  expect(request).toHaveValue("");
+  expect(screen.getByLabelText("Bank reference")).toHaveValue("");
+  expect(screen.getByLabelText("Evidence reference")).toHaveValue("");
+  expect(screen.getByLabelText("Value date")).toHaveValue(defaultDate);
+  expect(screen.getByRole("button", { name: "Finalize withdrawal" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Cancel before execution" })).toBeDisabled();
+  expect(done).toEqual(["wd-77"]);
+
+  // A reload with the same withdrawal in the page address does not offer it again.
+  view.unmount();
+  renderLive(<panels.WithdrawalExecutionForm initialWithdrawalId="wd-77" />);
+  expect(await screen.findByText("This withdrawal is closed")).toBeInTheDocument();
+  expect(screen.getByText(/Withdrawal wd-77 is already finalized\. Select a requested withdrawal\./)).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByLabelText("Requested withdrawal")).toHaveValue(""));
+});
+
 test("withdrawal side panel shows owner, destination and forced label, and finalizes with evidence", async () => {
   let body: Record<string, unknown> | null = null;
   server.use(
+    withdrawalStatus("wd-forced-1", "requested"),
     http.post("*/api/v1/ledger/admin/withdrawal-requests/:id/finalize/", async ({ request }) => {
       body = (await request.json()) as Record<string, unknown>;
       return HttpResponse.json(getV1LedgerAdminWithdrawalRequestsFinalizeCreateResponseMock());

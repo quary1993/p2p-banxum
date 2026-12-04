@@ -57,8 +57,10 @@ BLOCK_REVIEW_OPEN = "compliance_review_open"
 BLOCK_REVERIFICATION_DUE = "reverification_due"
 
 BLOCK_MESSAGES = {
+    # QA 2026-12-04: the block stops the investment that the investor confirms now (Review &
+    # sign, an order, a resale purchase), so the text names this investment.
     BLOCK_NO_DECLARATION: (
-        "Complete your declarations (Settings > Declarations) before your next investment."
+        "Complete your declarations (Settings > Declarations) to confirm this investment."
     ),
     BLOCK_REVIEW_OPEN: (
         "Our compliance team is reviewing your declarations. You can invest again when the "

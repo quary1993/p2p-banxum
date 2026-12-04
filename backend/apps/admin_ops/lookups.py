@@ -494,7 +494,18 @@ def lookup_primary_orders(
         investor_label = str(
             getattr(user, "full_name", "") or getattr(user, "email", "") or order.investor_user_id
         )
-        order_amount = _money_label(int(order.requested_amount_minor), currency)
+        # QA 2026-12-04: the money that the order holds (the allocated principal plus the
+        # accrued interest of a Loan Originator price), or the amount asked for when nothing
+        # is reserved. The search result shows it with the status.
+        order_metadata = order.metadata if isinstance(order.metadata, dict) else {}
+        allocated_minor = int(order.allocated_amount_minor)
+        reserved_minor = allocated_minor + max(
+            0, int(order_metadata.get("price_accrued_interest_minor") or 0)
+        )
+        if allocated_minor > 0:
+            order_amount = f"{_money_label(reserved_minor, currency)} reserved"
+        else:
+            order_amount = f"{_money_label(int(order.requested_amount_minor), currency)} requested"
         results.append(
             {
                 "id": str(order.pk),
@@ -509,7 +520,8 @@ def lookup_primary_orders(
                     "loan_title": str(getattr(loan, "title", "")),
                     "status": str(order.status),
                     "requested_amount_minor": int(order.requested_amount_minor),
-                    "allocated_amount_minor": int(order.allocated_amount_minor),
+                    "allocated_amount_minor": allocated_minor,
+                    "reserved_amount_minor": reserved_minor if allocated_minor > 0 else 0,
                     "currency": currency,
                 },
             }

@@ -218,6 +218,7 @@ import { adminFormDefaults } from "./adminFixtures";
 import { financialYearCheckResults, minorToUnits, unitsToMinor } from "./statementUnits";
 import { withIdempotencyKey } from "./adminIdempotency";
 import { DeclarationReviewsCard, InvestorComplianceCard, SecurityProofsPanel, StaffRolesCard } from "./ComplianceDeclarations";
+import { BorrowerInvestorPreviewModal } from "./BorrowerInvestorPreview";
 import { StoryEditor } from "./StoryEditor";
 import { emptyStory, type StoryDocument } from "../investorPortal/story";
 import { adminHref, navigateAdmin, useAdminParam, useAdminSegments } from "./adminRoute";
@@ -813,7 +814,8 @@ function AdminLookupInput({
   placeholder,
   hint,
   minLength = 3,
-  onSelect
+  onSelect,
+  display = lookupDisplay
 }: {
   label: string;
   value: string;
@@ -828,7 +830,10 @@ function AdminLookupInput({
   hint?: string;
   minLength?: number;
   onSelect?: (option: AdminLookupResult) => void;
+  /** The text of one result (default: label - meta (id)). */
+  display?: (option: AdminLookupResult) => string;
 }) {
+  const lookupDisplay = display;
   const listId = useId();
   const selected = options.find((option) => option.id === value) ?? null;
   const queryIsUnselected = required && Boolean(query.trim()) && !value;
@@ -1112,29 +1117,55 @@ function WithdrawalLookupInput({
   );
 }
 
+/** What a primary order holds: the reserved money, or the amount asked for when nothing is reserved. */
+function primaryOrderAmount(option: AdminLookupResult) {
+  const payload = payloadRecord(option);
+  const number = (key: string) => (typeof payload[key] === "number" ? (payload[key] as number) : 0);
+  const reserved = number("reserved_amount_minor") || number("allocated_amount_minor");
+  return {
+    amountMinor: reserved || number("requested_amount_minor"),
+    currency: payloadString(option, "currency"),
+    kind: reserved ? "reserved" : "requested",
+    status: labelize(payloadString(option, "status"))
+  };
+}
+
+/**
+ * QA 2026-12-04: a result of the order search starts with the amount and the status. The
+ * browser cuts a long suggestion, and the amount was at its end, after the investor and the loan.
+ */
+function primaryOrderDisplay(option: AdminLookupResult) {
+  const order = primaryOrderAmount(option);
+  return `${order.currency} ${formatMoneyMinor(order.amountMinor, order.currency)} ${order.kind} · ${order.status} · ${option.label} (${option.id})`;
+}
+
 function PrimaryOrderLookupInput({
   value,
   onChange,
   query,
   onQueryChange,
+  onSelect,
   required = false
 }: {
   value: string;
   onChange: (value: string) => void;
   query: string;
   onQueryChange: (value: string) => void;
+  onSelect?: (option: AdminLookupResult) => void;
   required?: boolean;
 }) {
   const debouncedQuery = useDebouncedValue(query);
   const lookup = useAdminPrimaryOrderLookupData({ q: debouncedQuery, limit: 20 });
   return (
     <AdminLookupInput
+      display={primaryOrderDisplay}
       error={lookup.error}
       hint="Search by investor name, email, reference, loan title, or order UUID."
       label="Primary order"
       loading={lookup.isFetching}
       onChange={onChange}
       onQueryChange={onQueryChange}
+      onSelect={onSelect}
       options={lookup.data ?? []}
       placeholder="Investor, loan title, or order UUID"
       query={query}
@@ -1872,7 +1903,11 @@ export function FinanceOpsPanel() {
         <ReconciliationSnapshotForm />
         <WithdrawalOpsForm
           initialWithdrawalId={selectedWithdrawalId}
-          onCompleted={() => void queryClient.invalidateQueries()}
+          onCompleted={(withdrawalId) => {
+            // The page address does not keep a withdrawal that is done (a reload gave it back).
+            if (withdrawalId === selectedWithdrawalId) setSelectedWithdrawalId("");
+            void queryClient.invalidateQueries();
+          }}
         />
         <BorrowerDisbursementForm />
         <FxAdminOps />
@@ -2328,7 +2363,7 @@ function WithdrawalOpsForm({
   onCompleted
 }: {
   initialWithdrawalId?: string;
-  onCompleted?: () => void;
+  onCompleted?: (withdrawalId: string) => void;
 }) {
   return (
     <Card id="admin-withdrawal-execution" padded>
@@ -2480,7 +2515,8 @@ export function WithdrawalExecutionForm({
 }: {
   initialWithdrawalId?: string;
   allowLookup?: boolean;
-  onCompleted?: () => void;
+  /** Called with the withdrawal that was finalized or cancelled. */
+  onCompleted?: (withdrawalId: string) => void;
 }) {
   const businessDate = useAdminBusinessDate();
   const defaultWithdrawalId = initialWithdrawalId || adminFormDefaults.withdrawalId;
@@ -2496,30 +2532,46 @@ export function WithdrawalExecutionForm({
   const [reason, setReason] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  // QA 2026-12-04: a withdrawal that this form finalized or cancelled is done. The form does
+  // not keep it: the fields are empty again, and the form does not take the same withdrawal
+  // back from the page address.
+  const [doneWithdrawalId, setDoneWithdrawalId] = useState("");
+  function completed(doneId: string, message: string) {
+    setDoneWithdrawalId(doneId);
+    setWithdrawalId("");
+    setWithdrawalQuery("");
+    setBookingDate(businessDate);
+    setValueDate(businessDate);
+    setCollectionAccount("");
+    setBankReference("");
+    setPaymentReference("");
+    setEvidenceReference("");
+    setReason("");
+    setPreview(null);
+    setSuccess(`${message} Withdrawal ${doneId}.`);
+    onCompleted?.(doneId);
+  }
   const finalize = useV1LedgerAdminWithdrawalRequestsFinalizeCreate({
-    mutation: {
-      onSuccess: () => {
-        setSuccess("Withdrawal was finalized after bank execution.");
-        onCompleted?.();
-      }
-    }
+    mutation: { onSuccess: (_result, variables) => completed(variables.withdrawalRequestId, "Withdrawal was finalized after bank execution.") }
   });
   const cancel = useV1LedgerAdminWithdrawalRequestsCancelCreate({
-    mutation: {
-      onSuccess: () => {
-        setSuccess("Withdrawal was cancelled and its reserved balance was released.");
-        onCompleted?.();
-      }
-    }
+    mutation: { onSuccess: (_result, variables) => completed(variables.withdrawalRequestId, "Withdrawal was cancelled and its reserved balance was released.") }
   });
 
+  // A withdrawal named by the page address or by a task can be finalized or cancelled already
+  // (an old link, a reload). The form asks for its status and does not offer a closed one.
+  const initialLookup = useAdminWithdrawalLookupData({ q: initialWithdrawalId, limit: 5 }, Boolean(initialWithdrawalId));
+  const initialStatus = payloadString(initialLookup.data?.find((option) => option.id === initialWithdrawalId), "status");
+  const initialClosed = Boolean(initialStatus) && initialStatus !== "requested";
+
   useEffect(() => {
-    if (!initialWithdrawalId) return;
-    setWithdrawalId(initialWithdrawalId);
-    setWithdrawalQuery(initialWithdrawalId);
+    // A withdrawal that was done here is not offered again (the address can still name it).
+    if (!initialWithdrawalId || initialWithdrawalId === doneWithdrawalId) return;
+    setWithdrawalId(initialClosed ? "" : initialWithdrawalId);
+    setWithdrawalQuery(initialClosed ? "" : initialWithdrawalId);
     setPreview(null);
     setSuccess(null);
-  }, [initialWithdrawalId]);
+  }, [initialWithdrawalId, doneWithdrawalId, initialClosed]);
 
   function finalizeSubmit(event: FormEvent) {
     event.preventDefault();
@@ -2583,9 +2635,14 @@ export function WithdrawalExecutionForm({
         {finalize.error || cancel.error ? <Banner tone="bad" title="Withdrawal action failed">{errorMessage(finalize.error || cancel.error)}</Banner> : null}
         {preview ? <Banner tone="info" title="Preview action recorded">{preview}</Banner> : null}
         {success ? <Banner tone="ok" title="Withdrawal action completed">{success}</Banner> : null}
+        {initialClosed && !success ? (
+          <Banner tone="info" title="This withdrawal is closed">
+            Withdrawal {initialWithdrawalId} is already {labelize(initialStatus).toLowerCase()}. {allowLookup ? "Select a requested withdrawal." : "No action is necessary."}
+          </Banner>
+        ) : null}
         <div className="row gap-8 wrap">
-          <Button disabled={finalize.isPending || !bankReference.trim() || !evidenceReference.trim()} type="submit" variant="primary">Finalize withdrawal</Button>
-          <Button disabled={cancel.isPending} onClick={cancelSubmit} variant="danger">Cancel before execution</Button>
+          <Button disabled={finalize.isPending || !withdrawalId || !bankReference.trim() || !evidenceReference.trim()} type="submit" variant="primary">Finalize withdrawal</Button>
+          <Button disabled={cancel.isPending || !withdrawalId} onClick={cancelSubmit} variant="danger">Cancel before execution</Button>
         </div>
       </form>
   );
@@ -2936,6 +2993,8 @@ export function LoansPanel() {
   const [showOriginatorCreate, setShowOriginatorCreate] = useState(false);
   const [showOriginatorLoanCreate, setShowOriginatorLoanCreate] = useState(false);
   const [editingBorrower, setEditingBorrower] = useState<BorrowerEntity | null>(null);
+  // QA 2026-12-04: what investors see of a borrower, from the list and from the Edit form.
+  const [previewBorrower, setPreviewBorrower] = useState<BorrowerEntity | null>(null);
   const [creditFileBorrower, setCreditFileBorrower] = useState<BorrowerEntity | null>(null);
   const [editingOriginator, setEditingOriginator] = useState<LoanOriginator | null>(null);
   const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
@@ -3085,6 +3144,7 @@ export function LoansPanel() {
                         <div className="row gap-8 wrap" onClick={(event) => event.stopPropagation()}>
                           <Button onClick={() => setEditingBorrower(borrower)} size="sm">Edit</Button>
                           <Button onClick={() => setCreditFileBorrower(borrower)} size="sm">Credit file</Button>
+                          <Button onClick={() => setPreviewBorrower(borrower)} size="sm" variant="ghost">Preview as investor</Button>
                           <UnsupportedRemoveNote label="Borrower" />
                         </div>
                       </td>
@@ -3282,6 +3342,7 @@ export function LoansPanel() {
           />
         </Modal>
       ) : null}
+      {previewBorrower ? <BorrowerInvestorPreviewModal borrower={previewBorrower} onClose={() => setPreviewBorrower(null)} /> : null}
       {creditFileBorrower ? (
         <Modal title={`Credit file - ${creditFileBorrower.legal_name}`} onClose={() => setCreditFileBorrower(null)} wide>
           <BorrowerCreditFileEditor borrower={creditFileBorrower} />
@@ -4293,6 +4354,7 @@ function BorrowerEditForm({ borrower, onSaved }: { borrower: BorrowerEntity; onS
   const [revenue, setRevenue] = useState(borrower.revenue_last_year_minor === null ? "" : String(borrower.revenue_last_year_minor));
   const [profit, setProfit] = useState(borrower.profit_last_year_minor === null ? "" : String(borrower.profit_last_year_minor));
   const [story, setStory] = useState<StoryDocument>(emptyStory);
+  const [investorPreview, setInvestorPreview] = useState(false);
   const [storyReady, setStoryReady] = useState(true);
   const [note, setNote] = useState("");
   const [evidenceSummary, setEvidenceSummary] = useState("");
@@ -4361,7 +4423,10 @@ function BorrowerEditForm({ borrower, onSaved }: { borrower: BorrowerEntity; onS
           <span>Borrower ID</span>
           <code>{borrower.id}</code>
           <Chip tone={statusTone(borrower.kyb_status)}>{labelize(borrower.kyb_status)}</Chip>
+          {/* QA 2026-12-04: the saved record as investors see it (changes in this form show after "Save"). */}
+          <Button onClick={() => setInvestorPreview(true)} size="sm" variant="ghost">Preview as investor</Button>
         </div>
+        {investorPreview ? <BorrowerInvestorPreviewModal borrower={borrower} onClose={() => setInvestorPreview(false)} /> : null}
         <FieldGrid>
           <TextInput label="Legal name" onChange={setLegalName} required value={legalName} />
           <TextInput integer label="Year founded" onChange={setYearFounded} required value={yearFounded} />
@@ -5080,6 +5145,7 @@ type ManageLoanActionId =
   | "terminate"
   | "recovery_stages"
   | "credit_checks"
+  | "schedule"
   | "history"
   | "note";
 
@@ -5202,6 +5268,14 @@ const MANAGE_LOAN_ACTIONS: Array<{
     description:
       "Record what was done with its real date and, when it is known, what comes next. Lenders see the stages on their investment (U33-DEC-22).",
     statuses: ["late", "defaulted", "written_off"]
+  },
+  {
+    // QA 2026-12-04: after publication the schedule was visible on the investor page only.
+    id: "schedule",
+    title: "Repayment schedule",
+    description:
+      "The current schedule of the loan: each instalment with its due date, principal, interest, what is paid and what is open.",
+    statuses: ["draft", "published", "funding_close_failed", "funded", "active", "late", "defaulted", "repaid", "written_off", "cancelled"]
   },
   {
     id: "history",
@@ -5348,6 +5422,93 @@ function LoanScheduleReadonlyReview({
             </tfoot>
           </table>
         </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * QA 2026-12-04: the current repayment schedule of a loan in Manage, for every status (before,
+ * the admin saw it in "Publish loan" only). Read-only: the amounts of each instalment, what the
+ * borrower paid and what is open, with the status and the payment date.
+ */
+function LoanScheduleView({ loan, rows, loading, error }: { loan: Loan; rows: LoanInstallment[]; loading: boolean; error: unknown }) {
+  const sum = (pick: (row: LoanInstallment) => number) => rows.reduce((total, row) => total + pick(row), 0);
+  const paidMinor = (row: LoanInstallment) => (row.paid_principal_minor ?? 0) + (row.paid_interest_minor ?? 0);
+  const statusTones: Record<string, Tone> = { paid: "ok", overdue: "bad", late: "bad", due: "warn", partially_paid: "warn" };
+  return (
+    <div className="admin-schedule-review">
+      <div className="admin-subsection-header">
+        <div>
+          <h4>Repayment schedule</h4>
+          <p className="muted">The current schedule of the loan, as the server has it. Investors see their share of these instalments. Amounts in {loan.currency}.</p>
+        </div>
+        <div className="admin-schedule-summary">
+          <Chip tone="neutral">Version {loan.schedule_version}</Chip>
+          <Chip tone="neutral">{labelize(loan.repayment_type)}</Chip>
+          <Chip tone="neutral">{rows.length} rows</Chip>
+        </div>
+      </div>
+      {loading ? <Banner tone="info" title="Loading schedule">Fetching the current schedule.</Banner> : null}
+      {error ? <Banner tone="bad" title="Schedule unavailable">{errorMessage(error)}</Banner> : null}
+      {!loading && !error && rows.length === 0 ? <Empty icon="clock" title="No schedule rows">This loan has no schedule yet.</Empty> : null}
+      {rows.length ? (
+        <>
+          <div className="admin-schedule-metrics four">
+            <div className="admin-schedule-metric emphasis">
+              <span>Scheduled principal</span>
+              <strong><Money amountMinor={sum((row) => row.principal_minor)} currency={loan.currency} /></strong>
+            </div>
+            <div className="admin-schedule-metric">
+              <span>Scheduled interest</span>
+              <strong><Money amountMinor={sum((row) => row.interest_minor)} currency={loan.currency} /></strong>
+            </div>
+            <div className="admin-schedule-metric">
+              <span>Paid</span>
+              <strong><Money amountMinor={sum(paidMinor)} currency={loan.currency} /></strong>
+            </div>
+            <div className="admin-schedule-metric">
+              <span>Open</span>
+              <strong><Money amountMinor={sum((row) => row.outstanding_total_minor ?? 0)} currency={loan.currency} /></strong>
+            </div>
+          </div>
+          <div className="table-wrap admin-table-wrap">
+            <table aria-label="Repayment schedule" className="admin-table admin-schedule-table fit">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Due date</th>
+                  <th className="num">Principal</th>
+                  <th className="num">Interest</th>
+                  <th className="num">Paid</th>
+                  <th className="num">Open</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.id}>
+                    {/* A row that is not a plain instalment (for example a repayment in advance) keeps its label. */}
+                    <td>{row.label && !/^instal+ment \d+$/i.test(row.label) ? row.label : row.installment_number}</td>
+                    <td>
+                      {formatDate(row.due_date)}
+                      {row.original_due_date && row.original_due_date !== row.due_date ? <span className="muted"> (was {formatDate(row.original_due_date)})</span> : null}
+                    </td>
+                    <td className="num"><Money amountMinor={row.principal_minor} currency={loan.currency} showCurrency={false} /></td>
+                    <td className="num"><Money amountMinor={row.interest_minor} currency={loan.currency} showCurrency={false} /></td>
+                    <td className="num"><Money amountMinor={paidMinor(row)} currency={loan.currency} showCurrency={false} /></td>
+                    <td className="num"><Money amountMinor={row.outstanding_total_minor ?? 0} currency={loan.currency} showCurrency={false} /></td>
+                    <td>
+                      <Chip tone={statusTones[row.status] ?? "neutral"}>{labelize(row.status || (row.is_paid ? "paid" : "scheduled"))}</Chip>
+                      {row.payment_date ? <span className="muted"> {formatDate(row.payment_date)}</span> : null}
+                      {row.days_past_due > 0 && !row.is_paid ? <span className="muted"> {row.days_past_due} days late</span> : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       ) : null}
     </div>
   );
@@ -5560,6 +5721,9 @@ function ManageLoanModal({
   const [scanSelectedOnly, setScanSelectedOnly] = useState(true);
   const [orderId, setOrderId] = useState("");
   const [orderQuery, setOrderQuery] = useState("");
+  // QA 2026-12-04: the order that the admin selected, to show its amount and status.
+  const [selectedOrder, setSelectedOrder] = useState<AdminLookupResult | null>(null);
+  const releaseOrderFacts = selectedOrder && selectedOrder.id === orderId ? primaryOrderAmount(selectedOrder) : null;
   const [releaseReason, setReleaseReason] = useState("Campaign closed or order not funded.");
   // No default amount: the admin enters the recovered amount from the bank statement.
   const [recGross, setRecGross] = useState("");
@@ -5584,7 +5748,7 @@ function ManageLoanModal({
   const [success, setSuccess] = useState<string | undefined>();
   const loanId = loan.id;
   const scheduleQuery = useV1LoansAdminLoansScheduleList(loanId, {
-    query: { enabled: !isFixturePreview && action === "publish", staleTime: 0 }
+    query: { enabled: !isFixturePreview && (action === "publish" || action === "schedule"), staleTime: 0 }
   });
   const originalScheduleQuery = useV1LoansAdminLoansOriginalScheduleList(loanId, {
     query: { enabled: !isFixturePreview && action === "publish" && loan.is_refinancing, staleTime: 0 }
@@ -5914,6 +6078,10 @@ function ManageLoanModal({
               <strong>{active.title}</strong>
             </div>
 
+            {action === "schedule" ? (
+              <LoanScheduleView error={scheduleQuery.error} loading={loanScheduleLoading} loan={loan} rows={scheduleRows} />
+            ) : null}
+
             {action === "publish" && !loan.is_refinancing ? (
               <>
                 <LoanScheduleReadonlyReview
@@ -6056,16 +6224,32 @@ function ManageLoanModal({
                   <PrimaryOrderLookupInput
                     onChange={setOrderId}
                     onQueryChange={setOrderQuery}
+                    onSelect={setSelectedOrder}
                     query={orderQuery}
                     value={orderId}
                   />
                   <TextInput label="Release reason" onChange={setReleaseReason} value={releaseReason} />
                 </FieldGrid>
+                {releaseOrderFacts && selectedOrder ? (
+                  <div aria-label="Selected order" className="admin-context-bar" role="group">
+                    <span>Selected order</span>
+                    <strong><Money amountMinor={releaseOrderFacts.amountMinor} currency={releaseOrderFacts.currency} /> {releaseOrderFacts.kind}</strong>
+                    <Chip tone="neutral">{releaseOrderFacts.status}</Chip>
+                    <span>{selectedOrder.label}</span>
+                  </div>
+                ) : null}
                 <OperationConfirmButton
                   confirmLabel="Release balance"
                   description="Releasing an allocated order restores the original investor balance lots and reverses the loan-funding escrow reservation."
                   details={[
                     { label: "Order", value: orderId || "-" },
+                    ...(releaseOrderFacts && selectedOrder
+                      ? [
+                          { label: "Investor and loan", value: selectedOrder.label },
+                          { label: `Amount ${releaseOrderFacts.kind}`, value: <Money amountMinor={releaseOrderFacts.amountMinor} currency={releaseOrderFacts.currency} /> },
+                          { label: "Status", value: releaseOrderFacts.status }
+                        ]
+                      : []),
                     { label: "Reason", value: releaseReason }
                   ]}
                   disabled={releaseOrder.isPending || !orderId}
