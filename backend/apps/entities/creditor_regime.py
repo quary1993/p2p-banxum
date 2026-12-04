@@ -30,6 +30,7 @@ from backend.apps.entities.models import (
 from backend.apps.entities.services import BorrowerValidationError, _require_admin_actor
 from backend.apps.platform_core.domain import creditor_regime as rules
 from backend.apps.platform_core.domain.access import actor_ref_for_user
+from backend.apps.platform_core.domain.countries import is_switzerland
 from backend.apps.platform_core.domain.time import business_date, now_utc
 from backend.apps.platform_core.models import SnbReferenceRate
 from backend.apps.platform_core.services.audit import AuditCommand, record_audit_event
@@ -51,6 +52,40 @@ def _lock_regime(uid: str) -> SwissCreditorRegime:
         uid=uid, defaults={"mode": rules.MODE_SANDBOX}
     )
     return regime
+
+
+def check_borrower_identity_edit(
+    borrower: BorrowerEntity, *, previous_uid: str, previous_country: str
+) -> str:
+    """Under the borrower lock, keep open exposures with their UID. Return any UID to recheck."""
+    limits = _limits()
+    old_uid = limits.normalized_uid(previous_uid)
+    new_uid = limits.normalized_uid(borrower.uid)
+    was_swiss, now_swiss = is_switzerland(previous_country), is_switzerland(borrower.country)
+    if old_uid == new_uid and was_swiss == now_swiss:
+        return ""
+    has_direct_loan = borrower.loans.filter(
+        product_type="direct", status__in=limits.REGIME_LOAN_STATUSES
+    ).exists()
+    if (old_uid and old_uid != new_uid) or (was_swiss and not now_swiss):
+        message = (
+            "The Swiss UID and Swiss borrower status cannot be removed or replaced while "
+            "a financing or an external debt is open."
+        )
+        if has_direct_loan:
+            raise BorrowerValidationError(message)
+        if old_uid:
+            # The same UID lock protects other direct loans, originator offers and external debts.
+            _lock_regime(old_uid)
+            if limits.uid_loans(old_uid) or limits.active_external_debts(
+                old_uid, on=business_date(now_utc())
+            ).exists():
+                raise BorrowerValidationError(message)
+    if has_direct_loan and now_swiss and new_uid:
+        # A missing UID on an existing loan can be supplied. Count it under the destination lock.
+        _lock_regime(new_uid)
+        return str(new_uid)
+    return ""
 
 
 def regime_breach(uid: str) -> str:

@@ -261,3 +261,26 @@ def test_a_borrower_on_compliance_hold_stays_in_the_admin_list(
     assert everyone == {on_hold, free}
     assert only_held == {on_hold}
     assert only_free == {free}
+
+
+@pytest.mark.django_db
+def test_borrower_history_distinguishes_zero_and_false_from_empty(
+    client: Client, admin_user: Model
+) -> None:
+    client.force_login(cast(Any, admin_user))
+    borrower_id = _create_borrower(client, compliance_hold=True)
+    response = client.patch(
+        f"{BORROWERS_URL}{borrower_id}/",
+        {
+            "compliance_hold": False,
+            "assets_minor": 0,
+            "financials_currency": "CHF",
+        },
+        content_type="application/json",
+    )
+    assert response.status_code == 200, response.content
+    event = BorrowerEntityEvent.objects.get(
+        borrower_id=borrower_id, event_type=BorrowerEntityEventType.UPDATED
+    )
+    assert event.metadata["changes"]["assets_minor"] == {"previous": "", "new": "0"}
+    assert event.metadata["changes"]["compliance_hold"] == {"previous": "True", "new": "False"}

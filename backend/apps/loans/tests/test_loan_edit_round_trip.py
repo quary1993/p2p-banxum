@@ -15,6 +15,7 @@ import pytest
 from django.db.models import Model
 from django.test import Client
 from django.utils import timezone
+from freezegun import freeze_time
 
 from backend.apps.loans.api.serializers import LoanUpdateRequestSerializer
 from backend.apps.loans.models import (
@@ -103,6 +104,47 @@ def _listed_loan(client: Client, loan_id: str) -> dict[str, Any]:
     response = client.get(LOANS_URL)
     assert response.status_code == 200, response.content
     return next(row for row in response.json() if row["id"] == loan_id)
+
+
+@pytest.mark.django_db
+def test_non_schedule_edit_preserves_the_installments_and_historical_deadline(
+    client: Client,
+    admin_user: Model,  # noqa: F811
+) -> None:
+    with freeze_time("2026-12-01 10:00:00"):
+        client.force_login(cast(Any, admin_user))
+        loan_id = _create_draft(client, admin_user)
+        url = f"{LOANS_URL}{loan_id}/"
+        changed = client.patch(
+            url, {"payment_frequency": "quarterly"}, content_type="application/json"
+        )
+        assert changed.status_code == 200, changed.content
+        loan = Loan.objects.get(pk=loan_id)
+        version, first_due = loan.schedule_version, loan.first_payment_date
+        rows = list(loan.installments.order_by("pk").values())
+        payload = {
+            field: changed.json()[field]
+            for field in (
+                "principal_minor",
+                "interest_rate_bps",
+                "term_months",
+                "repayment_type",
+                "loan_start_date",
+                "funding_deadline",
+                "payment_frequency",
+                "grace_business_days",
+            )
+        }
+    with freeze_time("2027-03-01 10:00:00"):
+        client.force_login(cast(Any, admin_user))
+        updated = client.patch(
+            url, {**payload, "penalty_investor_share_bps": 8001}, content_type="application/json"
+        )
+    assert updated.status_code == 200, updated.content
+    loan.refresh_from_db()
+    assert loan.penalty_investor_share_bps == 8001
+    assert (loan.schedule_version, loan.first_payment_date) == (version, first_due)
+    assert list(loan.installments.order_by("pk").values()) == rows
 
 
 @pytest.mark.django_db

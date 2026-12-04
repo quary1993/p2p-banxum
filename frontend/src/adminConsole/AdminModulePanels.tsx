@@ -1242,9 +1242,10 @@ function SelectInput<T extends string>({
   return (
     <Field hint={hint} label={label}>
       <select aria-label={label} disabled={disabled} onChange={(event) => onChange(event.target.value as T)} value={value}>
+        {!value && !options.includes(value) ? <option disabled value="">Not set</option> : null}
         {shownOptions.map((option) => (
           <option key={option} value={option}>
-            {optionLabel(option)}
+            {options.includes(option) ? optionLabel(option) : labelize(option)}
           </option>
         ))}
       </select>
@@ -4372,7 +4373,7 @@ function BorrowerEditForm({ borrower, onPreview, onSaved }: { borrower: Borrower
   const [entityType, setEntityType] = useState<BorrowerEntityType>(borrower.entity_type as BorrowerEntityType);
   const [kybStatus, setKybStatus] = useState<BorrowerKybStatus>(borrower.kyb_status as BorrowerKybStatus);
   const [complianceHold, setComplianceHold] = useState(borrower.compliance_hold);
-  const [country, setCountry] = useState(borrower.country || "CH");
+  const [country, setCountry] = useState(borrower.country || "");
   const [city, setCity] = useState(borrower.city || "");
   const [employees, setEmployees] = useState(borrower.employees == null ? "" : String(borrower.employees));
   const [employeesYear, setEmployeesYear] = useState(borrower.employees_year == null ? "" : String(borrower.employees_year));
@@ -4388,7 +4389,7 @@ function BorrowerEditForm({ borrower, onPreview, onSaved }: { borrower: Borrower
   const [bankAccounts, setBankAccounts] = useState(bankAccountDetailsText(borrower.bank_account_details));
   const [kybAmlObservations, setKybAmlObservations] = useState(borrower.kyb_aml_observations || "");
   const [financialRisk, setFinancialRisk] = useState(borrower.financial_risk || "");
-  const [financialsCurrency, setFinancialsCurrency] = useState(borrower.financials_currency || "CHF");
+  const [financialsCurrency, setFinancialsCurrency] = useState(borrower.financials_currency || "");
   const [assets, setAssets] = useState(borrower.assets_minor === null ? "" : String(borrower.assets_minor));
   const [liabilities, setLiabilities] = useState(borrower.liabilities_minor === null ? "" : String(borrower.liabilities_minor));
   const [revenue, setRevenue] = useState(borrower.revenue_last_year_minor === null ? "" : String(borrower.revenue_last_year_minor));
@@ -4475,7 +4476,7 @@ function BorrowerEditForm({ borrower, onPreview, onSaved }: { borrower: Borrower
           <TextInput hint="Investor-facing. Give it together with its year, or leave both empty." integer label="Employees" onChange={setEmployees} value={employees} />
           <TextInput integer label="Employees year" onChange={setEmployeesYear} value={employeesYear} />
           <TextInput label="Registration number" onChange={setRegistrationNumber} value={registrationNumber} />
-          <TextInput hint="18.9: required for a Swiss borrower before publication." label="Swiss UID (CHE-123.456.789)" onChange={setUid} value={uid} />
+          <TextInput hint="You can add a missing UID. While a financing or external debt is open, you cannot replace or remove an existing UID or change the country from Switzerland." label="Swiss UID (CHE-123.456.789)" onChange={setUid} value={uid} />
           <TextInput label="Business classification" onChange={setBusinessClassification} value={businessClassification} />
           <TextInput label="Financials currency" onChange={setFinancialsCurrency} value={financialsCurrency} />
           <MoneyMinorInput currency={financialsCurrency} label="Assets minor units" onChange={setAssets} value={assets} />
@@ -4831,6 +4832,21 @@ const NEW_DIRECT_REPAYMENT_TYPES = Object.values(RepaymentTypeEnum).filter((valu
 type PaymentFrequencyValue = "monthly" | "quarterly" | "half_yearly" | "annual";
 const PAYMENT_FREQUENCIES: readonly PaymentFrequencyValue[] = ["monthly", "quarterly", "half_yearly", "annual"];
 
+function penaltyShareBps(value: string): number | undefined {
+  const parts = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(value.trim());
+  if (!parts) return undefined;
+  const bps = Number(parts[1] + (parts[2] ?? "").padEnd(2, "0"));
+  return bps <= 10_000 ? bps : undefined;
+}
+
+function loanEngineTermsError(grace: string, rate: string, shareBps: number | undefined) {
+  if (!/^\d+$/.test(grace.trim()) || Number(grace) > 30) return "Grace must be between 0 and 30 business days.";
+  if (!/^\d+(\.\d{1,4})?$/.test(rate.trim())) return "Penalty X must be a number with at most 4 decimals, for example 0.05.";
+  if (Number(rate) > 1) return "Penalty X must be between 0% and 1% per day.";
+  if (shareBps === undefined) return "The investors' share of penalty X must be between 0% and 100%, with at most 2 decimals.";
+  return "";
+}
+
 function parseCustomScheduleRows(text: string) {
   return text
     .split(/\r?\n/)
@@ -4865,6 +4881,8 @@ function LoanCreateForm({ defaultBorrowerId, onCreated }: { defaultBorrowerId: s
   const [graceDays, setGraceDays] = useState("0");
   const [penaltyRate, setPenaltyRate] = useState("0.05");
   const [penaltyInvestorSharePercent, setPenaltyInvestorSharePercent] = useState("100");
+  const shareBps = penaltyShareBps(penaltyInvestorSharePercent);
+  const engineTermsError = loanEngineTermsError(graceDays, penaltyRate, shareBps);
   const [customRows, setCustomRows] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | undefined>();
@@ -4884,6 +4902,7 @@ function LoanCreateForm({ defaultBorrowerId, onCreated }: { defaultBorrowerId: s
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (engineTermsError || shareBps === undefined) return;
     const data: LoanCreateRequest = {
       borrower_id: borrowerId,
       title,
@@ -4904,8 +4923,8 @@ function LoanCreateForm({ defaultBorrowerId, onCreated }: { defaultBorrowerId: s
       minimum_subscription_bps: minimumSubscriptionBps ? intValue(minimumSubscriptionBps) : 5000,
       payment_frequency: frequency,
       grace_business_days: intValue(graceDays),
-      penalty_daily_rate_percent: penaltyRate.trim() || "0",
-      penalty_investor_share_bps: Math.round(Number(penaltyInvestorSharePercent || "100") * 100),
+      penalty_daily_rate_percent: penaltyRate.trim(),
+      penalty_investor_share_bps: shareBps,
       ...(repaymentType === RepaymentTypeEnum.custom_schedule
         ? { manual_schedule_rows: parseCustomScheduleRows(customRows) }
         : {})
@@ -4978,7 +4997,8 @@ function LoanCreateForm({ defaultBorrowerId, onCreated }: { defaultBorrowerId: s
           />
         ) : null}
         <TextAreaInput label="Investor summary" onChange={setSummary} required value={summary} />
-        <ActionFooter mutation={mutation} previewMessage={preview} successMessage={success} submitLabel="Create loan draft" />
+        {engineTermsError ? <Banner tone="bad" title="Check the loan terms">{engineTermsError}</Banner> : null}
+        <ActionFooter disabled={Boolean(engineTermsError)} mutation={mutation} previewMessage={preview} successMessage={success} submitLabel="Create loan draft" />
       </form>
     </div>
   );
@@ -5031,14 +5051,8 @@ function LoanEditForm({ loan, onSaved }: { loan: Loan; onSaved?: () => void }) {
   const [penaltyInvestorSharePercent, setPenaltyInvestorSharePercent] = useState(
     decimalText(String((loan.penalty_investor_share_bps ?? 10_000) / 100))
   );
-  const penaltyShare = Number(penaltyInvestorSharePercent);
-  const engineTermsError = !engineLoan || !draft
-    ? ""
-    : !/^\d+(\.\d{1,4})?$/.test(penaltyRate.trim())
-      ? "Penalty X must be a number with at most 4 decimals, for example 0.05."
-      : !penaltyInvestorSharePercent.trim() || !Number.isFinite(penaltyShare) || penaltyShare < 0 || penaltyShare > 100
-        ? "The investors' share of penalty X must be between 0 and 100."
-        : "";
+  const shareBps = penaltyShareBps(penaltyInvestorSharePercent);
+  const engineTermsError = engineLoan && draft ? loanEngineTermsError(graceDays, penaltyRate, shareBps) : "";
   const [investorMessage, setInvestorMessage] = useState("");
   const [note, setNote] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
@@ -5090,7 +5104,7 @@ function LoanEditForm({ loan, onSaved }: { loan: Loan; onSaved?: () => void }) {
             payment_frequency: frequency,
             grace_business_days: intValue(graceDays),
             penalty_daily_rate_percent: penaltyRate.trim(),
-            penalty_investor_share_bps: Math.round(penaltyShare * 100)
+            penalty_investor_share_bps: shareBps
           }
         : {}),
       collateral_type: collateralType,
@@ -5146,7 +5160,7 @@ function LoanEditForm({ loan, onSaved }: { loan: Loan; onSaved?: () => void }) {
           <MoneyMinorInput currency={loan.currency} label="Collateral value minor" onChange={setCollateralValue} required value={collateralValue} />
           <SelectInput label="Risk rating" onChange={setRiskRating} options={Object.values(RiskRatingEnum)} value={riskRating} />
           <TextInput
-            hint="First installment: one month after loan start date."
+            hint={engineLoan ? "Installments follow the agreed payment schedule from the payout date." : "First installment: one month after loan start date."}
             label="Loan start date"
             onChange={setLoanStartDate}
             type="date"
@@ -5154,7 +5168,7 @@ function LoanEditForm({ loan, onSaved }: { loan: Loan; onSaved?: () => void }) {
           />
           {/* QA 2026-12-04: a loan always has a funding deadline; an emptied date was not sent and
               the old date stayed with no message. */}
-          <TextInput hint="Last inclusive subscription date; at most 50 days including today. Published funding terms cannot be extended." label="Funding deadline" onChange={setFundingDeadline} required={Boolean(loan.funding_deadline)} type="date" value={fundingDeadline ?? ""} />
+          <TextInput hint="Last inclusive subscription date; at most 50 days including today. Published funding terms cannot be extended." label="Funding deadline" onChange={setFundingDeadline} readOnly={!draft} required={Boolean(loan.funding_deadline)} type="date" value={fundingDeadline ?? ""} />
           <TextInput
             hint={
               loan.status === "draft"
@@ -5230,7 +5244,7 @@ function LoanEditForm({ loan, onSaved }: { loan: Loan; onSaved?: () => void }) {
         />
         <TextAreaInput label="Admin note" onChange={setNote} value={note} />
         {/* Beside the button that it stops, so the reason is on screen at the end of the form. */}
-        {engineTermsError ? <Banner tone="bad" title="Check the penalty terms">{engineTermsError}</Banner> : null}
+        {engineTermsError ? <Banner tone="bad" title="Check the loan terms">{engineTermsError}</Banner> : null}
         <ActionFooter disabled={Boolean(engineTermsError)} mutation={mutation} previewMessage={preview} successMessage={success} submitLabel="Save loan changes" />
       </form>
     </div>

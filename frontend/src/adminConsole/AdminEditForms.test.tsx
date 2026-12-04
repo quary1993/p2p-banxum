@@ -260,6 +260,12 @@ test("Edit shows the 18.6 terms of a loan draft and sends a changed frequency", 
   expect(within(form).getByRole("button", { name: "Save loan changes" })).toBeDisabled();
   fireEvent.change(field("Penalty X (% per day)"), { target: { value: "0.07" } });
 
+  const share = field("Investors' share of penalty X (%)");
+  for (const invalid of ["80.019", "1e2", "100.01"]) {
+    fireEvent.change(share, { target: { value: invalid } });
+    expect(within(form).getByRole("button", { name: "Save loan changes" })).toBeDisabled();
+  }
+  fireEvent.change(share, { target: { value: "80.01" } });
   fireEvent.change(field("Payment frequency"), { target: { value: "half_yearly" } });
   fireEvent.click(within(form).getByRole("button", { name: "Save loan changes" }));
 
@@ -269,7 +275,7 @@ test("Edit shows the 18.6 terms of a loan draft and sends a changed frequency", 
     payment_frequency: "half_yearly",
     grace_business_days: 2,
     penalty_daily_rate_percent: "0.07",
-    penalty_investor_share_bps: 8_000,
+    penalty_investor_share_bps: 8_001,
     minimum_subscription_bps: 6_500,
     funding_deadline: "2026-04-15"
   });
@@ -293,6 +299,7 @@ test("after publication the 18.6 terms are shown but cannot be changed or sent",
   const form = await openEdit("Published terms loan", "Edit loan - Published terms loan");
   expect(within(form).getByLabelText("Payment frequency")).toHaveValue("quarterly");
   expect(within(form).getByLabelText("Payment frequency")).toBeDisabled();
+  expect(within(form).getByLabelText("Funding deadline")).toHaveAttribute("readonly");
   expect(within(form).getByLabelText("Grace business days")).toHaveAttribute("readonly");
   expect(within(form).getByLabelText("Penalty X (% per day)")).toHaveAttribute("readonly");
   expect(within(form).getByLabelText("Investors' share of penalty X (%)")).toHaveAttribute("readonly");
@@ -305,6 +312,27 @@ test("after publication the 18.6 terms are shown but cannot be changed or sent",
   for (const key of ["payment_frequency", "grace_business_days", "penalty_daily_rate_percent", "penalty_investor_share_bps"]) {
     expect(patched[0]).not.toHaveProperty(key);
   }
+}, 30_000);
+
+test("editing a borrower does not fill in an unknown country or financial currency", async () => {
+  const borrower = { ...storedBorrower, country: "", financials_currency: "", assets_minor: null,
+    liabilities_minor: null, revenue_last_year_minor: null, profit_last_year_minor: null };
+  const patched: unknown[] = [];
+  server.use(adminUser(),
+    http.get("*/api/v1/entities/admin/borrowers/", () => HttpResponse.json([borrower])),
+    http.get("*/api/v1/loans/admin/loans/", () => HttpResponse.json([])),
+    http.get("*/api/v1/originator-claims/admin/originators/", () => HttpResponse.json([])),
+    http.patch("*/api/v1/entities/admin/borrowers/:id/", async ({ request }) => {
+      patched.push(await request.json());
+      return HttpResponse.json(borrower);
+    }));
+  renderAdmin("/admin/loans");
+  const form = await openEdit("Round Trip AG", "Edit borrower - Round Trip AG");
+  expect(within(form).getByLabelText("Country")).toHaveValue("");
+  expect(within(form).getByLabelText("Financials currency")).toHaveValue("");
+  fireEvent.change(within(form).getByLabelText("City"), { target: { value: "Basel" } });
+  fireEvent.click(within(form).getByRole("button", { name: "Save borrower changes" }));
+  await waitFor(() => expect(patched[0]).toMatchObject({ country: "", financials_currency: "", city: "Basel" }));
 }, 30_000);
 
 test("a dropdown shows the stored value when the value is not in its list", async () => {
@@ -329,5 +357,6 @@ test("a dropdown shows the stored value when the value is not in its list", asyn
   const form = await openEdit("Archive Originator", "Edit Loan Originator - Archive Originator");
   const status = within(form).getByLabelText("Status") as HTMLSelectElement;
   expect(status).toHaveValue("archived");
+  expect(status.selectedOptions[0]).toHaveTextContent("Archived");
   expect([...status.options].map((option) => option.value)).toEqual(["archived", "inactive", "active", "blocked"]);
 }, 30_000);
