@@ -405,18 +405,24 @@ def _set_if_changed(
 ) -> None:
     previous = getattr(borrower, field)
     if previous != value:
-        changes[field] = {"previous": str(previous or ""), "new": str(value or "")}
+        changes[field] = {
+            "previous": "" if previous is None else str(previous),
+            "new": "" if value is None else str(value),
+        }
         setattr(borrower, field, value)
 
 
 @transaction.atomic
 def update_borrower_entity(command: UpdateBorrowerEntityCommand) -> BorrowerEntity:
     _require_admin_actor(command.actor)
-    borrower = BorrowerEntity.objects.select_for_update().filter(id=command.borrower_id).first()
+    borrower = (
+        BorrowerEntity.objects.select_for_update(no_key=True).filter(id=command.borrower_id).first()
+    )
     if borrower is None:
         raise BorrowerValidationError("Borrower entity does not exist.")
 
     changes: dict[str, dict[str, str]] = {}
+    previous_uid, previous_country = borrower.uid, borrower.country
     previous_kyb_status = borrower.kyb_status
     if command.legal_name is not None:
         _set_if_changed(
@@ -574,44 +580,21 @@ def update_borrower_entity(command: UpdateBorrowerEntityCommand) -> BorrowerEnti
     ):
         raise BorrowerValidationError("A note or evidence summary is required for KYB changes.")
 
+    from backend.apps.entities import creditor_regime as borrower_regime
+
+    recheck_uid = ""
+    if "uid" in changes or "country" in changes:
+        recheck_uid = borrower_regime.check_borrower_identity_edit(
+            borrower, previous_uid=previous_uid, previous_country=previous_country
+        )
     borrower.updated_by_admin_id = command.actor.pk
-    borrower.save(
-        update_fields=[
-            "legal_name",
-            "year_founded",
-            "entity_type",
-            "kyb_status",
-            "compliance_hold",
-            "country",
-            "city",
-            "employees",
-            "employees_year",
-            "registration_number",
-            "business_classification",
-            "business_classification_public",
-            "registered_address",
-            "registered_address_public",
-            "operating_address",
-            "contact_info",
-            "contact_info_public",
-            "industry_activity",
-            "ownership_structure",
-            "beneficial_owners",
-            "directors_officers",
-            "authorized_signatories",
-            "bank_account_details",
-            "kyb_aml_observations",
-            "financial_risk",
-            "financials_currency",
-            "assets_minor",
-            "liabilities_minor",
-            "revenue_last_year_minor",
-            "profit_last_year_minor",
-            "investor_story",
-            "updated_by_admin_id",
-            "updated_at",
-        ]
-    )
+    # QA 2026-12-04: the saved fields are the changed fields. A fixed list left out the Swiss
+    # UID, so a UID added in "Edit" was recorded in the event but never stored.
+    borrower.save(update_fields=[*changes, "updated_by_admin_id", "updated_at"])
+    if recheck_uid:
+        borrower_regime.flag_regime_breach(
+            actor=command.actor, uid=recheck_uid, cause="Borrower identity corrected"
+        )
     event_type = (
         BorrowerEntityEventType.KYB_STATUS_CHANGED
         if "kyb_status" in changes

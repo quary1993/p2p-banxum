@@ -470,3 +470,63 @@ html.bxu[data-theme="dark"] .p99v2-facts .p99v2-interest small { color: #a9b0b6;
   html.bxu .p99v2-facts .p99v2-interest small { flex-basis: 100%; }
 }
 html.bxu .ps-table td small { white-space: normal; }
+
+/* ---------------------------------------------------------------------------------------------
+ * QA 2026-12-04: notices and dropdowns that did not follow the theme or the design.
+ */
+/* Dark theme: the design has dark colours for the warning, danger and success notices, but none
+   for the neutral ones (.alert-info, .alert-light). They kept the light box, and the text took
+   the light colour of the dark theme: white text on a white box (Overview, "Complete your
+   declarations" and "Re-verification due by ..."; the resale note of a holding). */
+html.bxu[data-theme="dark"] body.bxm-app :is(.alert-info, .alert-light) {
+  background-color: #23272c !important;
+  border-color: #343a40 !important;
+  color: #c9ced3 !important;
+}
+html.bxu[data-theme="dark"] body.bxm-app :is(.alert-info, .alert-light) :is(strong, .alert-link),
+html.bxu[data-theme="dark"] body.bxm-app :is(.alert-info, .alert-light) > .icon { color: #f3f5f4 !important; }
+/* Review & sign: the two document links are links (the design has buttons there), so they had
+   the base link colour, which is dark on the dark theme. */
+html.bxu .rd98-links a { color: var(--rd98-text); }
+
+/* One arrow for every dropdown of the investor area: the design's chevron in the colour of the
+   theme. Before: the arrow of .form-select kept its dark stroke on the dark theme (almost not
+   visible); the currency dropdown of "Add a bank account" had no arrow (the dialog's background
+   rule removed it); the sort of My investments, the registration dropdowns and the chapter
+   dropdown of the credit file had the browser's own arrow. */
+html.bxu {
+  --u33-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+html.bxu[data-theme="dark"] {
+  --u33-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23a9b0b6' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+html.bxu[data-theme="dark"] .form-select { --bs-form-select-bg-img: var(--u33-chevron); }
+html.bxu[data-edition="refined"] body.bxm-app .r75-profile-modal select.form-select {
+  background-image: var(--u33-chevron);
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+  background-size: 16px 12px;
+}
+html.bxu .mi64-sort,
+html.bxu .u04-account .ca-field select,
+html.bxu[data-responsive] body.bxm-app .r37-credit .m82-credit-nav select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: var(--u33-chevron);
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 14px 11px;
+}
+html.bxu .mi64-sort { padding-right: 36px; }
+html.bxu .u04-account .ca-field select { padding-right: 38px; }
+/* The country prefix is a narrow dropdown inside the phone field. */
+html.bxu .u04-account .ca-phone-input select { background-position: right 6px center; background-size: 12px 9px; padding-right: 22px; }
+html.bxu[data-responsive] body.bxm-app .r37-credit .m82-credit-nav select { padding-right: 36px; }
+/* My investments: "Status" and "Sort" are side by side; they had different borders. (The dark
+   theme sets its own border and fill for every dropdown, in the design's @layer bxm-dark.) */
+html.bxu .mi40 .bxm-mi-filter select { border-color: #e4e7eb; }
+/* Smart Invest, "More preferences": the two dropdowns had the base border (dark grey) and a white
+   fill beside the amount field of the same panel (light border, grey fill), and the second one
+   sat 2 px lower (its label has an info button). */
+html.bxu .si-setup-field .form-select { border-color: #e8eaed; background-color: #f5f6f7; }
+html.bxu .si-setup-field .si-select-label { min-height: 22px; }

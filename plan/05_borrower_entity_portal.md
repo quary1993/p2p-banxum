@@ -48,6 +48,8 @@ Borrower-facing self-service and borrower portal access are out of scope. The pl
 5. Borrower transactions assume completed offline KYB/AML. Explicit compliance holds and declined/manual-review decisions block transactions; absent or expired optional platform KYB records do not.
 6. Admin creates loan records under the borrower entity.
 
+Swiss borrower identity (decision of 4 December 2026): An admin can add a missing UID, including to a borrower with an open loan. The system checks the creditor limits under that UID. An admin cannot replace or remove an existing UID, or remove Swiss status, while a financing or an external debt is open. This includes Loan Originator offers under the same UID and failed funding rounds that still hold reservations. Other borrower details can still be edited. A draft with no open exposure can be corrected. A correction does not transfer creditor modes or external debts between UIDs.
+
 ### Admin Loan Record Creation
 
 1. Admin confirms borrower KYB/AML approval, borrower onboarding, and offline credit review are complete.

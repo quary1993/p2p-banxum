@@ -515,9 +515,12 @@ def _validate_original_loan_terms(
     )
 
 
-def _borrower_for_id(borrower_id: str) -> Model:
+def _borrower_for_id(borrower_id: str, *, lock: bool = False) -> Model:
     borrower_model = apps.get_model("entities", "BorrowerEntity")
-    borrower = cast(Model | None, borrower_model.objects.filter(id=borrower_id).first())
+    query = borrower_model.objects.filter(id=borrower_id)
+    if lock:
+        query = query.select_for_update(no_key=True)
+    borrower = cast(Model | None, query.first())
     if borrower is None:
         raise LoanValidationError("Borrower entity does not exist.")
     return borrower
@@ -1342,7 +1345,10 @@ def _set_if_changed(
 ) -> None:
     previous = getattr(loan, field)
     if previous != value:
-        changes[field] = {"previous": str(previous or ""), "new": str(value or "")}
+        changes[field] = {
+            "previous": "" if previous is None else str(previous),
+            "new": "" if value is None else str(value),
+        }
         setattr(loan, field, value)
 
 
@@ -1402,7 +1408,6 @@ def update_loan(command: UpdateLoanCommand) -> Loan:
             )
 
     changes: dict[str, dict[str, str]] = {}
-    schedule_needs_regeneration = command.manual_schedule_rows is not None
     if command.title is not None:
         _set_if_changed(
             loan=loan,
@@ -1440,7 +1445,6 @@ def update_loan(command: UpdateLoanCommand) -> Loan:
             value=new_principal,
             changes=changes,
         )
-        schedule_needs_regeneration = True
     if command.interest_rate_bps is not None:
         _set_if_changed(
             loan=loan,
@@ -1448,7 +1452,6 @@ def update_loan(command: UpdateLoanCommand) -> Loan:
             value=_validate_rate_bps(command.interest_rate_bps, "Interest rate"),
             changes=changes,
         )
-        schedule_needs_regeneration = True
     if command.term_months is not None:
         _set_if_changed(
             loan=loan,
@@ -1456,7 +1459,6 @@ def update_loan(command: UpdateLoanCommand) -> Loan:
             value=_validate_term(command.term_months),
             changes=changes,
         )
-        schedule_needs_regeneration = True
     if command.repayment_type is not None:
         _set_if_changed(
             loan=loan,
@@ -1466,7 +1468,6 @@ def update_loan(command: UpdateLoanCommand) -> Loan:
             ),
             changes=changes,
         )
-        schedule_needs_regeneration = True
     if command.collateral_type is not None:
         _set_if_changed(
             loan=loan,
@@ -1510,14 +1511,14 @@ def update_loan(command: UpdateLoanCommand) -> Loan:
             changes=changes,
         )
     funding_deadline = command.funding_deadline
-    if funding_deadline is not None:
+    if funding_deadline is not None and funding_deadline != loan.funding_deadline:
         _set_if_changed(
             loan=loan,
             field="funding_deadline",
             value=_resolve_funding_deadline(funding_deadline),
             changes=changes,
         )
-    if command.loan_start_date is not None:
+    if command.loan_start_date is not None and command.loan_start_date != loan.loan_start_date:
         _set_if_changed(
             loan=loan,
             field="loan_start_date",
@@ -1530,7 +1531,6 @@ def update_loan(command: UpdateLoanCommand) -> Loan:
             value=_derive_first_payment_date(loan.loan_start_date),
             changes=changes,
         )
-        schedule_needs_regeneration = True
     if command.interest_only_months is not None:
         _set_if_changed(
             loan=loan,
@@ -1538,7 +1538,6 @@ def update_loan(command: UpdateLoanCommand) -> Loan:
             value=command.interest_only_months,
             changes=changes,
         )
-        schedule_needs_regeneration = True
     if command.borrower_success_fee_bps is not None:
         _set_if_changed(
             loan=loan,
@@ -1661,7 +1660,6 @@ def update_loan(command: UpdateLoanCommand) -> Loan:
             _set_if_changed(loan=loan, field=cleared_field, value=None, changes=changes)
         _set_if_changed(loan=loan, field="original_repayment_type", value="", changes=changes)
 
-    engine_terms_changed = False
     for engine_field, engine_value in (
         ("payment_frequency", command.payment_frequency),
         ("grace_business_days", command.grace_business_days),
@@ -1684,15 +1682,22 @@ def update_loan(command: UpdateLoanCommand) -> Loan:
             raise LoanValidationError(
                 "Frequency, grace and penalty X can only be changed while the loan is a draft."
             )
-        if getattr(loan, engine_field) != engine_value and engine_field in {
-            "payment_frequency",
-            "grace_business_days",
-        }:
-            engine_terms_changed = True
         _set_if_changed(loan=loan, field=engine_field, value=engine_value, changes=changes)
-    if engine_terms_changed and is_engine_loan(loan):
-        schedule_needs_regeneration = True
 
+    # The admin form also sends unchanged terms. Only a new schedule input makes a version.
+    schedule_inputs = {
+        "principal_minor",
+        "interest_rate_bps",
+        "term_months",
+        "repayment_type",
+        "interest_only_months",
+        "loan_start_date",
+    }
+    if is_engine_loan(loan):
+        schedule_inputs.update({"payment_frequency", "grace_business_days"})
+    schedule_needs_regeneration = command.manual_schedule_rows is not None or not (
+        schedule_inputs.isdisjoint(changes)
+    )
     schedule_rows: list[ScheduleInstallmentDraft] | None = None
     if schedule_needs_regeneration and is_engine_loan(loan):
         manual_rows = command.manual_schedule_rows
@@ -1803,12 +1808,7 @@ def update_loan(command: UpdateLoanCommand) -> Loan:
 @transaction.atomic
 def publish_loan(command: PublishLoanCommand) -> Loan:
     _require_admin_actor(command.actor)
-    loan = (
-        Loan.objects.select_for_update(of=("self",))
-        .select_related("borrower")
-        .filter(id=command.loan_id)
-        .first()
-    )
+    loan = Loan.objects.select_for_update().filter(id=command.loan_id).first()
     if loan is None:
         raise LoanValidationError("Loan does not exist.")
     if loan.product_type != LoanProductType.DIRECT:
@@ -1817,6 +1817,10 @@ def publish_loan(command: PublishLoanCommand) -> Loan:
         )
     if loan.status != LoanStatus.DRAFT:
         raise LoanValidationError("Only draft loans can be published.")
+    if loan.borrower_id is None:
+        raise LoanValidationError("Borrower entity does not exist.")
+    # Serialize publication with borrower edits before reading the country, UID or compliance hold.
+    loan.borrower = cast(Any, _borrower_for_id(str(loan.borrower_id), lock=True))
     if not _borrower_can_transact(cast(Model, loan.borrower)):
         raise LoanValidationError(
             "Borrower has an explicit compliance hold or adverse KYB decision."

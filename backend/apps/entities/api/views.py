@@ -102,7 +102,12 @@ class BorrowerEntityListCreateView(APIView):
             return _admin_forbidden_response()
         serializer = BorrowerEntityListQuerySerializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
-        data: dict[str, Any] = serializer.validated_data
+        data: dict[str, Any] = dict(serializer.validated_data)
+        # QA 2026-12-04: a boolean that is absent from a query string validates as False, so
+        # the list without this filter showed only borrowers that are not on compliance hold.
+        # A borrower put on hold left the admin list and could not be opened again.
+        if "compliance_hold" not in request.query_params:
+            data.pop("compliance_hold", None)
         borrowers = _borrower_queryset_from_query(data)
         return Response(
             [serialize_borrower_entity(borrower) for borrower in borrowers[: data["limit"]]],
