@@ -125,6 +125,21 @@ The preferred deployment path is the manual GitHub Actions workflow:
 Actions -> Deploy -> Run workflow -> environment: staging | production | both
 ```
 
+Deploying the same commit again uses its existing successful push CI run. A redeploy
+does not start a new test suite. Select one environment and leave both seed options off
+unless a separate data change is intended.
+
+**Temporary test reuse.** By default, both the pull request and the merge run the full
+test suite. To enable reuse, set the repository Actions variable
+`BANXUM_CI_REUSE_PR_TESTS_UNTIL` to a UTC date (`YYYY-MM-DD`), at most seven days
+ahead. The last date is included. Remove the variable to turn reuse off immediately.
+For a merge to `main`, CI can reuse a successful same-repository PR run from the past
+six hours only if its tested files and both parent commits match. The main run links
+to that PR run in its summary. The remaining checks, including dependency audits and
+the Docker build, still run. If the evidence is missing, GitHub is unavailable, the
+date is invalid, or the test workflow or deployment tools changed, CI runs all tests.
+The deployment still requires a successful push CI run for the exact release commit.
+
 The workflow uploads the checked-out commit as a release archive, preserves the target
 environment's existing `infra/deploy/.env`, rebuilds only the BANXUM Compose project, and runs the
 server-local health check. It must use only the configured BANXUM SSH secrets and the directories /
