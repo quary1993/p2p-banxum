@@ -23,6 +23,7 @@ import {
   loanCount,
   maturityDate,
   nextPayment,
+  orderAccruedMinor,
   orderAmountMinor,
   overdueRows,
   projectedInterestMinor,
@@ -266,6 +267,12 @@ function FundingCard({ order, loan }: { order: PrimaryOrderPortal; loan: Marketp
       <div className="mi40-fund-amount">
         <small>{allocated ? t("Your reserved amount") : t("Requested · not reserved yet")}</small>
         <strong>{money(order.currency, orderAmountMinor(order))}</strong>
+        {/* 18.7 (QA 2026-12-04): the reserved price of a Loan Originator offer, in its two parts. */}
+        {orderAccruedMinor(order) > 0 ? (
+          <small className="mi40-fund-split">
+            {t("{principal} principal + {accrued} accrued interest", { principal: money(order.currency, order.allocated_amount_minor), accrued: money(order.currency, orderAccruedMinor(order)) })}
+          </small>
+        ) : null}
       </div>
       {loan ? (
         <div className="mi40-fund-terms">

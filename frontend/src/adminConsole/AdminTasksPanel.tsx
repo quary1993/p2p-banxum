@@ -46,6 +46,7 @@ import {
   useAdminLoanLookupData,
   useAdminPrimaryOrderLookupData,
   useAdminSecondaryListingLookupData,
+  taskEventAssigneeText,
   taskEventStatusText,
   objectTypeLabel,
   taskTypeLabel,
@@ -54,6 +55,7 @@ import {
   useAdminUserLookupData,
   useAdminWithdrawalLookupData
 } from "./data";
+import { useAdminSessionUser } from "./adminSessionUser";
 
 const taskTypeOptions = Object.values(TaskType);
 const taskStatusOptions = Object.values(TaskStatus);
@@ -247,7 +249,8 @@ function taskMatchesSearch(task: AdminTask, search: string) {
     task.related_object_id,
     task.task_type,
     task.status,
-    task.priority
+    task.priority,
+    task.assigned_admin_name ?? ""
   ].some((value) => value.toLowerCase().includes(normalized));
 }
 
@@ -256,7 +259,8 @@ function eventForPreview(
   eventType: string,
   previousStatus: string,
   newStatus: string,
-  note: string
+  note: string,
+  metadata: Record<string, unknown> = {}
 ): AdminTaskEvent {
   return {
     id: `preview-event-${task.id}-${Date.now()}`,
@@ -264,16 +268,18 @@ function eventForPreview(
     event_type: eventType,
     actor_user_id: "preview-admin",
     actor_account_type: "admin",
+    actor_name: "Preview admin",
     previous_status: previousStatus,
     new_status: newStatus,
     note,
-    metadata: { preview: true },
+    metadata: { preview: true, ...metadata },
     occurred_at: new Date().toISOString()
   };
 }
 
 export function AdminTasksPanel() {
   const today = useAdminBusinessDate();
+  const sessionUser = useAdminSessionUser();
   // Filters and the open task live in the URL (/admin/tasks/<taskId>?status=...).
   const [statusParam, setStatusParam] = useAdminParam("status");
   const [priorityParam, setPriorityParam] = useAdminParam("priority");
@@ -328,6 +334,7 @@ export function AdminTasksPanel() {
           priority: changes.priority ?? task.priority,
           status: nextStatus,
           assigned_admin_id: changes.clear_assigned_admin ? null : changes.assigned_admin_id ?? task.assigned_admin_id,
+          assigned_admin_name: changes.clear_assigned_admin ? "" : changes.assigned_admin_id ? (sessionUser?.name ?? "Preview admin") : task.assigned_admin_name,
           due_at: changes.clear_due_at ? null : changes.due_at ?? task.due_at,
           notes: changes.notes ?? task.notes,
           completion_note: changes.completion_note ?? task.completion_note,
@@ -341,10 +348,22 @@ export function AdminTasksPanel() {
             ...(events[taskId] ?? []),
             eventForPreview(
               nextTask,
-              previousStatus === nextStatus ? "updated" : "status_changed",
+              previousStatus !== nextStatus ? "status_changed" : nextTask.assigned_admin_id !== task.assigned_admin_id ? "assigned" : "updated",
               previousStatus,
               nextStatus,
-              changes.completion_note || changes.notes || "Task updated in preview mode."
+              changes.completion_note || changes.notes || "Task updated in preview mode.",
+              nextTask.assigned_admin_id !== task.assigned_admin_id
+                ? {
+                    changes: {
+                      assigned_admin_id: {
+                        previous: task.assigned_admin_id ?? "",
+                        new: nextTask.assigned_admin_id ?? "",
+                        previous_name: task.assigned_admin_name,
+                        new_name: nextTask.assigned_admin_name
+                      }
+                    }
+                  }
+                : undefined
             )
           ]
         }));
@@ -361,6 +380,7 @@ export function AdminTasksPanel() {
       priority: data.priority ?? "normal",
       status: "open",
       assigned_admin_id: data.assigned_admin_id ?? null,
+      assigned_admin_name: "",
       created_by_id: "preview-admin",
       due_at: data.due_at ?? null,
       notes: data.notes ?? "",
@@ -479,6 +499,7 @@ export function AdminTasksPanel() {
                   <th>Task</th>
                   <th>Status</th>
                   <th>Priority</th>
+                  <th>Assignee</th>
                   <th>Due</th>
                   <th>Related object</th>
                   <th>Updated</th>
@@ -495,6 +516,7 @@ export function AdminTasksPanel() {
                     </td>
                     <td><Chip status={task.status} tone={statusTone(task.status)}>{labelize(task.status)}</Chip></td>
                     <td><Chip dot={false} tone={priorityTone(task.priority)}>{labelize(task.priority)}</Chip></td>
+                    <td>{task.assigned_admin_id ? (task.assigned_admin_name || "Assigned") : <span className="muted">No one</span>}</td>
                     <td className="mono">{formatDateTime(task.due_at)}</td>
                     <td>
                       {task.related_object_type ? (
@@ -714,6 +736,27 @@ export function TaskDetailDrawer({
   refetchTasks: () => void;
 }) {
   const updateTask = useV1AdminOpsTasksPartialUpdate();
+  // QA 2026-12-04: who has the task. "Assign to me" and "Remove assignee" save at once and do
+  // not touch the other fields of the form.
+  const sessionUser = useAdminSessionUser();
+  const assignTask = useV1AdminOpsTasksPartialUpdate();
+  const assignedToMe = Boolean(sessionUser && task.assigned_admin_id === sessionUser.id);
+
+  function changeAssignee(payload: PatchedAdminTaskUpdateRequest) {
+    if (isFixturePreview) {
+      onPreviewUpdate(task.id, payload);
+      return;
+    }
+    assignTask.mutate(
+      { taskId: task.id, data: payload },
+      {
+        onSuccess: () => {
+          refetchTasks();
+          refetchEvents();
+        }
+      }
+    );
+  }
   // Resolving only closes the task; it never performs the underlying action.
   const [pendingResolve, setPendingResolve] = useState<Partial<TaskDraft> | null>(null);
   const [edits, setDraft] = useState<Partial<TaskDraft>>({});
@@ -815,7 +858,26 @@ export function TaskDetailDrawer({
           <ReviewRow label="Created" value={formatDateTime(task.created_at)} />
           <ReviewRow label="Updated" value={formatDateTime(task.updated_at)} />
           <ReviewRow label="Related object" value={task.related_object_type ? `${objectTypeLabel(task.related_object_type)} / ${task.related_object_id}` : "-"} />
+          <ReviewRow label="Assigned to" value={task.assigned_admin_id ? `${task.assigned_admin_name || "An admin"}${assignedToMe ? " (you)" : ""}` : "No one"} />
         </div>
+
+        <div className="admin-action-row">
+          {sessionUser && !assignedToMe ? (
+            <Button disabled={assignTask.isPending} onClick={() => changeAssignee({ assigned_admin_id: sessionUser.id })} size="sm" variant="primary">
+              Assign to me
+            </Button>
+          ) : null}
+          {task.assigned_admin_id ? (
+            <Button disabled={assignTask.isPending} onClick={() => changeAssignee({ clear_assigned_admin: true })} size="sm" variant="ghost">
+              Remove assignee
+            </Button>
+          ) : null}
+        </div>
+        {assignTask.error ? (
+          <Banner tone="bad" title="Could not change the assignee">
+            {errorMessage(assignTask.error)}
+          </Banner>
+        ) : null}
 
         <form className="admin-drawer-body" onSubmit={submitUpdate}>
           <Field label="Title">
@@ -933,7 +995,8 @@ export function TaskDetailDrawer({
                   </div>
                   <p>{event.note || "No note."}</p>
                   <span className="muted">
-                    {[taskEventStatusText(event), `by ${event.actor_account_type}`].filter(Boolean).join(" ")}
+                    {[taskEventStatusText(event), taskEventAssigneeText(event)].filter(Boolean).join(" · ")}
+                    {" "}by {event.actor_name ? `${event.actor_name} (${labelize(event.actor_account_type)})` : labelize(event.actor_account_type)}
                   </span>
                 </div>
               ))}

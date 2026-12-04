@@ -55,16 +55,14 @@ import {
 } from "./loanFacts";
 import { isOpenOrder } from "../portfolio/parts/investmentModel";
 import { repaymentOption } from "../portfolio/parts/smartInvestModel";
+import { emptyCustom, emptyFilters, readOpportunityView, writeOpportunityView, type CustomNumbers, type Filters, type NumberFilter, type Sort } from "./opportunityView";
 import { readStored, writeStored } from "./storage";
 import "./invest.css";
 
 type Layout = "cards" | "list";
-type Sort = "closing" | "newest" | "rate" | "term" | "funded";
-type Filters = { q: string; currency: string; minRate: number | null; maxTerm: number | null; security: string[]; maxLtv: number | null; country: string; repayment: string[]; originator: string };
 
 const LAYOUT_KEY = "banxum:marketplace-layout:v1";
 const DIRECT = "direct";
-const emptyFilters: Filters = { q: "", currency: "", minRate: null, maxTerm: null, security: [], maxLtv: null, country: "", repayment: [], originator: "" };
 const rateOptions = [5, 6, 7, 8, 9, 10, 12];
 const termOptions = [6, 12, 18, 24, 36, 48, 60];
 /** Design: "Up to 60%" / "Up to 70%" / "Up to 80%" (maximum loan-to-value, C06 figure). */
@@ -75,8 +73,6 @@ const repaymentGroups: Array<[value: string, label: string]> = [
   [SmartInvestRepaymentEnum.interest_only, "Periodic interest; principal at maturity"],
   [SmartInvestRepaymentEnum.at_maturity, "Principal and interest at maturity"]
 ];
-
-type NumberFilter = "minRate" | "maxTerm" | "maxLtv";
 
 /** A typed custom value (design bxm-op-custom: "7.5", "7,5"); null when empty or not a positive number. */
 function parseCustomNumber(text: string) {
@@ -168,11 +164,15 @@ export function OpportunitiesScreen({ initialMatchesOnly = false }: { initialMat
     ...(orders ?? []).filter(isOpenOrder).map((order) => order.loan_id)
   ]);
   const [layout, setLayoutState] = useState<Layout>(() => (readStored(LAYOUT_KEY) === "list" ? "list" : "cards"));
-  const [filters, setFilters] = useState<Filters>(emptyFilters);
+  // QA 2026-12-04: the filters, the search and the sort stay for the visit (opportunityView.ts),
+  // so "Back to opportunities" shows the list as the investor left it.
+  const [storedView] = useState(readOpportunityView);
+  const [filters, setFilters] = useState<Filters>(storedView?.filters ?? emptyFilters);
   const [panelOpen, setPanelOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [sort, setSort] = useState<Sort>("closing");
-  const [matchesOnly, setMatchesOnly] = useState(initialMatchesOnly);
+  const [sort, setSort] = useState<Sort>(storedView?.sort ?? "closing");
+  // A link to the Smart Invest matches (?matches=1) always shows the matches.
+  const [matchesOnly, setMatchesOnly] = useState(initialMatchesOnly || storedView?.matchesOnly === true);
   // The two multi-select menus (<details>) close on a click or tap outside them, as in the design.
   const securityMenu = useRef<HTMLDetailsElement>(null);
   const repaymentMenu = useRef<HTMLDetailsElement>(null);
@@ -204,7 +204,10 @@ export function OpportunitiesScreen({ initialMatchesOnly = false }: { initialMat
   };
   const update = (patch: Partial<Filters>) => setFilters((current) => ({ ...current, ...patch }));
   // Design "Custom…": the field shows a number input next to its unit; the typed text is kept here.
-  const [custom, setCustom] = useState<Record<NumberFilter, string | null>>({ minRate: null, maxTerm: null, maxLtv: null });
+  const [custom, setCustom] = useState<CustomNumbers>(storedView?.custom ?? emptyCustom);
+  useEffect(() => {
+    writeOpportunityView({ filters, sort, custom, matchesOnly });
+  }, [filters, sort, custom, matchesOnly]);
   const numberSelect = (key: NumberFilter, presets: number[]) => ({
     value: custom[key] !== null ? "custom" : filters[key] !== null && presets.includes(filters[key] as number) ? String(filters[key]) : "",
     onChange: (event: { target: { value: string } }) => {
@@ -276,7 +279,7 @@ export function OpportunitiesScreen({ initialMatchesOnly = false }: { initialMat
   const maxInvestors = openLoans.map((loan) => loan.max_investors).find((value): value is number => typeof value === "number");
   const clearAll = () => {
     setFilters(emptyFilters);
-    setCustom({ minRate: null, maxTerm: null, maxLtv: null });
+    setCustom(emptyCustom);
     setMatchesOnly(false);
   };
 

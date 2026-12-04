@@ -805,7 +805,8 @@ function InvestorShell({
     financialAccessAllowed ? balancesData : undefined,
     isFixturePreview && demoState === "frozen"
   );
-  const notifications = useNotificationsData(20, financialAccessAllowed).data;
+  // The bell asks for new notifications every minute while the tab is visible (QA 2026-12-04).
+  const notifications = useNotificationsData(20, financialAccessAllowed, 60_000).data;
   const marketplaceLoans = useMarketplaceLoansData(financialAccessAllowed).data ?? [];
   const profile = readonlyImpersonation.active
     ? {

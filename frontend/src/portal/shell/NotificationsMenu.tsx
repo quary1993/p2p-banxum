@@ -46,6 +46,9 @@ export function NotificationsMenu({
   const nav = usePortalNav();
   const unread = notifications?.unread_count ?? 0;
   const items = (notifications?.notifications ?? []).slice(0, MAX_ITEMS);
+  // QA 2026-12-04: the counter is for all notifications, the list for the most recent ones.
+  // Unread notifications that are older than the list are named, so the two always agree.
+  const olderUnread = Math.max(0, unread - items.filter((item) => item.unread).length);
   return (
     <Dropdown
       className="notification-dropdown me-n1"
@@ -131,7 +134,7 @@ export function NotificationsMenu({
                 nav.go("notifications");
               }}
             >
-              {t("View all notifications")} <NiIcon name="arrow-right" />
+              {olderUnread > 0 ? t("View all notifications ({count} older unread)", { count: olderUnread }) : t("View all notifications")} <NiIcon name="arrow-right" />
             </a>
           </div>
         </>

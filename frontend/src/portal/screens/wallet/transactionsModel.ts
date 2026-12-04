@@ -76,6 +76,47 @@ export function metadataText(entry: ActivityEntry, key: string): string {
   return typeof value === "string" ? value : "";
 }
 
+/** One part of the amount of a row (English label, translated by the page). */
+export type AmountPart = { label: string; amountMinor: number; minus?: boolean };
+
+/**
+ * QA 2026-12-04: the parts of the amount of a row, from the entry's metadata. A reservation or
+ * an investment in a Loan Originator offer: the principal and the accrued interest in the price
+ * (18.7). A resale: the price, the accrued interest and the fee (and, for a sold listing, the
+ * net amount credited). Empty when the amount has one part only.
+ */
+export function amountParts(entry: ActivityEntry): AmountPart[] {
+  const type = entry.activity_type;
+  const accrued = metadataNumber(entry, "accrued_interest_minor") ?? 0;
+  if (type === "primary_reservation" || type === "primary_reservation_released" || type === "primary_investment") {
+    const principal = metadataNumber(entry, "principal_minor");
+    return principal !== null && accrued > 0
+      ? [
+          { label: "Principal", amountMinor: principal },
+          { label: "Accrued interest in the price", amountMinor: accrued }
+        ]
+      : [];
+  }
+  const price = metadataNumber(entry, "transfer_price_minor");
+  if (price === null) return [];
+  const fee = metadataNumber(entry, "fee_minor") ?? 0;
+  const accruedPart: AmountPart[] = accrued > 0 ? [{ label: "Accrued interest", amountMinor: accrued }] : [];
+  if (type === "secondary_purchase") {
+    return [{ label: "Price", amountMinor: price }, ...accruedPart, ...(fee > 0 ? [{ label: "Buyer fee", amountMinor: fee }] : [])];
+  }
+  if (type === "secondary_sale" || type === "secondary_listing") {
+    const net = metadataNumber(entry, "net_proceeds_minor");
+    return [
+      { label: "Sale price", amountMinor: price },
+      ...accruedPart,
+      { label: "Seller fee", amountMinor: fee, minus: true },
+      // The amount of a sale row is the net amount; a sold listing shows its price.
+      ...(type === "secondary_listing" && net !== null ? [{ label: "Net amount credited", amountMinor: net }] : [])
+    ];
+  }
+  return [];
+}
+
 function maskedIban(value: string) {
   const compact = value.replace(/\s+/g, "");
   return compact.length > 8 ? `${compact.slice(0, 4)} •••• ${compact.slice(-4)}` : compact;

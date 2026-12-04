@@ -26,6 +26,7 @@ import {
   isOpenOrder,
   lifetimeInterestMinor,
   maturityDate,
+  orderAccruedMinor,
   orderAmountMinor,
   principalReturnedMinor
 } from "./parts/investmentModel";
@@ -228,6 +229,7 @@ function HoldingView({ holding, focus }: { holding: Holding; focus: boolean }) {
                     <div className="p99v2-interest">
                       <span>{t("Projected total interest")}</span>
                       <strong>{money(lifetime)}</strong>
+                      {(holding.bought_accrued_interest_minor ?? 0) > 0 ? <small>{t("Interest earned. The accrued interest that you paid in the price is not in this amount.")}</small> : null}
                     </div>
                   ) : null}
                 </div>
@@ -236,6 +238,13 @@ function HoldingView({ holding, focus }: { holding: Holding; focus: boolean }) {
                     <Record label={t("Initial investment")} value={money(holding.original_principal_minor)} />
                     {isClaim && loan.maturity_date ? <Record label={t("Matures")} value={formatDate(loan.maturity_date)} /> : <Record label={t("Term")} value={monthsText(loan.term_months)} />}
                   </dl>
+                  {(holding.bought_accrued_interest_minor ?? 0) > 0 ? (
+                    // 18.7 (QA 2026-12-04): the price of a Loan Originator offer, in its two parts.
+                    <dl className="u102-record-row">
+                      <Record label={t("Price paid")} value={money(holding.acquisition_cash_consideration_minor ?? holding.original_principal_minor + (holding.bought_accrued_interest_minor ?? 0))} />
+                      <Record label={t("Accrued interest in the price")} value={money(holding.bought_accrued_interest_minor ?? 0)} />
+                    </dl>
+                  ) : null}
                   <dl className="u102-record-row">
                     <Record label={holding.source_type === "secondary_market" ? t("Bought on") : t("Invested on")} value={formatDate(holding.assignment_effective_at)} />
                     <Record label={t("Investment type")} value={investmentTypeText(loan.product_type, holding.source_type)} />
@@ -339,6 +348,13 @@ function ReservedView({ order }: { order: PrimaryOrderPortal }) {
                     <Record label={allocated ? t("Reserved on") : t("Requested on")} value={formatDate(reservedOn)} />
                     {closes ? <Record label={t("Expected closing")} value={formatDate(closes)} /> : null}
                   </dl>
+                  {orderAccruedMinor(order) > 0 ? (
+                    // 18.7 (QA 2026-12-04): the reserved price of a Loan Originator offer, in its two parts.
+                    <dl className="u102-record-row">
+                      <Record label={t("Principal")} value={money(order.allocated_amount_minor)} />
+                      <Record label={t("Accrued interest in the price")} value={money(orderAccruedMinor(order))} />
+                    </dl>
+                  ) : null}
                   {order.allocated_amount_minor > 0 && order.allocated_amount_minor < order.requested_amount_minor ? (
                     <dl className="u102-record-row u102-single">
                       <Record label={t("Requested amount")} value={money(order.requested_amount_minor)} />

@@ -9,6 +9,7 @@ import { ALL_SECURED_TYPES } from "./labels";
 import {
   BANXUM_SOURCE,
   DEFAULT_PREFERENCES,
+  countryChoices,
   hasEffectiveCriterion,
   matchesPreferences,
   preferencesFromRule,
@@ -172,5 +173,17 @@ describe("repayments (18.3)", () => {
     expect(hasEffectiveCriterion(preferences({ repayment: ["at_maturity"] }))).toBe(true);
     expect(hasEffectiveCriterion(preferences({ repayment: ["interest_only", "principal_and_interest", "at_maturity"] }))).toBe(false);
     expect(requestFromPreferences(preferences({ repayment: ["interest_only"] })).repayment).toEqual(["interest_only"]);
+  });
+});
+
+describe("country options (QA 2026-12-04)", () => {
+  test("a country shows one time, also with two spellings", () => {
+    const choice = countryChoices(["France", "FR", "Switzerland", "ch"], ["AT", "FR", "CH", "Switzerland", null, "Schweiz", "schweiz "]);
+    expect(choice.selected).toEqual(["FR", "CH"]);
+    expect(choice.values).toEqual(["FR", "CH", "AT", "Schweiz"]);
+  });
+
+  test("no saved country gives no selection", () => {
+    expect(countryChoices([], ["IT"])).toEqual({ selected: [], values: ["IT"] });
   });
 });

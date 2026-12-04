@@ -9884,6 +9884,9 @@ components:
           type: string
           format: uuid
           nullable: true
+        assigned_admin_name:
+          type: string
+          readOnly: true
         created_by_id:
           type: string
           format: uuid
@@ -9917,6 +9920,7 @@ components:
           readOnly: true
       required:
       - assigned_admin_id
+      - assigned_admin_name
       - completed_at
       - completion_note
       - created_at
@@ -9980,6 +9984,9 @@ components:
           format: uuid
         actor_account_type:
           type: string
+        actor_name:
+          type: string
+          readOnly: true
         previous_status:
           type: string
         new_status:
@@ -9992,6 +9999,7 @@ components:
           format: date-time
       required:
       - actor_account_type
+      - actor_name
       - actor_user_id
       - event_type
       - id
@@ -21940,6 +21948,12 @@ components:
           type: integer
         allocated_amount_minor:
           type: integer
+        accrued_interest_minor:
+          type: integer
+          readOnly: true
+        reserved_amount_minor:
+          type: integer
+          readOnly: true
         currency:
           type: string
         document_acceptance_id:
@@ -21988,6 +22002,7 @@ components:
           type: string
           format: date-time
       required:
+      - accrued_interest_minor
       - admin_notes
       - allocated_amount_minor
       - allocated_at
@@ -22007,6 +22022,7 @@ components:
       - released_at
       - requested_amount_minor
       - reservation_journal_entry_id
+      - reserved_amount_minor
       - status
       - updated_at
     PrimaryInvestmentOrderAllocateRequest:
@@ -22283,6 +22299,14 @@ components:
           type: integer
         allocated_amount_minor:
           type: integer
+        accrued_interest_minor:
+          type: integer
+          description: '18.7: accrued interest in the price of a Loan Originator offer
+            (0 for other loans).'
+        reserved_amount_minor:
+          type: integer
+          description: 'What the order reserved: the allocated principal plus the
+            accrued interest.'
         currency:
           type: string
         created_at:
@@ -22301,6 +22325,7 @@ components:
           format: date-time
           nullable: true
       required:
+      - accrued_interest_minor
       - allocated_amount_minor
       - allocated_at
       - closed_at
@@ -22312,6 +22337,7 @@ components:
       - loan_title
       - released_at
       - requested_amount_minor
+      - reserved_amount_minor
       - status
     PrimaryOrdersPortal:
       type: object

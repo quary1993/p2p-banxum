@@ -5,6 +5,7 @@
 // recovery stages (U33-DEC-22) and the public loan notes, newest first. No rating or opinion.
 // Each check shows the design's chip ("Received" or "Reviewed"); "Reporting over the loan term"
 // appears when the team recorded a reporting plan, marked as proposed or agreed.
+import { ApiClientError } from "../../../../api/client/httpClient";
 import type { MarketplaceLoanDetail } from "../../../../api/generated/banxumApi";
 import { useT } from "../../../../i18n";
 import { useLoanRiskNotesData } from "../../../../investorPortal/data";
@@ -27,6 +28,9 @@ export function ChecksAndUpdates({ loan }: { loan: MarketplaceLoanDetail }) {
   const stages = loan.recovery_stages;
   const plan = loan.reporting_plan && loan.reporting_plan.milestones.length ? loan.reporting_plan : null;
   const notesQuery = useLoanRiskNotesData(loan.loan_id);
+  // QA 2026-12-04: a refusal (403) is not a failure. The server gives the updates of a loan that
+  // is not public (for example Coming soon) to its holders only: such a loan has no update to show.
+  const notesFailed = notesQuery.isError && !(notesQuery.error instanceof ApiClientError && notesQuery.error.status === 403);
   const notes = [...(notesQuery.data ?? [])]
     .filter((note) => note.visibility === "public")
     .sort((left, right) => right.occurred_at.localeCompare(left.occurred_at));
@@ -111,7 +115,7 @@ export function ChecksAndUpdates({ loan }: { loan: MarketplaceLoanDetail }) {
             ))}
           </ol>
         ) : (
-          <p className="bxm-muted">{notesQuery.isError ? t("The loan updates could not be loaded.") : t("No update has been published for this loan yet.")}</p>
+          <p className="bxm-muted">{notesFailed ? t("The loan updates could not be loaded.") : t("No update has been published for this loan yet.")}</p>
         )}
       </section>
     </>

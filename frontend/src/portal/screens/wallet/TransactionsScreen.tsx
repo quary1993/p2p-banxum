@@ -18,6 +18,7 @@ import { downloadTextFile } from "./parts/downloads";
 import { rich } from "./parts/rich";
 import { fetchTransactionsCsv, useTransactionsData } from "./transactionsData";
 import {
+  amountParts,
   choiceToPeriod,
   metadataNumber,
   metadataText,
@@ -70,12 +71,16 @@ function TransactionDetail({ row, onClose }: { row: ScreenRow; onClose: () => vo
   const fee = metadataNumber(entry, "fee_minor");
   const iban = metadataText(entry, "destination_iban");
   const description = t(row.description.text, row.description.vars);
+  // QA 2026-12-04: the parts of the amount (principal + accrued interest of a Loan Originator
+  // price; price, accrued interest and fee of a resale).
+  const parts = amountParts(entry);
   const items: Array<[string, string | null]> = [
     [t("Date"), formatDateTime(entry.occurred_at)],
     [t("Amount"), row.amountMinor ? money(row.amountMinor) : null],
+    ...parts.map((part): [string, string | null] => [t(part.label), `${part.minus ? "− " : ""}${money(part.amountMinor) ?? ""}`]),
     [t("Principal"), principal !== null && (row.group === "repayment" || row.group === "recovery") ? money(principal) : null],
     [t("Interest"), interest !== null && (row.group === "repayment" || row.group === "recovery") ? money(interest) : null],
-    [t("Fee"), fee ? money(fee) : null],
+    [t("Fee"), fee && parts.length === 0 ? money(fee) : null],
     [t("To"), iban || null],
     [t("Status"), t(row.status)],
     [t("Available balance after"), row.availableAfter !== null ? money(row.availableAfter) : null],
@@ -329,6 +334,7 @@ export function TransactionsScreen() {
           <tbody>
             {rows.map((row) => {
               const description = t(row.description.text, row.description.vars);
+              const parts = row.entry.currency ? amountParts(row.entry) : [];
               return (
                 <tr
                   aria-label={[t(row.label), description, formatDate(row.entry.occurred_at)].filter(Boolean).join(" · ")}
@@ -346,6 +352,11 @@ export function TransactionsScreen() {
                         <strong>{t(row.label)}</strong>
                         <span className={`tr-status r31m-status ${row.pending ? "tr-reserved" : ""}`.trim()}>{row.pending ? <i /> : null}{t(row.status)}</span>
                         {description ? <small>{description}</small> : null}
+                        {parts.length > 0 ? (
+                          <small className="wl-amount-parts">
+                            {parts.map((part) => `${t(part.label)} ${part.minus ? "− " : ""}${formatMoneyLabel(row.entry.currency ?? "", part.amountMinor)}`).join(" · ")}
+                          </small>
+                        ) : null}
                         {/* Activity kept from before a QA environment reset stays visible and is marked. */}
                         {row.entry.archived_at ? <small className="wl-qa-note">{t("Before QA reset")}</small> : null}
                       </div>

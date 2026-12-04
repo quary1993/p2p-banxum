@@ -20,7 +20,9 @@ import {
   nextPayment,
   principalAfterRows,
   principalReturnedMinor,
-  projectedInterestMinor
+  projectedInterestMinor,
+  boughtAccruedOutstandingMinor,
+  interestPartsByRow
 } from "./investmentModel";
 import { downloadSchedule, hasScheduleRows } from "./investmentsCsv";
 import { cadenceText } from "./labels";
@@ -41,6 +43,10 @@ export function InvestmentPayments({ holding }: { holding: Holding }) {
   const [filter, setFilter] = useState<ScheduleFilter>("all");
   const next = nextPayment(holding);
   const future = projectedInterestMinor(holding);
+  // 18.7 (QA 2026-12-04): the accrued interest bought in the price of a Loan Originator offer.
+  // The schedule rows are the cash to come; the part that gives back the price is named.
+  const boughtOutstanding = boughtAccruedOutstandingMinor(holding);
+  const boughtReturnByRow = new Map(interestPartsByRow(holding).map((part) => [part.row.loan_installment_id, part.boughtReturnMinor]));
   const rows = principalAfterRows(holding);
   const counts = installmentCounts(holding);
   const receivedInterest = interestReceivedMinor(holding);
@@ -49,6 +55,14 @@ export function InvestmentPayments({ holding }: { holding: Holding }) {
   const paidRows: HoldingReceivedPayment[] = holding.received_payments ?? [];
   // Received money without per-payment rows (records from before 18.3) stays one total row.
   const showReceivedTotal = hasReceived && paidRows.length === 0;
+  // The payments received gave the bought interest back, the oldest first (as the server counts it).
+  const boughtReturnByPaid = new Map<HoldingReceivedPayment, number>();
+  let boughtLeft = holding.bought_accrued_interest_minor ?? 0;
+  for (const payment of [...paidRows].sort((left, right) => left.paid_on.localeCompare(right.paid_on))) {
+    const part = Math.min(boughtLeft, Math.max(0, payment.interest_minor));
+    boughtLeft -= part;
+    if (part > 0) boughtReturnByPaid.set(payment, part);
+  }
   const showPaid = filter !== "upcoming";
   const showUpcoming = filter !== "paid" && projectable;
   const paidCount = paidRows.length + (showReceivedTotal ? 1 : 0);
@@ -119,6 +133,9 @@ export function InvestmentPayments({ holding }: { holding: Holding }) {
                   <td data-m82-label={t("Principal")}>{formatMoneyMinor(payment.principal_minor, currency)}</td>
                   <td data-m82-label={t("Interest")}>
                     {formatMoneyMinor(payment.interest_minor, currency)}
+                    {boughtReturnByPaid.has(payment) ? (
+                      <small>{t("Includes {amount} accrued interest that you paid in the price", { amount: formatMoneyMinor(boughtReturnByPaid.get(payment) ?? 0, currency) })}</small>
+                    ) : null}
                     {payment.penalty_minor > 0 ? <small>{t("+ {amount} late-payment penalty", { amount: formatMoneyMinor(payment.penalty_minor, currency) })}</small> : null}
                   </td>
                   <td data-m82-label={t("Total")}><strong>{formatMoneyMinor(payment.total_minor, currency)}</strong></td>
@@ -167,7 +184,12 @@ export function InvestmentPayments({ holding }: { holding: Holding }) {
                         {isNext ? <small>{t("Next payment")}</small> : null}
                       </td>
                       <td data-m82-label={t("Principal")}>{formatMoneyMinor(row.projected_principal_minor, currency)}</td>
-                      <td data-m82-label={t("Interest")}>{formatMoneyMinor(row.projected_interest_minor, currency)}</td>
+                      <td data-m82-label={t("Interest")}>
+                        {formatMoneyMinor(row.projected_interest_minor, currency)}
+                        {(boughtReturnByRow.get(row.loan_installment_id) ?? 0) > 0 ? (
+                          <small>{t("Includes {amount} accrued interest that you paid in the price", { amount: formatMoneyMinor(boughtReturnByRow.get(row.loan_installment_id) ?? 0, currency) })}</small>
+                        ) : null}
+                      </td>
                       <td data-m82-label={t("Total")}><strong>{formatMoneyMinor(row.projected_total_minor, currency)}</strong></td>
                       <td>
                         {overdue ? (
@@ -241,6 +263,11 @@ export function InvestmentPayments({ holding }: { holding: Holding }) {
           <span className="r84-label">{t("Interest to be received")}</span>
           <div className="r84-amount"><small>{currency}</small><strong>{formatMoneyMinor(future ?? 0, currency)}</strong></div>
           <span className="r84-projected">{t("Projected")}</span>
+          {boughtOutstanding > 0 ? (
+            <span className="r84-bought-note">
+              {t("Net of {amount} accrued interest that you paid in the price. It comes back with the next payment and is not earnings.", { amount: money(boughtOutstanding) })}
+            </span>
+          ) : null}
         </div>
         <div className="r84-next">
           <span className="r84-label">{t("Next payment")}</span>

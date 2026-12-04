@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass
 from datetime import date, datetime
 from decimal import Decimal
@@ -1208,7 +1208,9 @@ def _investor_notification_entries(actor: Model, *, window: int) -> list[dict[st
         .exclude(_IN_APP_OFF_DELIVERY)
         .select_related("outbox_message")
         .defer("body_html")
-        .order_by("-outbox_message__created_at", "-created_at", "-id")[: window * 3]
+        .order_by("-outbox_message__created_at", "-outbox_message_id", "-created_at", "-id")[
+            : window * 3
+        ]
     ):
         key = str(record.outbox_message_id)
         if key not in latest_records:
@@ -1272,7 +1274,11 @@ def _investor_notification_entries(actor: Model, *, window: int) -> list[dict[st
             }
         )
 
-    entries.sort(key=lambda item: item["created_at"], reverse=True)
+    # Newest first. Messages of the same instant (several notices of one action, or a pinned
+    # QA clock) are ordered by their outbox number, which only grows: the newest notice is
+    # always first, also when its email is not sent yet (regression 2026-12-04: the bell
+    # counted a new notice that its list of the most recent ones did not show).
+    entries.sort(key=lambda item: (item["created_at"], item["outbox_message_id"]), reverse=True)
     return entries[:window]
 
 
@@ -1312,7 +1318,7 @@ def _investor_notification_index(actor: Model, *, window: int) -> list[tuple[int
         delivery_model.objects.filter(recipient_email=email, topic__startswith="email.")
         .exclude(topic__in=SELF_TRIGGERED_EMAIL_TOPICS)
         .exclude(_IN_APP_OFF_DELIVERY)
-        .order_by("-outbox_message__created_at", "-created_at", "-id")
+        .order_by("-outbox_message__created_at", "-outbox_message_id", "-created_at", "-id")
         .values_list("outbox_message_id", "topic", "outbox_message__created_at")[: window * 3]
     ):
         if outbox_message_id not in rows:
@@ -1326,7 +1332,8 @@ def _investor_notification_index(actor: Model, *, window: int) -> list[tuple[int
         .values_list("id", "topic", "created_at")[:window]
     ):
         rows[int(outbox_id)] = (created_at, str(topic))
-    ordered = sorted(rows.items(), key=lambda item: item[1][0], reverse=True)[:window]
+    # The same order as the list (newest first, then the outbox number).
+    ordered = sorted(rows.items(), key=lambda item: (item[1][0], item[0]), reverse=True)[:window]
     return [(message_id, topic) for message_id, (_created_at, topic) in ordered]
 
 
@@ -2198,6 +2205,25 @@ def _investor_activity_entries(
     listing_model = _model("secondary_market", "SecondaryMarketListing")
     purchase_model = _model("secondary_market", "SecondaryMarketPurchase")
     fx_exchange_model = _model("fx", "FxExchange")
+    # QA 2026-12-04: the money of a resale shows one time. The sale row has the price, the
+    # seller fee and the amount credited; the balance lot of the same proceeds was a second
+    # row with the same amount. A sold listing carries the same parts in its details.
+    sales_by_listing = {
+        str(sale["listing_id"]): sale
+        for sale in purchase_model.objects.filter(seller_user_id=investor_user_id).values(
+            "listing_id",
+            "seller_balance_lot_id",
+            "transfer_price_minor",
+            "accrued_interest_minor",
+            "maker_fee_minor",
+            "seller_net_proceeds_minor",
+        )
+    }
+    sale_lot_ids = [
+        sale["seller_balance_lot_id"]
+        for sale in sales_by_listing.values()
+        if sale["seller_balance_lot_id"]
+    ]
     for lot in (
         lot_model.objects.filter(
             investor_user_id=investor_user_id,
@@ -2210,6 +2236,7 @@ def _investor_activity_entries(
                 "penalty_reversal",
             ],
         )
+        .exclude(pk__in=sale_lot_ids)
         .select_related("currency", "source_journal_entry")
         .order_by("-created_at")[:limit_value]
     ):
@@ -2441,10 +2468,15 @@ def _investor_activity_entries(
     entries.extend(_primary_order_activity(investor_user_id, limit_value))
     for purchase in (
         originator_purchase_model.objects.filter(investor_user_id=investor_user_id)
-        .select_related("currency", "loan_profile__loan", "loan_profile__originator")
+        .select_related("currency", "loan_profile__loan", "loan_profile__originator", "holding")
         .order_by("-purchased_at")[:limit_value]
     ):
         profile = purchase.loan_profile
+        holding_metadata = getattr(purchase.holding, "metadata", None)
+        if isinstance(holding_metadata, dict) and holding_metadata.get("primary_order_id"):
+            # The purchase of a subscription order (made at the funding close). The order has
+            # its own "Investment" row with this price; a second row counted it two times.
+            continue
         entries.append(
             _activity(
                 activity_id=str(purchase.pk),
@@ -2481,6 +2513,7 @@ def _investor_activity_entries(
                 status=str(listing.status),
                 loan_id=str(loan.pk),
                 loan_title=str(loan.title),
+                metadata=_resale_parts(sales_by_listing.get(str(listing.pk))),
             )
         )
     for purchase in (
@@ -2501,6 +2534,12 @@ def _investor_activity_entries(
                 status="completed",
                 loan_id=str(loan.pk),
                 loan_title=str(loan.title),
+                # The parts of the amount debited (the row details show them).
+                metadata={
+                    "transfer_price_minor": int(purchase.transfer_price_minor),
+                    "accrued_interest_minor": int(purchase.accrued_interest_minor),
+                    "fee_minor": int(purchase.taker_fee_minor),
+                },
             )
         )
     for purchase in (
@@ -2521,6 +2560,16 @@ def _investor_activity_entries(
                 status="completed",
                 loan_id=str(loan.pk),
                 loan_title=str(loan.title),
+                # QA 2026-12-04: the sale shows its price, the seller fee and the amount
+                # credited (price + accrued interest - fee = the amount of this row).
+                metadata=_resale_parts(
+                    {
+                        "transfer_price_minor": purchase.transfer_price_minor,
+                        "accrued_interest_minor": purchase.accrued_interest_minor,
+                        "maker_fee_minor": purchase.maker_fee_minor,
+                        "seller_net_proceeds_minor": purchase.seller_net_proceeds_minor,
+                    }
+                ),
             )
         )
     for exchange in (
@@ -2565,6 +2614,35 @@ PRIMARY_ORDER_END_REASONS = {
 }
 
 
+
+
+def _resale_parts(sale: Mapping[str, Any] | None) -> dict[str, Any]:
+    """The parts of a resale for the seller: price, accrued interest, seller fee, net amount."""
+    if not sale:
+        return {}
+    return {
+        "transfer_price_minor": int(sale["transfer_price_minor"]),
+        "accrued_interest_minor": int(sale["accrued_interest_minor"]),
+        "fee_minor": int(sale["maker_fee_minor"]),
+        "net_proceeds_minor": int(sale["seller_net_proceeds_minor"]),
+    }
+
+
+# Order rows that show money which the order reserved (the price of an 18.7 offer).
+_ORDER_PRICE_ACTIVITY_TYPES = frozenset(
+    {"primary_reservation", "primary_reservation_released", "primary_investment"}
+)
+
+
+def _order_accrued_interest_minor(order: Any) -> int:
+    """The accrued interest in the price that the order reserved (0 for a Direct loan)."""
+    metadata = order.metadata if isinstance(order.metadata, dict) else {}
+    try:
+        return max(0, int(metadata.get("price_accrued_interest_minor") or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
 def _primary_order_activity(investor_user_id: str, limit_value: int | None) -> list[dict[str, Any]]:
     """Q26: the reservation, its release and the closing are separate entries in Transactions.
 
@@ -2606,6 +2684,15 @@ def _primary_order_activity(investor_user_id: str, limit_value: int | None) -> l
                 if str(event.event_type) == "balance_released"
                 else "The order ended without an investment."
             )
+        entry_metadata: dict[str, Any] = {"order_id": str(order.pk), "reason": reason}
+        # 18.7 (QA 2026-12-04): an offer priced as principal + accrued interest reserves and
+        # invests the whole price. A row of money that the order reserved shows that price,
+        # with its two parts; an order that reserved nothing shows the amount asked for.
+        accrued_minor = _order_accrued_interest_minor(order)
+        if accrued_minor and activity_type in _ORDER_PRICE_ACTIVITY_TYPES:
+            entry_metadata["principal_minor"] = amount_minor
+            entry_metadata["accrued_interest_minor"] = accrued_minor
+            amount_minor += accrued_minor
         return _activity(
             activity_id=f"{order.pk}:{event.pk}",
             activity_type=activity_type,
@@ -2617,7 +2704,7 @@ def _primary_order_activity(investor_user_id: str, limit_value: int | None) -> l
             status=str(order.status),
             loan_id=str(order.loan_id),
             loan_title=str(order.loan.title),
-            metadata={"order_id": str(order.pk), "reason": reason},
+            metadata=entry_metadata,
         )
 
     for event in events:
@@ -2728,6 +2815,10 @@ def get_primary_orders(*, actor: Model, limit: int | None = None) -> dict[str, A
                 "status": str(order.status),
                 "requested_amount_minor": int(order.requested_amount_minor),
                 "allocated_amount_minor": int(order.allocated_amount_minor),
+                # 18.7: the price that the order reserved is the principal plus this part.
+                "accrued_interest_minor": _order_accrued_interest_minor(order),
+                "reserved_amount_minor": int(order.allocated_amount_minor)
+                + _order_accrued_interest_minor(order),
                 "currency": _currency_code(order.currency),
                 "created_at": order.created_at,
                 "allocated_at": order.allocated_at,

@@ -7,7 +7,7 @@ import { t } from "../../../../i18n";
 import { formatDecimal, formatMoneyLabel } from "../../../../investorPortal/format";
 import { countryName } from "../../invest/loanFacts";
 import { securityPreferenceText } from "./labels";
-import { BANXUM_SOURCE, REPAYMENT_OPTIONS, type SmartPreferences } from "./smartInvestModel";
+import { BANXUM_SOURCE, REPAYMENT_OPTIONS, countryChoices, type SmartPreferences } from "./smartInvestModel";
 
 const REPAYMENT_LABELS: Record<string, string> = {
   interest_only: "Periodic: interest only",
@@ -37,7 +37,8 @@ export function preferenceSummary(preferences: SmartPreferences, originators: Ar
   if (preferences.security !== null) parts.push(securityPreferenceText(preferences.security));
   if (preferences.maxLtv !== null) parts.push(t("Loan-to-value up to {ratio}%", { ratio: formatDecimal(preferences.maxLtv, Number.isInteger(preferences.maxLtv) ? 0 : 1) }));
   if (preferences.repayment.length > 0) parts.push(repaymentPreferenceText(preferences.repayment));
-  if (preferences.countries.length > 0) parts.push(preferences.countries.map(countryName).join(", "));
+  // Each country one time, also when the saved rule has two spellings of it (QA 2026-12-04).
+  if (preferences.countries.length > 0) parts.push(countryChoices(preferences.countries, []).selected.map(countryName).join(", "));
   if (preferences.originators.length > 0) {
     parts.push(preferences.originators.map((id) => (id === BANXUM_SOURCE ? t("Banxum direct loans") : originators.find((item) => item.id === id)?.name ?? t("Selected originator"))).join(", "));
   }

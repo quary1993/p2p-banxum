@@ -223,6 +223,57 @@ test("a task without a record has no action block", () => {
   expect(screen.getByRole("button", { name: "Resolve" })).toBeInTheDocument();
 });
 
+test("QA 2026-12-04: a task shows who has it, and the admin takes it with Assign to me", async () => {
+  const session = await import("./adminSessionUser");
+  const { taskEventAssigneeText } = await import("./data");
+  const me = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", name: "Ops Admin" };
+  const patches: Array<Record<string, unknown>> = [];
+  let current = task({ title: "Call the bank", task_type: "other", related_object_type: "", related_object_id: "", subject_user_id: null, assigned_admin_id: null, assigned_admin_name: "" });
+  server.use(
+    http.patch("*/api/v1/admin-ops/tasks/:taskId/", async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      patches.push(body);
+      current = { ...current, assigned_admin_id: body.clear_assigned_admin ? null : me.id, assigned_admin_name: body.clear_assigned_admin ? "" : me.name };
+      return HttpResponse.json(current);
+    })
+  );
+  const drawer = (value: AdminTask) => (
+    <session.AdminSessionUserContext.Provider value={me}>
+      <tasksPanel.TaskDetailDrawer
+        events={[
+          { id: "e1", task_id: value.id, event_type: "assigned", actor_user_id: me.id, actor_account_type: "admin", actor_name: "Ops Admin", previous_status: "", new_status: "", note: "", metadata: { changes: { assigned_admin_id: { previous: "", new: me.id, previous_name: "", new_name: "Ops Admin" } } }, occurred_at: "2026-12-04T09:00:00Z" }
+        ]}
+        eventsLoading={false}
+        onClose={() => undefined}
+        onPreviewUpdate={() => undefined}
+        refetchEvents={() => undefined}
+        refetchTasks={() => undefined}
+        task={value}
+      />
+    </session.AdminSessionUserContext.Provider>
+  );
+  const view = renderLive(drawer(current));
+  expect(screen.getByText("Assigned to").parentElement).toHaveTextContent("No one");
+  expect(screen.queryByRole("button", { name: "Remove assignee" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Assign to me" }));
+  // Only the assignee is sent: the other fields of the task form are not saved with it.
+  await waitFor(() => expect(patches).toEqual([{ assigned_admin_id: me.id }]));
+
+  view.rerender(<QueryClientProvider client={new QueryClient()}>{drawer(current)}</QueryClientProvider>);
+  expect(screen.getByText("Assigned to").parentElement).toHaveTextContent("Ops Admin (you)");
+  expect(screen.queryByRole("button", { name: "Assign to me" })).not.toBeInTheDocument();
+  // The history names the assignee and who made the change.
+  expect(screen.getByText(/Assigned to Ops Admin/)).toHaveTextContent("by Ops Admin (Admin)");
+  fireEvent.click(screen.getByRole("button", { name: "Remove assignee" }));
+  await waitFor(() => expect(patches[1]).toEqual({ clear_assigned_admin: true }));
+
+  expect(taskEventAssigneeText({ event_type: "updated", metadata: { changes: { assigned_admin_id: { previous: me.id, new: "", previous_name: "Ops Admin", new_name: "" } } } })).toBe("Assignee removed (was Ops Admin)");
+  expect(taskEventAssigneeText({ event_type: "created", metadata: { assigned_admin_name: "Ops Admin" } })).toBe("Assigned to Ops Admin");
+  // An event from before the names were written, and an event that did not change the assignee.
+  expect(taskEventAssigneeText({ event_type: "assigned", metadata: { changes: { assigned_admin_id: { previous: "", new: me.id } } } })).toBe("Assignee changed");
+  expect(taskEventAssigneeText({ event_type: "status_changed", metadata: { changes: { status: { previous: "open", new: "resolved" } } } })).toBe("");
+});
+
 test("Compliance opens the investor and the review that the URL names", async () => {
   window.history.replaceState(null, "", `/admin/compliance?investor=${INVESTOR_ID}&review=${REVIEW_ID}`);
   useInvestorFile();

@@ -318,8 +318,13 @@ function OrderReview({ loan, initialAmount, kit, onAddFunds }: { loan: Marketpla
   if (done) {
     const outcome = placedOrder
       ? primaryOrderOutcome(placedOrder, loan, subscription)
-      : primaryOrderOutcome({ status: "balance_allocated", allocated_amount_minor: amountMinor, requested_amount_minor: amountMinor, closed_reason: "" } as PrimaryInvestmentOrder, loan, subscription);
-    const allocated = placedOrder ? placedOrder.allocated_amount_minor : amountMinor;
+      : primaryOrderOutcome(
+          { status: "balance_allocated", allocated_amount_minor: amountMinor, requested_amount_minor: amountMinor, accrued_interest_minor: accruedMinor, reserved_amount_minor: amountMinor + accruedMinor, closed_reason: "" } as PrimaryInvestmentOrder,
+          loan,
+          subscription
+        );
+    // 18.7 (QA 2026-12-04): the amount of the result is the money that the order reserved (the price).
+    const allocated = placedOrder ? Math.max(placedOrder.allocated_amount_minor, placedOrder.reserved_amount_minor ?? 0) : amountMinor + accruedMinor;
     return (
       <ResultPage
         amountLabel={outcome.kind === "refused" ? t("Amount invested") : outcome.kind === "invested" ? t("Amount invested") : t("Amount reserved")}

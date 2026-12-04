@@ -112,7 +112,16 @@ test("audit S7-1: a company account gets the company declaration without a perso
   expect(within(form).getByText("A company invests (company account).")).toBeInTheDocument();
   expect(within(form).queryByRole("radio", { name: /private person/i })).not.toBeInTheDocument();
   fireEvent.change(within(form).getByRole("textbox", { name: "Company name" }), { target: { value: "Example Holding AG" } });
+  // QA 2026-12-04: the form asks for every company detail before it sends the declaration.
   fireEvent.click(within(form).getByRole("checkbox", { name: "Salary" }));
+  fireEvent.click(within(form).getByRole("radio", { name: "Not sure" }));
+  fireEvent.change(within(form).getByRole("combobox", { name: "Expected yearly investment volume" }), { target: { value: "10k_50k" } });
+  fireEvent.click(within(form).getByRole("button", { name: "Save declarations" }));
+  expect(within(form).getByRole("textbox", { name: "Representative" })).toHaveAccessibleDescription("Enter the representative.");
+  expect(calls.declarations).toHaveLength(0);
+  fireEvent.change(within(form).getByRole("textbox", { name: "Representative" }), { target: { value: "Anna Example" } });
+  fireEvent.change(within(form).getByRole("textbox", { name: "Representative's authority" }), { target: { value: "Sole signature" } });
+  fireEvent.change(within(form).getByRole("textbox", { name: "Controlling persons" }), { target: { value: "Anna Example (100%)" } });
   fireEvent.click(within(form).getByRole("radio", { name: "Not sure" }));
   fireEvent.change(within(form).getByRole("combobox", { name: "Expected yearly investment volume" }), { target: { value: "10k_50k" } });
   fireEvent.click(within(form).getByRole("button", { name: "Save declarations" }));
@@ -121,6 +130,51 @@ test("audit S7-1: a company account gets the company declaration without a perso
     subject_type: "company",
     company_details: expect.objectContaining({ company_name: "Example Holding AG" })
   });
+}, 30_000);
+
+test("QA 2026-12-04: each missing answer shows its message at its question, and nothing is sent", async () => {
+  server.use(
+    ...investorShellHandlers(calls),
+    http.get("*/api/v1/kyc/declarations/", () => HttpResponse.json(EMPTY)),
+    http.post("*/api/v1/kyc/declarations/", async ({ request }) => {
+      calls.declarations.push((await request.json()) as Record<string, unknown>);
+      // A rule that only the server knows: its message goes to its question too.
+      return HttpResponse.json({ detail: "Say where your savings come from." }, { status: 400 });
+    })
+  );
+  renderLiveApp(App, "/settings/declarations");
+  const form = await screen.findByRole("form", { name: "Declarations" }, { timeout: 5000 });
+  fireEvent.click(within(form).getByRole("button", { name: "Save declarations" }));
+
+  // The three questions without an answer say so, in plain words (no raw field names).
+  const sources = within(form).getByRole("group", { name: /Where does the money come from/ });
+  expect(within(sources).getByRole("alert")).toHaveTextContent("Choose at least one source of funds.");
+  const pep = within(form).getByRole("group", { name: /politically exposed person/ });
+  expect(within(pep).getByRole("alert")).toHaveTextContent("Answer the question about politically exposed persons.");
+  expect(within(form).getByRole("combobox", { name: "Expected yearly investment volume" })).toHaveAccessibleDescription("Choose your expected yearly investment volume.");
+  expect(within(form).getAllByRole("alert")).toHaveLength(3);
+  expect(form).not.toHaveTextContent(/This list may not be empty|is not a valid choice/);
+  expect(calls.declarations).toHaveLength(0);
+
+  // A follow-up answer that is missing shows at its own field; an answer removes its message.
+  fireEvent.click(within(form).getByRole("checkbox", { name: "Savings" }));
+  expect(within(sources).queryByRole("alert")).not.toBeInTheDocument();
+  fireEvent.click(within(pep).getByRole("radio", { name: "No" }));
+  fireEvent.change(within(form).getByRole("combobox", { name: "Expected yearly investment volume" }), { target: { value: "10k_50k" } });
+  fireEvent.click(within(form).getByRole("button", { name: "Save declarations" }));
+  const savings = within(form).getByRole("textbox", { name: "Where do the savings come from?" });
+  expect(savings).toHaveAccessibleDescription("Say where your savings come from.");
+  expect(savings).toBeInvalid();
+  expect(within(form).getAllByRole("alert")).toHaveLength(1);
+  expect(calls.declarations).toHaveLength(0);
+
+  // A refusal of the server with one of its rule texts is shown at the field, not above the button.
+  fireEvent.change(savings, { target: { value: " " } });
+  fireEvent.change(savings, { target: { value: "x" } });
+  fireEvent.click(within(form).getByRole("button", { name: "Save declarations" }));
+  await waitFor(() => expect(calls.declarations).toHaveLength(1));
+  await waitFor(() => expect(savings).toHaveAccessibleDescription("Say where your savings come from."));
+  expect(form.querySelector(".dc-error")).not.toBeInTheDocument();
 }, 30_000);
 
 test("18.11: the Overview shows a re-verification date and a review in progress", async () => {

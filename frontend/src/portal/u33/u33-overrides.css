@@ -424,6 +424,12 @@ html.bxu .dc-select { max-width: 320px; }
 
 html.bxu .dc-error { margin: 18px 28px 0; padding: 12px 16px; border-radius: 12px; background: #fcece8; color: var(--dc-error); font-size: 13.5px; }
 html.bxu[data-theme="dark"] .dc-error { background: #392320; }
+/* QA 2026-12-04: the message of one question or field, at that question or field. */
+html.bxu .dc-field-error { margin: 2px 0 0; color: var(--dc-error); font-size: 13px; font-weight: 500; line-height: 1.45; }
+html.bxu .dc-answer > .dc-field-error { margin-top: 10px; }
+html.bxu .dc-field .form-control.is-invalid, html.bxu .dc-select.is-invalid { border-color: var(--dc-error); background-image: none; }
+html.bxu .dc-question.has-error > legend .dc-number, html.bxu .dc-question.has-error > .dc-legend .dc-number { background: var(--dc-error); color: #fff; }
+html.bxu[data-theme="dark"] .dc-question.has-error > legend .dc-number, html.bxu[data-theme="dark"] .dc-question.has-error > .dc-legend .dc-number { color: #111315; }
 html.bxu .dc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 22px 28px 26px; }
 
 @media (max-width: 900px) {
@@ -450,3 +456,17 @@ html.bxu .rs65-ltv-input-row { flex-wrap: wrap; }
 html.bxu .r53-ltv-amount { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
 html.bxu .r53-ltv-base { font-size: 14px; color: #5c6670; line-height: 1.4; }
 html.bxu .si-amount-label > label { margin: 0; font: inherit; }
+html.bxu .mi40-fund-amount .mi40-fund-split { margin: 5px 0 0; white-space: normal; line-height: 1.35; }
+/* 18.7 (QA 2026-12-04): the accrued interest bought in a Loan Originator price, named on the
+   holding page ("Interest to be received" is net of it; the schedule rows are the cash to come). */
+html.bxu .r84-bought-note { display: block; max-width: 340px; margin-top: 6px; color: #78818a; font-size: 12px; line-height: 17px; }
+html.bxu[data-theme="dark"] .r84-bought-note { color: #a9b0b6; }
+html.bxu[data-responsive] body.bxm-app :is(.r84-cashflow, .r84-payment-summary) .r84-future > .r84-bought-note { grid-column: 1 / -1; grid-row: 3; max-width: none; margin: 2px 0 0; font-size: 11px; line-height: 16px; }
+html.bxu .p99v2-facts .p99v2-interest small { color: #78818a; font-size: 12px; line-height: 17px; }
+html.bxu[data-theme="dark"] .p99v2-facts .p99v2-interest small { color: #a9b0b6; }
+@media (max-width: 767px) {
+  /* On a phone the label and the amount are one row; the note takes the next row. */
+  html.bxu .p99v2-facts .p99v2-interest { flex-wrap: wrap; }
+  html.bxu .p99v2-facts .p99v2-interest small { flex-basis: 100%; }
+}
+html.bxu .ps-table td small { white-space: normal; }

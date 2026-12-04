@@ -7,7 +7,7 @@ import { expect, test } from "vitest";
 import type { ActivityEntry, BalanceLot, BalanceSummary, PrimaryOrderPortal } from "../../../api/generated/banxumApi";
 import { accountNotices, detailLots, nextReturn, orderedSummaries, reservedMinor, reservedOrders } from "./accountModel";
 import { documentTab, documentYears, periodLabel, reportSubtitle } from "./documentsModel";
-import { csvAmount, inRange, periodRange, previewTransactionPage, summarize, transactionRow, transactionsCsv } from "./transactionsModel";
+import { amountParts, csvAmount, inRange, periodRange, previewTransactionPage, summarize, transactionRow, transactionsCsv } from "./transactionsModel";
 
 function entry(values: Partial<ActivityEntry> & Pick<ActivityEntry, "activity_type">): ActivityEntry {
   return {
@@ -186,6 +186,31 @@ test("account notices put money that cannot go back first", () => {
   ]);
 });
 
+test("QA 2026-12-04: a row names the parts of its amount (Loan Originator price, resale)", () => {
+  // 18.7: a reservation and an investment in a Loan Originator offer: principal + accrued interest.
+  const price = { principal_minor: 400_000, accrued_interest_minor: 1_132 };
+  for (const activity_type of ["primary_reservation", "primary_reservation_released", "primary_investment"]) {
+    expect(amountParts(entry({ activity_type, amount_minor: 401_132, metadata: price }))).toEqual([
+      { label: "Principal", amountMinor: 400_000 },
+      { label: "Accrued interest in the price", amountMinor: 1_132 }
+    ]);
+  }
+  // A Direct loan has one part only: nothing to name.
+  expect(amountParts(entry({ activity_type: "primary_investment", metadata: { order_id: "o1" } }))).toEqual([]);
+  // A resale for the seller: price, accrued interest, seller fee (the amount of the row is the net).
+  const sale = { transfer_price_minor: 950_000, accrued_interest_minor: 4_932, fee_minor: 19_000, net_proceeds_minor: 935_932 };
+  expect(amountParts(entry({ activity_type: "secondary_sale", amount_minor: 935_932, metadata: sale }))).toEqual([
+    { label: "Sale price", amountMinor: 950_000 },
+    { label: "Accrued interest", amountMinor: 4_932 },
+    { label: "Seller fee", amountMinor: 19_000, minus: true }
+  ]);
+  // A sold listing shows its price; its details also name the net amount credited.
+  expect(amountParts(entry({ activity_type: "secondary_listing", status: "sold", amount_minor: 950_000, metadata: sale })).at(-1)).toEqual({ label: "Net amount credited", amountMinor: 935_932 });
+  expect(amountParts(entry({ activity_type: "secondary_listing", status: "active", amount_minor: 950_000 }))).toEqual([]);
+  // A purchase: the buyer fee only when there is one.
+  expect(amountParts(entry({ activity_type: "secondary_purchase", metadata: { transfer_price_minor: 950_000, accrued_interest_minor: 0, fee_minor: 0 } }))).toEqual([{ label: "Price", amountMinor: 950_000 }]);
+});
+
 test("reserved money comes from allocated orders only; EUR is listed before CHF", () => {
   const order = (status: string, allocated: number, currency = "CHF"): PrimaryOrderPortal => ({
     id: status,
@@ -195,6 +220,8 @@ test("reserved money comes from allocated orders only; EUR is listed before CHF"
     status,
     requested_amount_minor: 10_000,
     allocated_amount_minor: allocated,
+    accrued_interest_minor: 0,
+    reserved_amount_minor: allocated,
     currency,
     created_at: "",
     allocated_at: null,
@@ -204,6 +231,8 @@ test("reserved money comes from allocated orders only; EUR is listed before CHF"
   const orders = reservedOrders([order("pending_allocation", 0), order("balance_allocated", 6_000), order("partially_allocated", 2_500), order("closed_invested", 9_000), order("balance_allocated", 1_000, "EUR")]);
   expect(reservedMinor(orders, "CHF")).toBe(8_500);
   expect(reservedMinor(orders, "EUR")).toBe(1_000);
+  // 18.7: the reserved money of a Loan Originator order includes the accrued interest in the price.
+  expect(reservedMinor([{ ...order("balance_allocated", 400_000, "EUR"), accrued_interest_minor: 1_132, reserved_amount_minor: 401_132 }], "EUR")).toBe(401_132);
   expect(orderedSummaries([summary("CHF"), summary("EUR")]).map((item) => item.currency)).toEqual(["EUR", "CHF"]);
 });
 

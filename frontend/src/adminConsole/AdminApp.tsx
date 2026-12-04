@@ -52,6 +52,7 @@ import {
   WithdrawalExecutionForm
 } from "./AdminModulePanels";
 import { AdminBusinessDateProvider } from "./AdminBusinessDateProvider";
+import { AdminSessionUserContext, type AdminSessionUser } from "./adminSessionUser";
 import { fallbackAdminBusinessDate } from "./adminBusinessDate";
 import { AdminSkin } from "./AdminSkin";
 import { AdminTasksPanel } from "./AdminTasksPanel";
@@ -327,6 +328,13 @@ function AdminConsoleApp() {
     }
   });
   const hasSessionAdmin = isAdminPortalUser(sessionQuery.data?.user);
+  // The signed-in admin, for "Assign to me" in a task (QA 2026-12-04).
+  const sessionUserId = isFixturePreview ? "preview-admin" : (sessionQuery.data?.user?.id ?? "");
+  const sessionUserName = isFixturePreview ? "Preview admin" : (sessionQuery.data?.user?.full_name || sessionQuery.data?.user?.email || "");
+  const sessionUser = useMemo<AdminSessionUser | null>(
+    () => (sessionUserId ? { id: sessionUserId, name: sessionUserName } : null),
+    [sessionUserId, sessionUserName]
+  );
   const sessionExpired = sessionQuery.error instanceof ApiClientError && [401, 403].includes(sessionQuery.error.status);
   const authenticated =
     isFixturePreview || (!sessionExpired && (localAuthState === "authenticated" || hasSessionAdmin));
@@ -400,6 +408,7 @@ function AdminConsoleApp() {
 
   return (
     <AdminBusinessDateProvider businessDate={platformBusinessDate}>
+      <AdminSessionUserContext.Provider value={sessionUser}>
       <AdminShell
         qaControlsAvailable={isFixturePreview || sessionQuery.data?.qa_controls_available === true}
         qaControlsKnown={isFixturePreview || sessionQuery.data !== undefined}
@@ -422,6 +431,7 @@ function AdminConsoleApp() {
           logoutMutation.mutate();
         }}
       />
+      </AdminSessionUserContext.Provider>
     </AdminBusinessDateProvider>
   );
 }

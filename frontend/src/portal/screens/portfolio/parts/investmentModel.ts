@@ -17,9 +17,22 @@ export function isOpenOrder(order: Pick<PrimaryOrderPortal, "status">) {
   return OPEN_ORDER_STATUSES.has(order.status);
 }
 
-/** The amount an open order stands for: the reserved part once allocated, otherwise the requested amount. */
-export function orderAmountMinor(order: Pick<PrimaryOrderPortal, "allocated_amount_minor" | "requested_amount_minor">) {
-  return order.allocated_amount_minor > 0 ? order.allocated_amount_minor : order.requested_amount_minor;
+type OrderAmounts = Pick<PrimaryOrderPortal, "allocated_amount_minor" | "requested_amount_minor"> & Partial<Pick<PrimaryOrderPortal, "accrued_interest_minor" | "reserved_amount_minor">>;
+
+/**
+ * The amount an open order stands for: the money it reserved once allocated, otherwise the
+ * requested amount. QA 2026-12-04 (18.7): a Loan Originator offer reserves the principal plus
+ * the accrued interest in the price, and that is the amount that left the available balance.
+ */
+export function orderAmountMinor(order: OrderAmounts) {
+  if (order.allocated_amount_minor <= 0) return order.requested_amount_minor;
+  // Never less than the allocated principal (an order from before the server sent the price).
+  return Math.max(order.allocated_amount_minor, order.reserved_amount_minor ?? 0);
+}
+
+/** The accrued interest in the reserved price of an order (0 for a Direct loan or no reservation). */
+export function orderAccruedMinor(order: OrderAmounts) {
+  return order.allocated_amount_minor > 0 ? Math.max(0, order.accrued_interest_minor ?? 0) : 0;
 }
 
 export function holdingState(holding: Pick<Holding, "status" | "current_principal_minor" | "loan">): InvestmentState {
@@ -80,21 +93,45 @@ export function hasProjection(holding: Holding) {
 }
 
 /**
+ * 18.7 (QA 2026-12-04): the accrued interest paid in the price of a Loan Originator offer that
+ * the payments have not given back yet. It comes back with the next payment(s), as interest.
+ */
+export function boughtAccruedOutstandingMinor(holding: Pick<Holding, "received_interest_minor" | "bought_accrued_interest_minor">) {
+  return Math.max(0, (holding.bought_accrued_interest_minor ?? 0) - Math.max(0, holding.received_interest_minor));
+}
+
+/**
+ * The remaining schedule rows, oldest first, with the two parts of their interest: the part that
+ * gives back the accrued interest bought in the price (the oldest rows first, as the server counts
+ * the payments received) and the part that is interest earned. The row amounts stay the cash to
+ * come; bought interest is never shown as new earnings (18.7).
+ */
+export function interestPartsByRow(holding: Holding) {
+  let toReturn = boughtAccruedOutstandingMinor(holding);
+  return projectedRows(holding).map((row) => {
+    const boughtReturnMinor = Math.min(toReturn, Math.max(0, row.projected_interest_minor));
+    toReturn -= boughtReturnMinor;
+    return { row, boughtReturnMinor, earnedMinor: row.projected_interest_minor - boughtReturnMinor };
+  });
+}
+
+/**
  * Interest to be received (design: "Interest to be received · Projected"): future scheduled interest of
- * active and late investments. Overdue payments, reservations, loans in default, sold and repaid
- * investments are excluded. Null when there is no projection.
+ * active and late investments, without the accrued interest bought in the price that is still to
+ * come back. Overdue payments, reservations, loans in default, sold and repaid investments are
+ * excluded. Null when there is no projection.
  */
 export function projectedInterestMinor(holding: Holding) {
   if (!hasProjection(holding)) return null;
-  return projectedRows(holding)
-    .filter((row) => !isOverdueRow(row))
-    .reduce((sum, row) => sum + row.projected_interest_minor, 0);
+  return interestPartsByRow(holding)
+    .filter(({ row }) => !isOverdueRow(row))
+    .reduce((sum, { earnedMinor }) => sum + earnedMinor, 0);
 }
 
 /** Received interest plus every remaining projected interest row (the "out of ... projected" figure). */
 export function lifetimeInterestMinor(holding: Holding) {
   if (!hasProjection(holding)) return null;
-  return interestReceivedMinor(holding) + projectedRows(holding).reduce((sum, row) => sum + row.projected_interest_minor, 0);
+  return interestReceivedMinor(holding) + interestPartsByRow(holding).reduce((sum, { earnedMinor }) => sum + earnedMinor, 0);
 }
 
 export function overdueRows(holding: Holding) {

@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 
 import type { MarketplaceSecurity } from "../../../../api/generated/banxumApi";
 import { LtvAssets, SecurityFacts } from "./SecurityDetails";
-import { splitSecurities } from "./securityParts";
+import { investorLtvNotes, splitSecurities } from "./securityParts";
 
 const base: MarketplaceSecurity = {
   id: "s1",
@@ -65,4 +65,10 @@ test("one counted main security needs no list; a valuation in another currency s
   );
   expect(screen.getByText("Valuation in EUR").nextElementSibling?.textContent).toMatch(/EUR 100.000.00 at a rate of 0.95/);
   expect(screen.getByText("In the loan-to-value").nextElementSibling).toHaveTextContent("Yes");
+});
+
+test("an investor never sees the key of an internal loan-to-value check (QA 2026-12-04)", () => {
+  expect(investorLtvNotes(["collateral_value_exceeds_principal"])).toEqual([]);
+  expect(investorLtvNotes(["collateral_value_zero", "Loan-to-value exceeds 100%."])).toEqual(["Loan-to-value exceeds 100%."]);
+  expect(investorLtvNotes(undefined)).toEqual([]);
 });
