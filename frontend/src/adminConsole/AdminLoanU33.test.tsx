@@ -553,7 +553,8 @@ test("QA 2026-12-04: Manage shows the repayment schedule of a loan after publica
   expect(first).toHaveTextContent("27 Feb 2026");
   expect(second).toHaveTextContent("31 Mar 2026");
   expect(second).toHaveTextContent("Overdue");
-  expect(second).toHaveTextContent("12 days late");
+  expect(second).toHaveTextContent("12 days past due");
+  expect(within(table).getByRole("rowheader", { name: "Total" })).toBeInTheDocument();
   // What is open of the second instalment: its principal and its interest.
   expect(second).toHaveTextContent("15'262.50");
   expect(within(second).getAllByRole("cell")[0]).toHaveTextContent("2");
@@ -561,11 +562,16 @@ test("QA 2026-12-04: Manage shows the repayment schedule of a loan after publica
 
 test("QA 2026-12-04: the order search of Release shows the amount and the status of each order", async () => {
   const orderId = "77777777-7777-4777-8777-777777777777";
+  const submitted: unknown[] = [];
   // Funding is open (the deadline is after the business date): an order can be released.
   const published = { ...adminLoan, status: "published", opportunity_status: "open", funding_deadline: "2026-04-30" };
   server.use(
     http.get("*/api/v1/loans/admin/loans/", () => HttpResponse.json([published])),
     http.get("*/api/v1/loans/admin/loans/:loanId/", () => HttpResponse.json(published)),
+    http.post("*/api/v1/marketplace/primary/admin/orders/:orderId/release-balance/", async ({ request, params }) => {
+      submitted.push({ orderId: params.orderId, body: await request.json() });
+      return HttpResponse.json({ id: orderId, status: "balance_released" });
+    }),
     http.get("*/api/v1/admin-ops/lookups/primary-orders/", () =>
       HttpResponse.json([
         {
@@ -573,7 +579,15 @@ test("QA 2026-12-04: the order search of Release shows the amount and the status
           kind: "primary_order",
           label: "Alice Lender - History loan",
           meta: "balance_allocated / CHF 4'011.32 reserved",
-          payload: { status: "balance_allocated", requested_amount_minor: 400_000, allocated_amount_minor: 400_000, reserved_amount_minor: 401_132, currency: "CHF" }
+          payload: { loan_id: adminLoanId, status: "balance_allocated", requested_amount_minor: 400_000, allocated_amount_minor: 400_000, reserved_amount_minor: 401_132, currency: "CHF" }
+        },
+        {
+          id: "other-order", kind: "primary_order", label: "Alice - Other loan", meta: "",
+          payload: { loan_id: "other-loan", status: "balance_allocated", display_amount_minor: 10_000, display_amount_kind: "reserved", currency: "CHF" }
+        },
+        {
+          id: "closed-order", kind: "primary_order", label: "Alice - History loan", meta: "",
+          payload: { loan_id: adminLoanId, status: "balance_released", display_amount_minor: 10_500, display_amount_kind: "released", reserved_amount_minor: 0, currency: "CHF" }
         }
       ])
     ),
@@ -591,6 +605,13 @@ test("QA 2026-12-04: the order search of Release shows the amount and the status
     return found as HTMLOptionElement;
   }, { timeout: 5_000 });
   expect(option.value).toMatch(new RegExp(`^CHF 4.011.32 reserved · Balance Allocated · Alice Lender - History loan \\(${orderId}\\)$`));
+  const releaseButton = screen.getByRole("button", { name: "Release order balance" });
+  fireEvent.change(search, { target: { value: "other-order" } });
+  expect(screen.getByText(/open its loan to release it/i)).toBeInTheDocument();
+  expect(releaseButton).toBeDisabled();
+  fireEvent.change(search, { target: { value: "closed-order" } });
+  expect(screen.getByRole("group", { name: "Selected order" })).toHaveTextContent(/105.00 released/);
+  expect(releaseButton).toBeDisabled();
   fireEvent.change(search, { target: { value: option.value } });
   const selected = await screen.findByRole("group", { name: "Selected order" });
   expect(selected).toHaveTextContent("CHF 4'011.32");
@@ -600,4 +621,8 @@ test("QA 2026-12-04: the order search of Release shows the amount and the status
   const confirmDialog = await screen.findByRole("dialog", { name: "Confirm order balance release" });
   expect(confirmDialog).toHaveTextContent("Amount reserved");
   expect(confirmDialog).toHaveTextContent("Alice Lender - History loan");
+  expect(submitted).toEqual([]);
+  fireEvent.click(within(confirmDialog).getByRole("button", { name: "Release balance" }));
+  await waitFor(() => expect(submitted).toEqual([{ orderId, body: expect.objectContaining({ expected_loan_id: adminLoanId }) }]));
+  await waitFor(() => expect(releaseButton).toBeDisabled());
 }, 20_000);

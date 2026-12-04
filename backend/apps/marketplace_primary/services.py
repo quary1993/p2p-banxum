@@ -141,6 +141,7 @@ class ReleasePrimaryInvestmentOrderCommand:
     order_id: str
     reason: str
     idempotency_key: str
+    expected_loan_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -1365,6 +1366,8 @@ def release_primary_order_balance(
     )
     if order is None:
         raise MarketplacePrimaryValidationError("Primary investment order does not exist.")
+    if command.expected_loan_id is not None and str(order.loan_id) != command.expected_loan_id:
+        raise MarketplacePrimaryValidationError("This order does not belong to the selected loan.")
     release_fingerprint = _release_request_fingerprint(
         command,
         order=order,

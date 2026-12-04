@@ -314,9 +314,8 @@ export const LTV_LIMIT_MESSAGE = "Maximum loan-to-value must be between 0.01% an
  * cleared with no message; the field now says why.
  */
 export function validLtvPercent(value: number | null) {
-  if (value === null || !Number.isFinite(value)) return null;
-  const bps = Math.round(value * 100);
-  return bps >= 1 && bps <= 10_000 ? bps / 100 : null;
+  if (value === null || !Number.isFinite(value) || value < 0.01 || value > 100) return null;
+  return Math.round(value * 100) / 100;
 }
 
 /** The decimals that show a percentage of whole basis points in full: 70, 62,5 or 0,01. */

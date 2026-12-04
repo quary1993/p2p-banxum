@@ -223,11 +223,11 @@ function LtvField({
           </div>
           <input
             aria-label={t("Maximum loan-to-value slider")}
-            aria-valuetext={value === null ? t("No limit selected") : `${formatDecimal(value, 0)}%`}
+            aria-valuetext={value === null ? t("No limit selected") : `${formatDecimal(value, ltvDecimals(value))}%`}
             max={100}
-            min={1}
+            min={0.01}
             onChange={(event) => { setText(null); setInvalid(false); onChange(Number(event.target.value)); }}
-            step={1}
+            step={0.01}
             type="range"
             value={value ?? 70}
           />

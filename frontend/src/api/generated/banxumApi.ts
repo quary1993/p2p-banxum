@@ -6606,6 +6606,7 @@ export interface PrimaryInvestmentOrderCreateRequest {
 }
 
 export interface PrimaryInvestmentOrderReleaseRequest {
+  expected_loan_id?: string;
   reason: string;
   /** @maxLength 160 */
   idempotency_key: string;

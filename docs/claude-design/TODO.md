@@ -966,3 +966,10 @@ Before launch, Claude Design should produce or implement:
 - Current behavior: each screen tells the investor who receives the first installment under the offer's pricing rule.
 - Suggested improvement: check that a first-time investor can distinguish the return of bought interest from earnings in the phone layout.
 - Priority: nice-to-have.
+
+## 2026-12-04: Smart Invest Loan-To-Value
+
+- Screen: Smart Invest, maximum loan-to-value.
+- Current behavior: the field checks the range before rounding. The field, slider description and summary keep the precision of the saved limit.
+- Suggested check: use a phone keyboard to enter 0.01% and 100%, then values just outside these limits. Check that the error stays beside the field.
+- Priority: nice-to-have.

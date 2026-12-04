@@ -44,4 +44,30 @@ test("a browser that refuses the clipboard says so, and nothing looks copied", a
     fireEvent.click(screen.getByRole("button", { name: "Copy codes" }));
   });
   expect(screen.getByRole("button", { name: "Could not copy" })).toBeInTheDocument();
+  expect(document.execCommand).not.toHaveBeenCalled();
+});
+
+test.each([true, false])("the legacy clipboard clears its temporary field (selection works: %s)", async (works) => {
+  vi.stubGlobal("navigator", { ...navigator, clipboard: undefined });
+  const temporary: HTMLTextAreaElement[] = [];
+  const select = vi.spyOn(HTMLTextAreaElement.prototype, "select").mockImplementation(function (this: HTMLTextAreaElement) {
+    temporary.push(this);
+    expect(this.closest("[role='dialog']")).not.toBeNull();
+    expect(this.value).toBe(CODES.join("\n"));
+    if (!works) throw new Error("Cannot select");
+  });
+  try {
+    document.execCommand = vi.fn().mockReturnValue(true);
+    render(<div role="dialog"><CopyCodesButton className="ca-secondary" codes={CODES} /></div>);
+    const button = screen.getByRole("button", { name: "Copy codes" });
+    button.focus();
+    await act(async () => { fireEvent.click(button); });
+    expect(temporary).toHaveLength(1);
+    expect(temporary[0]).toHaveValue("");
+    expect(document.querySelector("textarea")).toBeNull();
+    expect(document.activeElement).toBe(button);
+    expect(button).toHaveTextContent(works ? "Copied" : "Could not copy");
+  } finally {
+    select.mockRestore();
+  }
 });

@@ -3,7 +3,9 @@ from __future__ import annotations
 import re
 from datetime import date, datetime
 from functools import lru_cache
+from importlib import import_module
 from typing import Any, cast
+from uuid import UUID
 
 from django.apps import apps
 from django.db.models import CharField, Q, QuerySet
@@ -43,6 +45,13 @@ def _query_ready(value: str | None) -> bool:
 
 def _uuid_searchable(queryset: QuerySet[Any]) -> QuerySet[Any]:
     return cast(QuerySet[Any], queryset.annotate(id_text=Cast("id", output_field=CharField())))
+
+
+def _record_id_filter(query: str) -> Q:
+    try:
+        return Q(pk=UUID(query))
+    except ValueError:
+        return Q(id_text__icontains=query)
 
 
 def _tokenized_user_filter(query: str) -> Q:
@@ -406,21 +415,20 @@ def lookup_withdrawals(
         .values_list("id", flat=True)[:100]
     )
     queryset = _uuid_searchable(withdrawal_model.objects.select_related("currency").all()).filter(
-        Q(id_text__icontains=cleaned)
+        _record_id_filter(cleaned)
         | Q(investor_user_id__in=user_ids)
         | Q(destination_iban__icontains=cleaned)
         | Q(destination_account_name__icontains=cleaned)
     )
     if status:
         queryset = queryset.filter(status=status)
+    requests = list(queryset.order_by("requested_at", "id")[: _limit(limit)])
     users = {
         str(user.pk): user
-        for user in user_model.objects.filter(
-            id__in=list(queryset.values_list("investor_user_id", flat=True)[:100])
-        )
+        for user in user_model.objects.filter(id__in=[item.investor_user_id for item in requests])
     }
     results: list[dict[str, Any]] = []
-    for request in queryset.order_by("requested_at", "id")[: _limit(limit)]:
+    for request in requests:
         user = users.get(str(getattr(request, "investor_user_id", "")))
         currency = str(
             getattr(getattr(request, "currency", None), "code", getattr(request, "currency_id", ""))
@@ -472,20 +480,20 @@ def lookup_primary_orders(
     queryset = _uuid_searchable(
         order_model.objects.select_related("loan", "currency").all()
     ).filter(
-        Q(id_text__icontains=cleaned)
+        _record_id_filter(cleaned)
         | Q(investor_user_id__in=user_ids)
         | Q(loan__title__icontains=cleaned)
     )
     if status:
         queryset = queryset.filter(status=status)
+    orders = list(queryset.order_by("-created_at", "id")[: _limit(limit)])
     users = {
         str(user.pk): user
-        for user in user_model.objects.filter(
-            id__in=list(queryset.values_list("investor_user_id", flat=True)[:100])
-        )
+        for user in user_model.objects.filter(id__in=[item.investor_user_id for item in orders])
     }
+    marketplace = import_module("backend.apps.marketplace_primary.services")
     results: list[dict[str, Any]] = []
-    for order in queryset.order_by("-created_at", "id")[: _limit(limit)]:
+    for order in orders:
         user = users.get(str(order.investor_user_id))
         currency = str(
             getattr(getattr(order, "currency", None), "code", getattr(order, "currency_id", ""))
@@ -494,24 +502,25 @@ def lookup_primary_orders(
         investor_label = str(
             getattr(user, "full_name", "") or getattr(user, "email", "") or order.investor_user_id
         )
-        # QA 2026-12-04: the money that the order holds (the allocated principal plus the
-        # accrued interest of a Loan Originator price), or the amount asked for when nothing
-        # is reserved. The search result shows it with the status.
-        order_metadata = order.metadata if isinstance(order.metadata, dict) else {}
         allocated_minor = int(order.allocated_amount_minor)
-        reserved_minor = allocated_minor + max(
-            0, int(order_metadata.get("price_accrued_interest_minor") or 0)
+        amount_kind = {
+            "balance_allocated": "reserved",
+            "partially_allocated": "reserved",
+            "balance_released": "released",
+            "closed_invested": "invested",
+        }.get(order.status, "requested")
+        # A closed order keeps its original principal and price, not a live reservation.
+        amount_minor = (
+            int(order.requested_amount_minor)
+            if amount_kind == "requested"
+            else int(marketplace.order_reserved_amount_minor(order))
         )
-        if allocated_minor > 0:
-            order_amount = f"{_money_label(reserved_minor, currency)} reserved"
-        else:
-            order_amount = f"{_money_label(int(order.requested_amount_minor), currency)} requested"
         results.append(
             {
                 "id": str(order.pk),
                 "kind": "primary_order",
                 "label": f"{investor_label} - {getattr(loan, 'title', '')}",
-                "meta": f"{order.status} / {order_amount}",
+                "meta": f"{order.status} / {_money_label(amount_minor, currency)} {amount_kind}",
                 "payload": {
                     "investor_user_id": str(order.investor_user_id),
                     "investor_name": str(getattr(user, "full_name", "")),
@@ -521,7 +530,9 @@ def lookup_primary_orders(
                     "status": str(order.status),
                     "requested_amount_minor": int(order.requested_amount_minor),
                     "allocated_amount_minor": allocated_minor,
-                    "reserved_amount_minor": reserved_minor if allocated_minor > 0 else 0,
+                    "reserved_amount_minor": amount_minor if amount_kind == "reserved" else 0,
+                    "display_amount_minor": amount_minor,
+                    "display_amount_kind": amount_kind,
                     "currency": currency,
                 },
             }

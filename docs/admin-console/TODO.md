@@ -449,6 +449,7 @@ Each entry should include:
 
 - Screen or component: Loans > Borrowers (`BorrowerInvestorPreview.tsx`), Manage loan (`AdminModulePanels.tsx`: "Repayment schedule", "Release an order's balance"), Finance ops > Withdrawal execution.
 - Current first-version behavior: "Preview as investor" shows the saved public fields, the documents marked for investors and the story. "Repayment schedule" is a read-only table for every loan status. The order search of "Release an order's balance" searches all orders and shows the amount and the status first. The withdrawal form is empty again after Finalize or Cancel.
-- Required admin-console improvement: show the preview next to the Edit form with the unsaved changes; open an investor-visible document from the preview; limit the order search of Release to the orders of the open loan that hold money.
-- Manual check (important): in Finance ops, finalize a withdrawal, then reload the page. The form must be empty and the address must not have `withdrawal=`.
+- The preview uses the saved record. Closing it preserves edits that are not saved. Order search covers all loans. Only an open order for the selected loan can be closed or released.
+- Required admin-console improvement: make it possible to open an investor-visible document from the preview.
+- Manual check (important): in Finance ops, select a different withdrawal. The bank reference and evidence must be empty. Finalize or cancel the request, then reload the page. The form must be empty and the address must not have `withdrawal=`.
 - Priority: normal.

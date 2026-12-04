@@ -53,7 +53,7 @@ const accounts = [
 
 function renderLive(node: ReactNode) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={queryClient}>{node}</QueryClientProvider>);
+  return render(node, { wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider> });
 }
 
 function useCollectionAccounts() {
@@ -157,7 +157,9 @@ test("QA 2026-12-04: after Finalize the form is empty again and cannot send the 
   fireEvent.change(screen.getByLabelText("Evidence reference"), { target: { value: "statement:77" } });
   fireEvent.change(screen.getByLabelText("Value date"), { target: { value: "2026-01-05" } });
   const defaultDate = (screen.getByLabelText("Booking date") as HTMLInputElement).value;
-  fireEvent.click(screen.getByRole("button", { name: "Finalize withdrawal" }));
+  const finalize = screen.getByRole("button", { name: "Finalize withdrawal" });
+  await waitFor(() => expect(finalize).toBeEnabled());
+  fireEvent.click(finalize);
 
   // The message names the withdrawal; the fields are empty and the dates are the default again.
   expect(await screen.findByText("Withdrawal was finalized after bank execution. Withdrawal wd-77.")).toBeInTheDocument();
@@ -175,6 +177,58 @@ test("QA 2026-12-04: after Finalize the form is empty again and cannot send the 
   expect(await screen.findByText("This withdrawal is closed")).toBeInTheDocument();
   expect(screen.getByText(/Withdrawal wd-77 is already finalized\. Select a requested withdrawal\./)).toBeInTheDocument();
   await waitFor(() => expect(screen.getByLabelText("Requested withdrawal")).toHaveValue(""));
+});
+
+test("withdrawal actions wait for the exact request and do not send opposite instructions", async () => {
+  let verify!: () => void;
+  const verifyGate = new Promise<void>((resolve) => { verify = resolve; });
+  let finish!: () => void;
+  const cancelGate = new Promise<void>((resolve) => { finish = resolve; });
+  const sent: string[] = [];
+  server.use(
+    http.get("*/api/v1/admin-ops/lookups/withdrawal-requests/", async () => {
+      await verifyGate;
+      return HttpResponse.json([{ id: "wd-22", kind: "withdrawal_request", label: "Test", payload: { status: "requested" } }]);
+    }),
+    http.post("*/api/v1/ledger/admin/withdrawal-requests/:id/cancel/", async () => {
+      sent.push("cancel");
+      await cancelGate;
+      return HttpResponse.json({});
+    }),
+    http.post("*/api/v1/ledger/admin/withdrawal-requests/:id/finalize/", () => {
+      sent.push("finalize");
+      return HttpResponse.json({});
+    })
+  );
+  const view = renderLive(<panels.WithdrawalExecutionForm initialWithdrawalId="wd-11" allowLookup={false} />);
+  const bank = () => screen.getByLabelText("Bank reference");
+  const evidence = () => screen.getByLabelText("Evidence reference");
+  const cancel = () => screen.getByRole("button", { name: "Cancel before execution" });
+  const finalize = () => screen.getByRole("button", { name: "Finalize withdrawal" });
+  fireEvent.change(bank(), { target: { value: "BANK-11" } });
+  fireEvent.change(evidence(), { target: { value: "evidence-11" } });
+  expect(cancel()).toBeDisabled();
+  expect(finalize()).toBeDisabled();
+  fireEvent.submit(bank().closest("form")!);
+  verify();
+  expect(await screen.findByText("Withdrawal status not verified")).toBeInTheDocument();
+  expect(cancel()).toBeDisabled();
+  expect(sent).toEqual([]);
+  view.rerender(<panels.WithdrawalExecutionForm initialWithdrawalId="wd-22" allowLookup={false} />);
+  expect(bank()).toHaveValue("");
+  expect(evidence()).toHaveValue("");
+  await waitFor(() => expect(cancel()).toBeEnabled());
+  fireEvent.change(bank(), { target: { value: "BANK-22" } });
+  fireEvent.change(evidence(), { target: { value: "evidence-22" } });
+  fireEvent.click(cancel());
+  await waitFor(() => expect(sent).toEqual(["cancel"]));
+  expect(finalize()).toBeDisabled();
+  fireEvent.submit(bank().closest("form")!);
+  finish();
+  expect(await screen.findByText(/Withdrawal was cancelled.*wd-22/)).toBeInTheDocument();
+  expect(sent).toEqual(["cancel"]);
+  expect(screen.getByLabelText("Withdrawal request")).toHaveValue("");
+  expect(cancel()).toBeDisabled();
 });
 
 test("withdrawal side panel shows owner, destination and forced label, and finalizes with evidence", async () => {
@@ -199,7 +253,7 @@ test("withdrawal side panel shows owner, destination and forced label, and final
   expect(finalize).toBeDisabled();
   fireEvent.change(within(drawer).getByLabelText("Bank reference"), { target: { value: "BANK-4711" } });
   fireEvent.change(within(drawer).getByLabelText("Evidence reference"), { target: { value: "statement:4711" } });
-  expect(finalize).toBeEnabled();
+  await waitFor(() => expect(finalize).toBeEnabled());
   fireEvent.click(finalize);
 
   expect(await within(drawer).findByText("Withdrawal action completed")).toBeInTheDocument();

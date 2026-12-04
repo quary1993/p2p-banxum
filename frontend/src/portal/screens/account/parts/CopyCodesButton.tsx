@@ -12,33 +12,33 @@ function recoveryCodesText(codes: readonly string[]) {
   return codes.join("\n");
 }
 
-function copyWithTextarea(text: string) {
+function copyWithTextarea(text: string, button: HTMLButtonElement) {
+  if (!button.isConnected) return false;
+  const previousFocus = document.activeElement;
   const textarea = document.createElement("textarea");
   textarea.value = text;
   textarea.setAttribute("readonly", "true");
   textarea.style.position = "fixed";
   textarea.style.left = "-9999px";
-  document.body.appendChild(textarea);
-  textarea.select();
+  (button.closest("dialog, [role='dialog']") ?? document.body).appendChild(textarea);
   try {
+    textarea.select();
     return document.execCommand("copy");
   } finally {
-    document.body.removeChild(textarea);
+    textarea.value = "";
+    textarea.remove();
+    if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
   }
 }
 
 /** True when the text is on the clipboard (the clipboard API, else the older copy command). */
-async function copyPlainText(text: string) {
+async function copyPlainText(text: string, button: HTMLButtonElement) {
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text);
       return true;
     }
-  } catch {
-    // No permission for the clipboard API: the older command is next.
-  }
-  try {
-    return copyWithTextarea(text);
+    return copyWithTextarea(text, button);
   } catch {
     return false;
   }
@@ -56,7 +56,7 @@ export function CopyCodesButton({ codes, className }: { codes: readonly string[]
   return (
     <button
       className={className}
-      onClick={() => void copyPlainText(recoveryCodesText(codes)).then((copied) => setResult(copied ? "copied" : "failed"))}
+      onClick={(event) => void copyPlainText(recoveryCodesText(codes), event.currentTarget).then((copied) => setResult(copied ? "copied" : "failed"))}
       type="button"
     >
       <span aria-live="polite">{result === "copied" ? t("Copied") : result === "failed" ? t("Could not copy") : t("Copy codes")}</span>

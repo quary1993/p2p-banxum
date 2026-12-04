@@ -346,6 +346,12 @@ test("QA 2026-12-04: a borrower opens as investors see it, from the list and fro
 
   fireEvent.click(within(row as HTMLElement).getByRole("button", { name: "Edit" }));
   const edit = screen.getByRole("dialog", { name: "Edit borrower - Helvetic Wohnbau AG" });
+  const legalName = within(edit).getByLabelText("Legal name");
+  fireEvent.change(legalName, { target: { value: "Unsaved borrower name" } });
   fireEvent.click(within(edit).getByRole("button", { name: "Preview as investor" }));
-  expect(screen.getByRole("dialog", { name: "Preview as investor - Helvetic Wohnbau AG" })).toBeInTheDocument();
+  const savedPreview = screen.getByRole("dialog", { name: "Preview as investor - Helvetic Wohnbau AG" });
+  expect(savedPreview.closest("form")).toBeNull();
+  expect(within(savedPreview).getByRole("group", { name: "Public fields" })).not.toHaveTextContent("Unsaved borrower name");
+  fireEvent.click(within(savedPreview).getByRole("button", { name: /Close/ }));
+  expect(legalName).toHaveValue("Unsaved borrower name");
 });

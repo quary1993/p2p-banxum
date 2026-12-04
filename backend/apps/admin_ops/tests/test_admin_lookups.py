@@ -133,6 +133,8 @@ def test_admin_withdrawal_lookup_returns_human_readable_context(
     assert "Alice" in payload["label"]
     assert payload["payload"]["iban_suffix"] == "345678009"[-8:]
     assert payload["payload"]["amount_minor"] == 2500000
+    by_id = client.get("/api/v1/admin-ops/lookups/withdrawal-requests/", {"q": str(withdrawal.pk)})
+    assert [row["id"] for row in by_id.json()] == [str(withdrawal.pk)]
 
 
 @pytest.mark.django_db
@@ -172,6 +174,15 @@ def test_admin_primary_order_lookup_shows_the_amount_and_the_status(
         metadata={"price_accrued_interest_minor": 11_32},
     )
     pending = order("lookup-order-pending", status="pending", allocated_amount_minor=0)
+    closed = {
+        kind: order(
+            f"lookup-order-{kind}",
+            status=status,
+            allocated_amount_minor=4_000_00,
+            metadata={"price_accrued_interest_minor": 11_32},
+        )
+        for kind, status in (("released", "balance_released"), ("invested", "closed_invested"))
+    }
 
     client = Client()
     client.force_login(cast(Any, admin_user))
@@ -185,6 +196,13 @@ def test_admin_primary_order_lookup_shows_the_amount_and_the_status(
     assert rows[str(pending.pk)]["meta"] == "pending / CHF 4'000.00 requested"
     assert rows[str(pending.pk)]["payload"]["reserved_amount_minor"] == 0
     assert "Lookup order loan" in rows[str(pending.pk)]["label"]
+    for kind, record in closed.items():
+        payload = rows[str(record.pk)]["payload"]
+        assert payload["reserved_amount_minor"] == 0
+        assert payload["display_amount_minor"] == 4_011_32
+        assert payload["display_amount_kind"] == kind
+    by_id = client.get("/api/v1/admin-ops/lookups/primary-orders/", {"q": str(reserved.pk)})
+    assert [row["id"] for row in by_id.json()] == [str(reserved.pk)]
 
 
 @pytest.mark.django_db

@@ -195,6 +195,8 @@ describe("maximum loan-to-value (QA 2026-12-04)", () => {
     expect(validLtvPercent(0)).toBeNull();
     expect(validLtvPercent(-5)).toBeNull();
     expect(validLtvPercent(0.004)).toBeNull();
+    expect(validLtvPercent(0.009)).toBeNull();
+    expect(validLtvPercent(100.001)).toBeNull();
     expect(validLtvPercent(100.01)).toBeNull();
     expect(validLtvPercent(null)).toBeNull();
     expect(validLtvPercent(0.01)).toBe(0.01);

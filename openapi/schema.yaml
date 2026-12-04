@@ -22081,6 +22081,9 @@ components:
     PrimaryInvestmentOrderReleaseRequest:
       type: object
       properties:
+        expected_loan_id:
+          type: string
+          format: uuid
         reason:
           type: string
         idempotency_key:
