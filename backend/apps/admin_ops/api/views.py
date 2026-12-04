@@ -33,7 +33,7 @@ from backend.apps.admin_ops.api.serializers import (
     ReconciliationBreakTaskSyncRequestSerializer,
     ReconciliationBreakTaskSyncResponseSerializer,
     serialize_admin_task,
-    serialize_admin_task_event,
+    serialize_admin_task_events,
     serialize_admin_tasks,
     serialize_audit_event,
 )
@@ -586,7 +586,7 @@ class AdminTaskEventListView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
         return Response(
-            [serialize_admin_task_event(event) for event in task.events.all()],
+            serialize_admin_task_events(task.events.all()),
             status=status.HTTP_200_OK,
         )
 

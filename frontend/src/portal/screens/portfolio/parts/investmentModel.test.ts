@@ -5,6 +5,7 @@ import { describe, expect, test } from "vitest";
 import type { Holding } from "../../../../api/generated/banxumApi";
 import { portfolioFixture } from "../../../../investorPortal/fixtures";
 import {
+  boughtAccruedOutstandingMinor,
   currencyOrder,
   hasProjection,
   holdingState,
@@ -13,6 +14,7 @@ import {
   lifetimeInterestMinor,
   loanCount,
   nextPayment,
+  orderAccruedMinor,
   orderAmountMinor,
   overdueRows,
   portfolioPayments,
@@ -109,5 +111,37 @@ describe("orders, counts and ordering", () => {
     const sorted = sortHoldings(portfolioFixture.holdings.filter(isCurrentHolding), "interest");
     const rates = sorted.map((holding) => holding.loan.yield_bps || holding.loan.interest_rate_bps);
     expect(rates).toEqual([...rates].sort((left, right) => right - left));
+  });
+});
+
+describe("accrued interest bought in a Loan Originator price (18.7, QA 2026-12-04)", () => {
+  const active = fixture("H-2310");
+  const gross = projectedInterestMinor(active) ?? 0;
+  const firstInterest = [...active.investment_schedule].sort((left, right) => left.due_date.localeCompare(right.due_date))[0].projected_interest_minor;
+
+  test("the interest to be received is net of the bought interest that is still to come back", () => {
+    const bought = Math.min(1_000, firstInterest);
+    const claim = { ...active, received_interest_minor: 0, bought_accrued_interest_minor: bought };
+    expect(boughtAccruedOutstandingMinor(claim)).toBe(bought);
+    expect(projectedInterestMinor(claim)).toBe(gross - bought);
+    // The same net amount as the projection of the investment review.
+    expect(lifetimeInterestMinor(claim)).toBe((lifetimeInterestMinor({ ...active, received_interest_minor: 0 }) ?? 0) - bought);
+  });
+
+  test("after the payments gave the bought interest back, nothing more is taken off", () => {
+    const claim = { ...active, received_interest_minor: 5_000, bought_accrued_interest_minor: 1_000 };
+    expect(boughtAccruedOutstandingMinor(claim)).toBe(0);
+    expect(projectedInterestMinor(claim)).toBe(gross);
+  });
+
+  test("an order stands for the price that it reserved", () => {
+    const order = { requested_amount_minor: 400_000, allocated_amount_minor: 400_000, accrued_interest_minor: 1_132, reserved_amount_minor: 401_132 };
+    expect(orderAmountMinor(order)).toBe(401_132);
+    expect(orderAccruedMinor(order)).toBe(1_132);
+    // Not reserved yet: the requested amount, no accrued part.
+    expect(orderAmountMinor({ ...order, allocated_amount_minor: 0, reserved_amount_minor: 0 })).toBe(400_000);
+    expect(orderAccruedMinor({ ...order, allocated_amount_minor: 0 })).toBe(0);
+    // A record without the price: the allocated principal.
+    expect(orderAmountMinor({ requested_amount_minor: 400_000, allocated_amount_minor: 250_000 })).toBe(250_000);
   });
 });

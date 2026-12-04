@@ -699,6 +699,14 @@ class PrimaryOrderPortalSerializer(serializers.Serializer[Any]):
     status = serializers.CharField()
     requested_amount_minor = serializers.IntegerField()
     allocated_amount_minor = serializers.IntegerField()
+    accrued_interest_minor = serializers.IntegerField(
+        help_text=(
+            "18.7: accrued interest in the price of a Loan Originator offer (0 for other loans)."
+        )
+    )
+    reserved_amount_minor = serializers.IntegerField(
+        help_text="What the order reserved: the allocated principal plus the accrued interest."
+    )
     currency = serializers.CharField()
     created_at = serializers.DateTimeField()
     allocated_at = serializers.DateTimeField(allow_null=True)

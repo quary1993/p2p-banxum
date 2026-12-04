@@ -217,7 +217,12 @@ export function useReportSummaryData(year: string, enabled = true) {
 const previewNotificationReadsKey = ["preview", "notification-reads"] as const;
 type PreviewNotificationReads = { all: boolean; ids: string[] };
 
-export function useNotificationsData(limit = 50, enabled = true) {
+/**
+ * `refreshMs` (QA 2026-12-04): the header bell is always on the page, so it asks again at this
+ * interval while the tab is visible. Without it a new notification showed only after the
+ * window got the focus again or the page was loaded again.
+ */
+export function useNotificationsData(limit = 50, enabled = true, refreshMs?: number) {
   const queryClient = useQueryClient();
   const previewReads = isFixturePreview
     ? queryClient.getQueryData<PreviewNotificationReads>(previewNotificationReadsKey)
@@ -227,7 +232,7 @@ export function useNotificationsData(limit = 50, enabled = true) {
     : notificationsFixture;
   return useV1InvestorPortalNotificationsRetrieve(
     { limit },
-    { query: previewQuery(fixture, enabled) }
+    { query: { ...previewQuery(fixture, enabled), ...(refreshMs && !isFixturePreview ? { refetchInterval: refreshMs, refetchIntervalInBackground: false } : {}) } }
   );
 }
 

@@ -3508,7 +3508,10 @@ def test_qa_clock_stamps_subscription_order_and_claim_purchase_alike(
     by_type = {entry["activity_type"]: entry for entry in activity["entries"]}
     # Q26: the reservation is its own Transactions entry.
     assert by_type["primary_reservation"]["occurred_at"] == qa_time
-    assert by_type["originator_claim_purchase"]["occurred_at"] == qa_time
+    # QA 2026-12-04: the investment is one row, the order's own. The claim purchase of a
+    # subscription order is not a second "Investment" row; the row follows the platform clock.
+    assert "originator_claim_purchase" not in by_type
+    assert by_type["primary_investment"]["occurred_at"] == qa_time
 
 
 @pytest.mark.django_db

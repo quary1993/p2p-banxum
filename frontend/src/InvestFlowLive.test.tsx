@@ -106,7 +106,7 @@ function primaryOrderHandlers(
       const order = existing ?? { id: `order-${orders.length + 1}`, amount: body.amount_minor, key: body.idempotency_key };
       if (!existing) orders.push(order);
       return HttpResponse.json(
-        { ...getV1MarketplacePrimaryOrdersCreateResponseMock(), id: order.id, status: "pending", requested_amount_minor: order.amount, allocated_amount_minor: 0, closed_reason: "" },
+        { ...getV1MarketplacePrimaryOrdersCreateResponseMock(), id: order.id, status: "pending", requested_amount_minor: order.amount, allocated_amount_minor: 0, accrued_interest_minor: 0, reserved_amount_minor: 0, closed_reason: "" },
         { status: 201 }
       );
     }),
@@ -120,14 +120,9 @@ function primaryOrderHandlers(
       const order = orders.find((item) => item.id === params.orderId) as OrderRecord;
       const result = allocate(order, calls.allocate.length);
       if (result instanceof Response) return result;
-      return HttpResponse.json({
-        ...getV1MarketplacePrimaryOrdersCreateResponseMock(),
-        id: order.id,
-        requested_amount_minor: order.amount,
-        currency: "CHF",
-        closed_reason: "",
-        ...result
-      });
+      // As the server: the order reserved its allocated principal plus the accrued interest (18.7).
+      const placed: Record<string, unknown> = { ...getV1MarketplacePrimaryOrdersCreateResponseMock(), id: order.id, requested_amount_minor: order.amount, currency: "CHF", closed_reason: "", accrued_interest_minor: 0, ...result };
+      return HttpResponse.json({ ...placed, reserved_amount_minor: Number(placed.allocated_amount_minor) + Number(placed.accrued_interest_minor) });
     })
   ];
 }
@@ -247,6 +242,34 @@ test("A-33: the done screen says when only part of the amount, or nothing, was i
   expect(screen.getByText(/Only CHF 1\.500,00 was left in this loan\. We reserved CHF 1\.500,00 of the CHF 5\.000,00 you asked for\./)).toBeInTheDocument();
   expect(screen.getByText("Amount reserved").parentElement).toHaveTextContent(/CHF\s*1\.500,00/);
   expect(screen.queryByRole("heading", { name: "Investment reserved" })).not.toBeInTheDocument();
+}, 30_000);
+
+test("QA 2026-12-04 (18.7): the result shows the price that the order reserved, in its two parts", async () => {
+  server.use(
+    ...investorShellHandlers(calls),
+    // The server reserved the principal plus the accrued interest in the price.
+    ...primaryOrderHandlers(directLoan({
+      product_type: "originator_claim",
+      distribution_model: "par_component_v2",
+      investor_interest_participation_bps: 10_000,
+      offer_price: {
+        pricing_rule: "accrued_interest", interest_convention_label: "Actual/365 Fixed",
+        price_reference_date: "2026-10-21", accrual_start_date: "2026-10-06", next_due_date: "2026-11-05",
+        next_installment_opening_principal_minor: 1_000_000, next_installment_interest_minor: 5_660,
+        accrued_day_units: 15, period_day_units: 30, investor_interest_participation_bps: 10_000
+      }
+    }), (order) => ({ status: "balance_allocated", allocated_amount_minor: order.amount, accrued_interest_minor: 1_132 }))
+  );
+  renderLiveApp(App, `/marketplace/${LOAN_ID}/invest`);
+  await reviewAndConfirm("4000", "111111");
+  await screen.findByRole("heading", { name: "Investment reserved" }, { timeout: 5000 });
+  expect(screen.getByText("Amount reserved").parentElement).toHaveTextContent(/CHF\s*4\.011,32/);
+  const result = screen.getByText(/CHF 4\.011,32 of your balance is reserved for the Loan Originator funding round/);
+  expect(result).toHaveTextContent("Your share starts with the first installment after the planned settlement date.");
+  expect(result).not.toHaveTextContent("belongs to the Loan Originator");
+  expect(result).toHaveTextContent(
+    "This is CHF 4.000,00 of principal and CHF 11,32 of accrued interest in the price. The accrued interest comes back with the next payment; it is not earnings."
+  );
 }, 30_000);
 
 test("A-33: an order closed below the minimum is shown as not placed, with no money moved", async () => {

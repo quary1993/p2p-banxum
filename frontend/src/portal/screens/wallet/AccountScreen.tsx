@@ -24,6 +24,7 @@ import {
   detailLots,
   isFrozenLot,
   nextReturn,
+  orderReservedMinor,
   orderedSummaries,
   pendingWithdrawalMinor,
   lotReservedMinor,
@@ -292,7 +293,7 @@ function BalanceDetails({
                         : t("Reserved on {date}", { date: formatDate(order.allocated_at ?? order.created_at) })}
                     </span>
                   </span>
-                  <strong>{formatMoneyLabel(order.currency, order.allocated_amount_minor)}</strong>
+                  <strong>{formatMoneyLabel(order.currency, orderReservedMinor(order))}</strong>
                   <NiIcon name="chevron-right" />
                 </PortalLink>
               );

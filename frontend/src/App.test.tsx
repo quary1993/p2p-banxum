@@ -1377,7 +1377,7 @@ test("Review & sign projects the investor's share of the schedule for a direct l
   expect(within(claim).getAllByRole("row")).toHaveLength(4);
   expect(within(claim).getAllByText("CHF 2.000,00").length).toBeGreaterThan(0);
   expect(within(claim).getByText("CHF 100,80")).toBeInTheDocument();
-  expect(within(claim).getByText(/the first one after it belongs to the Loan Originator/)).toBeInTheDocument();
+  expect(within(claim).getByText(/The first installment after the funding deadline belongs to the Loan Originator/)).toBeInTheDocument();
   fireEvent.click(within(claim).getByRole("button", { name: "Close" }));
   // U33-DEC-24: the actual split of this loan is stated before confirmation.
   const split = document.querySelector(".u33-rights-split") as HTMLElement;

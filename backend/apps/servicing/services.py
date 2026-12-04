@@ -1721,6 +1721,11 @@ def _actor_has_loan_holding_history(actor: Model, loan_id: str) -> bool:
     return bool(holding_model.objects.filter(loan_id=loan_id, investor_user_id=actor.pk).exists())
 
 
+def _loan_is_public(loan_id: str) -> bool:
+    public_site: Any = import_module("backend.apps.marketplace_primary.public_site")
+    return bool(public_site.is_published_public_project(loan_id=loan_id))
+
+
 def _validate_visibility(value: str) -> str:
     cleaned = _clean_required(value, "Visibility")
     allowed = {choice.value for choice in LoanRiskNoteVisibility}
@@ -1761,7 +1766,12 @@ def list_public_loan_risk_notes(
     if not is_admin_actor(actor):
         if not user_can_access_financial_features(actor):
             raise ServicingAuthorizationError("Investor account cannot view loan risk notes.")
-        if not _actor_has_loan_holding_history(actor, loan_id):
+        # Regression 2026-12-04: the credit file of a loan that the investor does not hold
+        # (an opportunity) asked for the notes and got an error. A public note of a public
+        # loan is public: the website shows the latest one to every visitor
+        # (marketplace_primary.public_site). Notes of a loan that is not public stay with
+        # its current and earlier holders.
+        if not _actor_has_loan_holding_history(actor, loan_id) and not _loan_is_public(loan_id):
             raise ServicingAuthorizationError(
                 "Investor can only view public notes for loans they hold or previously held."
             )

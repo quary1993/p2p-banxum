@@ -9,6 +9,7 @@ from dataclasses import field as dataclass_field
 from datetime import date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from importlib import import_module
+from time import time_ns as _wall_clock_ns
 from typing import Any, cast
 
 from django.apps import apps
@@ -135,6 +136,11 @@ WITHDRAWAL_DEADLINE_DAYS = BALANCE_HOLDING_LIMIT_DAYS
 BALANCE_LOT_CONSUMPTION_ORDER = ("withdrawal_deadline_at", "received_at", "created_at", "id")
 MAX_IDEMPOTENCY_KEY_LENGTH = 160
 REQUEST_FINGERPRINT_METADATA_KEY = "request_fingerprint"
+# The real order of the journal entries. ``created_at`` is the platform clock, and a QA
+# environment can pin that clock: every entry of one QA day then has the same instant. The
+# wall-clock nanoseconds at posting follow the real order. They are a tie-break for displays
+# (the "Available after" balance of the investor's transactions), never a business date.
+POSTED_ORDER_METADATA_KEY = "posted_order_ns"
 CANCELLATION_FINGERPRINT_METADATA_KEY = "cancellation_request_fingerprint"
 CANCELLATION_IDEMPOTENCY_METADATA_KEY = "cancellation_idempotency_key"
 INVESTMENT_RESERVATION_FINGERPRINT_METADATA_KEY = "investment_reservation_fingerprint"
@@ -1090,6 +1096,7 @@ def _stable_json_fingerprint(payload: dict[str, Any]) -> str:
 def _metadata_without_reserved(metadata: dict[str, Any] | None) -> dict[str, Any]:
     cleaned = dict(metadata or {})
     cleaned.pop(REQUEST_FINGERPRINT_METADATA_KEY, None)
+    cleaned.pop(POSTED_ORDER_METADATA_KEY, None)
     return cleaned
 
 
@@ -1780,6 +1787,7 @@ def post_journal_entry(command: PostJournalEntryCommand) -> LedgerJournalEntry:
     actor_ref = actor_ref_for_user(command.actor)
     metadata = _metadata_without_reserved(command.metadata)
     metadata[REQUEST_FINGERPRINT_METADATA_KEY] = request_fingerprint
+    metadata[POSTED_ORDER_METADATA_KEY] = _wall_clock_ns()
     try:
         with transaction.atomic():
             journal_entry = cast(

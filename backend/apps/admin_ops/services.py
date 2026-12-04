@@ -133,6 +133,24 @@ def _resolve_assignable_admin(admin_id: str | None) -> Model | None:
     return admin
 
 
+def admin_display_name(user: object | None) -> str:
+    """The name of an admin in a task (assignee, history): the full name, else the email."""
+    if user is None:
+        return ""
+    return str(getattr(user, "full_name", "") or getattr(user, "email", "") or "").strip()
+
+
+def admin_display_names(user_ids: Iterable[object]) -> dict[str, str]:
+    """The names of the users of a task history, found in one query."""
+    ids = {str(user_id) for user_id in user_ids if user_id}
+    if not ids:
+        return {}
+    return {
+        str(user.pk): admin_display_name(user)
+        for user in get_user_model().objects.filter(pk__in=ids)
+    }
+
+
 def _record_task_event(
     *,
     task: AdminTask,
@@ -642,6 +660,7 @@ def create_admin_task(command: CreateAdminTaskCommand) -> AdminTask:
         "priority": task.priority,
         "status": task.status,
         "assigned_admin_id": str(task.assigned_admin_id or ""),
+        "assigned_admin_name": admin_display_name(assigned_admin),
         "related_object_type": task.related_object_type,
         "related_object_id": task.related_object_id,
     }
@@ -1383,9 +1402,12 @@ def update_admin_task(command: UpdateAdminTaskCommand) -> AdminTask:
                 task.completion_note = ""
     if command.clear_assigned_admin:
         if task.assigned_admin_id is not None:
+            # QA 2026-12-04: the history names the assignee (the names as they were then).
             changes["assigned_admin_id"] = {
                 "previous": str(task.assigned_admin_id),
                 "new": "",
+                "previous_name": admin_display_name(task.assigned_admin),
+                "new_name": "",
             }
             task.assigned_admin = None
     elif command.assigned_admin_id is not None:
@@ -1395,6 +1417,8 @@ def update_admin_task(command: UpdateAdminTaskCommand) -> AdminTask:
             changes["assigned_admin_id"] = {
                 "previous": str(task.assigned_admin_id or ""),
                 "new": new_assigned_id,
+                "previous_name": admin_display_name(task.assigned_admin),
+                "new_name": admin_display_name(assigned_admin),
             }
             task.assigned_admin = cast(Any, assigned_admin)
     if command.clear_due_at:

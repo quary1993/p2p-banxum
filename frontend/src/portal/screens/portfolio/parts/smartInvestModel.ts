@@ -285,3 +285,22 @@ export function previewPaused(previous: SmartInvestRule | null | undefined, loan
 export function previewResumed(previous: SmartInvestRule | null | undefined, loans: MarketplaceLoanPreview[], channels = DEFAULT_CHANNELS): SmartInvestResponse {
   return previewResponse(preferencesFromRule(previous), loans, previous, true, channels);
 }
+
+/**
+ * QA 2026-12-04: one entry for each country. A saved rule can carry two spellings of one
+ * country ("France" and "FR"), and an opportunity can carry the name or the code; the options
+ * showed such a country two times. The entries use the country key (the ISO code when known,
+ * else the text as written): `selected` are the saved countries, `values` the saved ones and
+ * then the others, each country one time.
+ */
+export function countryChoices(saved: readonly string[], others: ReadonlyArray<string | null | undefined>) {
+  const byKey = new Map<string, string>();
+  const add = (raw: string | null | undefined) => {
+    const key = countryKey(raw);
+    if (key && !byKey.has(key)) byKey.set(key, /^[A-Z]{2}$/.test(key) ? key : (raw ?? "").trim());
+  };
+  saved.forEach(add);
+  const selected = Array.from(byKey.values());
+  others.forEach(add);
+  return { selected, values: Array.from(byKey.values()) };
+}

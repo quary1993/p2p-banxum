@@ -2108,6 +2108,49 @@ def test_borrower_disbursement_amount_and_fee_validations(
 
 
 @pytest.mark.django_db
+def test_a_disbursement_fee_above_ten_percent_is_refused_with_or_without_override(
+    admin_user: Model,
+) -> None:
+    """QA 2026-12-04 (PAY-DEC-006): CHF 1'500.00 on CHF 10'000.00 funded is 15%: refused.
+
+    As the loan's own default (a loan with a 15% success fee, no override) and as an override
+    with a note. The highest fee is 10% of the funded amount.
+    """
+    loan_id, borrower_id = _closed_primary_loan_funding(
+        admin_user,
+        principal_minor=10_000_00,
+        borrower_success_fee_bps=1_500,
+        seed_key="borrower-disbursement-fee-cap-seed",
+    )
+    for note in ("", "Agreed a higher fee with the borrower."):
+        with pytest.raises(LedgerValidationError, match="between 0 and 10%"):
+            finalize_borrower_disbursement(
+                _disbursement_command(
+                    admin_user,
+                    loan_id,
+                    borrower_id,
+                    amount_minor=8_500_00,
+                    fee_minor=1_500_00,
+                    override_note=note,
+                    idempotency_key=f"borrower-disbursement-fee-cap-{bool(note)}",
+                )
+            )
+    # 10% is the highest fee: it clears the payable (with the note of an override).
+    result = finalize_borrower_disbursement(
+        _disbursement_command(
+            admin_user,
+            loan_id,
+            borrower_id,
+            amount_minor=9_000_00,
+            fee_minor=1_000_00,
+            override_note="Fee set to the highest rate of 10%.",
+            idempotency_key="borrower-disbursement-fee-cap-10",
+        )
+    )
+    assert result.journal_entry.tax_metadata["garanta_revenue_minor"] == 1_000_00
+
+
+@pytest.mark.django_db
 def test_borrower_disbursement_override_with_note_must_clear_payable(
     admin_user: Model,
 ) -> None:

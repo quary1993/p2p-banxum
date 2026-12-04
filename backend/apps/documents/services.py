@@ -52,6 +52,7 @@ from backend.apps.platform_core.domain.pdf_text import (
     pdf_literal,
     pdf_text_width,
 )
+from backend.apps.platform_core.domain.time import business_timezone
 from backend.apps.platform_core.selectors.settings import get_platform_setting_value
 from backend.apps.platform_core.services.audit import AuditCommand, record_audit_event
 from backend.apps.platform_core.services.events import (
@@ -2258,6 +2259,68 @@ def _investment_summary(
     return transaction, [(label, value or "Not recorded") for label, value in items]
 
 
+RESALE_LISTING_TRANSACTION_LABEL = "Resale-market listing"
+RESALE_PURCHASE_TRANSACTION_LABEL = "Resale-market purchase"
+
+
+def _secondary_market_summary(
+    acceptance: DocumentAcceptanceEvidence,
+) -> tuple[str, list[tuple[str, str]]] | None:
+    """Transaction details that resale listing or purchase terms evidence (QA 2026-12-04).
+
+    From the acceptance snapshot, which the platform built itself from the holding or the
+    listing (SECCODE-11): the loan, the currency, the price and its parts, and the time of the
+    acceptance, as the investment agreements show them.
+    """
+    category = str(acceptance.category)
+    if category not in {
+        DocumentCategory.SECONDARY_MARKET_LISTING,
+        DocumentCategory.SECONDARY_MARKET_PURCHASE,
+    }:
+        return None
+    snapshot = _snapshot_dict(acceptance.data_snapshot)
+    terms = _snapshot_dict(snapshot.get("listing"))
+    if not terms:
+        # Evidence from before the server-built snapshot: no transaction terms to show.
+        return None
+    currency = terms.get("currency") or snapshot.get("currency")
+    selling = category == DocumentCategory.SECONDARY_MARKET_LISTING
+    transaction = RESALE_LISTING_TRANSACTION_LABEL if selling else RESALE_PURCHASE_TRANSACTION_LABEL
+    if selling and str(snapshot.get("action") or "") == "edit":
+        transaction = f"{transaction} (price change)"
+
+    def money(key: str) -> str:
+        value = terms.get(key)
+        return _document_money_label(value, currency) if type(value) is int else ""
+
+    price_bps = terms.get("price_bps")
+    price = money("transfer_price_minor")
+    if price and type(price_bps) is int:
+        price = f"{price} ({_format_bps_percent_for_document(price_bps)}% of the principal)"
+    items: list[tuple[str, str]] = [
+        ("Transaction", transaction),
+        ("Loan", _loan_title_from_snapshot(snapshot)),
+        ("Currency", str(currency or "")),
+        ("Outstanding principal", money("current_principal_minor")),
+        ("Price", price),
+        ("Accrued interest", money("accrued_interest_minor")),
+    ]
+    if selling:
+        items.append(("Seller fee", money("maker_fee_minor")))
+        items.append(("Net amount to the seller", money("seller_net_proceeds_minor")))
+    else:
+        items.append(("Buyer fee", money("taker_fee_minor")))
+        items.append(("Total to pay", money("buyer_total_cost_minor")))
+    items.append(("Price date", str(terms.get("pricing_date") or "")))
+    items.append(
+        (
+            "Accepted",
+            acceptance.accepted_at.astimezone(business_timezone()).strftime("%Y-%m-%d %H:%M %Z"),
+        )
+    )
+    return transaction, [(label, value or "Not recorded") for label, value in items]
+
+
 def _render_acceptance_cover_page(
     canvas: _PdfDocumentCanvas,
     *,
@@ -2271,27 +2334,31 @@ def _render_acceptance_cover_page(
         canvas.text(x=PDF_MARGIN_X, y=title_y, text=line, size=17.2, font="F2")
         title_y -= 19.0
     investment = _investment_summary(acceptance)
-    canvas.text(
-        x=PDF_MARGIN_X,
-        y=title_y - 2,
-        text=(
-            f"{investment[0]} agreement - accepted document evidence package"
-            if investment is not None
-            else "Accepted document evidence package"
-        ),
-        size=10.5,
-        color=PDF_MUTED,
-    )
-    y = title_y - 35
+    resale = _secondary_market_summary(acceptance) if investment is None else None
     if investment is not None:
+        subtitle = f"{investment[0]} agreement - accepted document evidence package"
+    elif resale is not None:
+        subtitle = f"{resale[0]} terms - accepted document evidence package"
+    else:
+        subtitle = "Accepted document evidence package"
+    canvas.text(x=PDF_MARGIN_X, y=title_y - 2, text=subtitle, size=10.5, color=PDF_MUTED)
+    y = title_y - 35
+    summary_box = (
+        ("Investment", investment[1])
+        if investment is not None
+        else ("Resale", resale[1])
+        if resale is not None
+        else None
+    )
+    if summary_box is not None:
         y = (
             _pdf_key_value_box(
                 canvas,
                 x=PDF_MARGIN_X,
                 y=y,
                 width=PDF_CONTENT_WIDTH,
-                title="Investment",
-                items=investment[1],
+                title=summary_box[0],
+                items=summary_box[1],
             )
             - 14
         )

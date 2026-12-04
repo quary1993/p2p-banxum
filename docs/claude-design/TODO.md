@@ -959,3 +959,10 @@ Before launch, Claude Design should produce or implement:
 - Current behavior: built with the existing U33 panels, rows, alerts and form controls (Q23); the Declarations tab follows the Security tab layout; the Overview notices reuse the design's verification alert. Admin tools use the admin console style.
 - Suggested improvement: a designed Declarations form (step-by-step on the phone) and designed compliance states for the Overview.
 - Priority: nice-to-have.
+
+## 2026-12-04: Loan Originator First Payment
+
+- Screen or component: Opportunity, credit file, Review & sign and order result.
+- Current behavior: each screen tells the investor who receives the first installment under the offer's pricing rule.
+- Suggested improvement: check that a first-time investor can distinguish the return of bought interest from earnings in the phone layout.
+- Priority: nice-to-have.

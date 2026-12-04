@@ -12,12 +12,11 @@ import type { MarketplaceLoanPreview } from "../../../api/generated/banxumApi";
 import { useT } from "../../../i18n";
 import { formatDecimal, formatMoneyLabel, useNumberFormat } from "../../../investorPortal/format";
 import { Dialog, InfoTip, NiIcon } from "../../components";
-import { countryKey } from "../../../investorPortal/countries";
 import { DESIGN_COUNTRIES, countryName, originatorVocabText } from "../invest/loanFacts";
 import { LtvPreferenceFigure } from "../invest/parts/LtvFigure";
 import { ALL_SECURED_TYPES, SECURITY_GROUPS, securityLabel, securityPreferenceText } from "./parts/labels";
 import { preferenceSummary, repaymentPreferenceText } from "./parts/smartSummary";
-import { BANXUM_SOURCE, SMART_CURRENCIES, hasEffectiveCriterion, isOpenOpportunity, matchesPreferences, type SmartPreferences } from "./parts/smartInvestModel";
+import { BANXUM_SOURCE, SMART_CURRENCIES, countryChoices, hasEffectiveCriterion, isOpenOpportunity, matchesPreferences, type SmartPreferences } from "./parts/smartInvestModel";
 
 type StepKey = "currency" | "rates" | "security" | "repayment" | "review";
 const STEPS: Array<{ key: StepKey; label: string }> = [
@@ -323,15 +322,13 @@ export function SmartInvestWizard({
   const olderTypes = (security ?? []).filter((type) => !ALL_SECURED_TYPES.includes(type));
   const currencySummary = preferences.currencies.length === SMART_CURRENCIES.length ? SMART_CURRENCIES.join(" · ") : preferences.currencies.join(" · ");
   const securitySummary = security === null ? t("no preference") : securityPreferenceText(security);
-  // The design's countries, the countries of the open opportunities and a saved one that is not listed now.
-  const savedCountryKeys = new Set(preferences.countries.map(countryKey));
-  const countryValues = Array.from(
-    new Set([...preferences.countries, ...[...DESIGN_COUNTRIES, ...open.map((loan) => countryKey(loan.borrower_country))].filter((code) => code && !savedCountryKeys.has(code))])
-  );
-  const countryOptions = countryValues.map((value) => ({ value, label: countryName(value) })).sort((left, right) => left.label.localeCompare(right.label));
-  const countryValue = preferences.countries.length === 0 ? "" : preferences.countries.length === 1 ? preferences.countries[0] : "__several__";
+  // The design's countries, the countries of the open opportunities and a saved one that is not
+  // listed now. QA 2026-12-04: each country one time, also when it has two spellings.
+  const countryChoice = countryChoices(preferences.countries, [...DESIGN_COUNTRIES, ...open.map((loan) => loan.borrower_country)]);
+  const countryOptions = countryChoice.values.map((value) => ({ value, label: countryName(value) })).sort((left, right) => left.label.localeCompare(right.label));
+  const countryValue = countryChoice.selected.length === 0 ? "" : countryChoice.selected.length === 1 ? countryChoice.selected[0] : "__several__";
   const moreSummary = [
-    preferences.countries.length > 0 ? preferences.countries.map(countryName).join(", ") : "",
+    countryChoice.selected.map(countryName).join(", "),
     preferences.originators.length > 0 ? t("Originator") : "",
     preferences.preferredAmount !== null ? preferences.currencies.map((currency) => formatMoneyLabel(currency, Math.round((preferences.preferredAmount ?? 0) * 100))).join(" / ") : ""
   ].filter(Boolean);

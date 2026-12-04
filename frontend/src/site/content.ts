@@ -450,6 +450,7 @@ export const siteLegal: SiteLegalDoc[] = [
           <li><strong>banxum:register-flow:v3</strong> and <strong>banxum:login-flow:v1</strong>: the steps of registration and sign-in, with the name, email address, phone number and country you typed, so that a reload does not lose them. Also deleted when you finish registration or sign out.</li>
           <li><strong>bxm-site-newsletter</strong>: the email address you subscribed with, for the confirmation message.</li>
           <li><strong>bxm-site-project-filters</strong>: the filters of the projects page.</li>
+          <li><strong>banxum:marketplace-view:v1</strong>: your account ID, search, filters and sort order for Investment opportunities. The site clears this entry when you sign out.</li>
           <li><strong>banxum:session-expired:v1</strong> and <strong>banxum:u33-payment-updates-dismissed</strong>: a notice after your session expired, and a notice you closed.</li>
         </ul>
         <h2>Measurement (not active)</h2>

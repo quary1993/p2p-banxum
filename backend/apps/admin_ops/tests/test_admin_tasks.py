@@ -482,3 +482,83 @@ def test_task_edit_without_status_change_records_no_status_pair(admin_user: Mode
     assert (status_event.previous_status, status_event.new_status) == ("open", "resolved")
     # No "Resolved -> Resolved" line for a notes edit (MONEY-24).
     assert (notes_event.previous_status, notes_event.new_status) == ("", "")
+
+
+@pytest.mark.django_db
+def test_a_task_shows_its_assignee_and_the_history_names_the_change(
+    client: Client,
+    admin_user: Model,
+    assigned_admin: Model,
+) -> None:
+    """QA 2026-12-04: "Assign to me", the assignee in the list and in the event history."""
+    user_model: Any = type(admin_user)
+    user_model.objects.filter(pk=admin_user.pk).update(full_name="Ops Admin")
+    user_model.objects.filter(pk=assigned_admin.pk).update(full_name="")
+    client.force_login(cast(Any, admin_user))
+    created = client.post(
+        "/api/v1/admin-ops/tasks/",
+        data={"task_type": AdminTaskType.OTHER, "title": "Call the bank"},
+        content_type="application/json",
+    ).json()
+    assert created["assigned_admin_id"] is None
+    assert created["assigned_admin_name"] == ""
+    task_url = f"/api/v1/admin-ops/tasks/{created['id']}/"
+
+    # "Assign to me": only the assignee is sent.
+    mine = client.patch(
+        task_url, data={"assigned_admin_id": str(admin_user.pk)}, content_type="application/json"
+    ).json()
+    assert mine["assigned_admin_id"] == str(admin_user.pk)
+    assert mine["assigned_admin_name"] == "Ops Admin"
+    assert mine["title"] == "Call the bank"
+    assert mine["status"] == AdminTaskStatus.OPEN
+    # To another admin (an admin without a name shows the email), then to no one.
+    other = client.patch(
+        task_url,
+        data={"assigned_admin_id": str(assigned_admin.pk)},
+        content_type="application/json",
+    ).json()
+    assert other["assigned_admin_name"] == "assigned@example.test"
+    cleared = client.patch(
+        task_url, data={"clear_assigned_admin": True}, content_type="application/json"
+    ).json()
+    assert cleared["assigned_admin_id"] is None
+    assert cleared["assigned_admin_name"] == ""
+    listed = client.get("/api/v1/admin-ops/tasks/").json()
+    assert [row["assigned_admin_name"] for row in listed if row["id"] == created["id"]] == [""]
+
+    events = client.get(f"{task_url}events/").json()
+    assert [event["event_type"] for event in events] == [
+        "created",
+        "assigned",
+        "assigned",
+        "assigned",
+    ]
+    # Who made each change, and the assignee before and after it.
+    assert {event["actor_name"] for event in events} == {"Ops Admin"}
+    assert [event["metadata"]["changes"]["assigned_admin_id"] for event in events[1:]] == [
+        {"previous": "", "new": str(admin_user.pk), "previous_name": "", "new_name": "Ops Admin"},
+        {
+            "previous": str(admin_user.pk),
+            "new": str(assigned_admin.pk),
+            "previous_name": "Ops Admin",
+            "new_name": "assigned@example.test",
+        },
+        {
+            "previous": str(assigned_admin.pk),
+            "new": "",
+            "previous_name": "assigned@example.test",
+            "new_name": "",
+        },
+    ]
+    # An investor is never an assignee.
+    refused = client.patch(
+        task_url,
+        data={"assigned_admin_id": str(create_user(
+            email="qa4-investor@example.test",
+            account_type="natural_person_lender",
+            is_staff=False,
+        ).pk)},
+        content_type="application/json",
+    )
+    assert refused.status_code == 400

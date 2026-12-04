@@ -13,7 +13,11 @@ from backend.apps.admin_ops.models import (
     AdminTaskStatus,
     AdminTaskType,
 )
-from backend.apps.admin_ops.services import task_subject_user_ids
+from backend.apps.admin_ops.services import (
+    admin_display_name,
+    admin_display_names,
+    task_subject_user_ids,
+)
 from backend.apps.platform_core.models import AuditEvent
 
 
@@ -24,6 +28,8 @@ class AdminTaskSerializer(serializers.Serializer[Any]):
     priority = serializers.CharField()
     status = serializers.CharField()
     assigned_admin_id = serializers.UUIDField(allow_null=True)
+    # QA 2026-12-04: the task list and the task show who has the task ("" when no one).
+    assigned_admin_name = serializers.SerializerMethodField()
     created_by_id = serializers.UUIDField()
     due_at = serializers.DateTimeField(allow_null=True)
     notes = serializers.CharField()
@@ -37,6 +43,10 @@ class AdminTaskSerializer(serializers.Serializer[Any]):
     # The account a task is about, when the related object names one (closure requests,
     # declaration reviews, KYC cases, payout IBANs, failed returns, withdrawals).
     subject_user_id = serializers.SerializerMethodField()
+
+    @extend_schema_field(serializers.CharField())
+    def get_assigned_admin_name(self, obj: AdminTask) -> str:
+        return admin_display_name(obj.assigned_admin) if obj.assigned_admin_id else ""
 
     @extend_schema_field(serializers.CharField(allow_null=True))
     def get_subject_user_id(self, obj: AdminTask) -> str | None:
@@ -52,11 +62,20 @@ class AdminTaskEventSerializer(serializers.Serializer[Any]):
     event_type = serializers.CharField()
     actor_user_id = serializers.UUIDField()
     actor_account_type = serializers.CharField()
+    # QA 2026-12-04: the history names who made the change ("" when the user is not found).
+    actor_name = serializers.SerializerMethodField()
     previous_status = serializers.CharField()
     new_status = serializers.CharField()
     note = serializers.CharField()
     metadata = serializers.JSONField()
     occurred_at = serializers.DateTimeField()
+
+    @extend_schema_field(serializers.CharField())
+    def get_actor_name(self, obj: AdminTaskEvent) -> str:
+        # A history resolves all its actors once (serialize_admin_task_events).
+        known = self.context.get("actor_names")
+        names = known if known is not None else admin_display_names([obj.actor_user_id])
+        return str(names.get(str(obj.actor_user_id), ""))
 
 
 class AdminTaskCreateRequestSerializer(serializers.Serializer[Any]):
@@ -326,8 +345,18 @@ def serialize_admin_tasks(tasks: Iterable[AdminTask]) -> list[dict[str, Any]]:
     return [serialize_admin_task(task, subject_user_ids=subject_user_ids) for task in rows]
 
 
-def serialize_admin_task_event(event: AdminTaskEvent) -> dict[str, Any]:
-    return dict(AdminTaskEventSerializer(event).data)
+def serialize_admin_task_event(
+    event: AdminTaskEvent, *, actor_names: dict[str, str] | None = None
+) -> dict[str, Any]:
+    context = {} if actor_names is None else {"actor_names": actor_names}
+    return dict(AdminTaskEventSerializer(event, context=context).data)
+
+
+def serialize_admin_task_events(events: Iterable[AdminTaskEvent]) -> list[dict[str, Any]]:
+    """A task history, with the names of its actors found in one query."""
+    rows = list(events)
+    actor_names = admin_display_names(event.actor_user_id for event in rows)
+    return [serialize_admin_task_event(event, actor_names=actor_names) for event in rows]
 
 
 def serialize_audit_event(event: AuditEvent) -> dict[str, Any]:

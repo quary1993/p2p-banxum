@@ -119,6 +119,27 @@ export function taskEventStatusText(event: { previous_status: string; new_status
 }
 
 /**
+ * QA 2026-12-04: the assignee line of a task event ("Assigned to Maria Keller"), from the names
+ * that the server wrote in the event. Empty when the event did not change the assignee. An
+ * event from before the names were written says only that the assignee changed.
+ */
+export function taskEventAssigneeText(event: { event_type: string; metadata: unknown }) {
+  const metadata = (event.metadata && typeof event.metadata === "object" ? event.metadata : {}) as Record<string, unknown>;
+  const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+  if (event.event_type === "created") {
+    const name = text(metadata.assigned_admin_name);
+    return name ? `Assigned to ${name}` : "";
+  }
+  const changes = (metadata.changes && typeof metadata.changes === "object" ? metadata.changes : {}) as Record<string, unknown>;
+  const change = changes.assigned_admin_id;
+  if (!change || typeof change !== "object") return "";
+  const { previous, previous_name: previousName, new: next, new_name: nextName } = change as Record<string, unknown>;
+  if (text(next)) return text(nextName) ? `Assigned to ${text(nextName)}` : "Assignee changed";
+  if (text(previous)) return text(previousName) ? `Assignee removed (was ${text(previousName)})` : "Assignee removed";
+  return "";
+}
+
+/**
  * Dashboard queues overlap: a forced withdrawal is returned both in
  * "withdrawals_requested" (every requested withdrawal) and in
  * "forced_withdrawals_requested" (the forced subset). Lists and counts that

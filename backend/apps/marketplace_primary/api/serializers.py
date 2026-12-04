@@ -10,6 +10,7 @@ from backend.apps.marketplace_primary.models import (
     PrimaryLoanCancellation,
     PrimaryLoanClose,
 )
+from backend.apps.marketplace_primary.services import order_reserved_amount_minor
 from backend.apps.platform_core.api.sensitive_actions import sensitive_action_pin_field
 
 
@@ -653,6 +654,9 @@ class PrimaryInvestmentOrderSerializer(serializers.Serializer[Any]):
     status = serializers.CharField()
     requested_amount_minor = serializers.IntegerField()
     allocated_amount_minor = serializers.IntegerField()
+    # 18.7: the price that the order reserved is the principal plus the accrued interest.
+    accrued_interest_minor = serializers.SerializerMethodField()
+    reserved_amount_minor = serializers.SerializerMethodField()
     currency = serializers.CharField(source="currency.code")
     document_acceptance_id = serializers.UUIDField(allow_null=True)
     reservation_journal_entry_id = serializers.UUIDField(allow_null=True)
@@ -668,6 +672,16 @@ class PrimaryInvestmentOrderSerializer(serializers.Serializer[Any]):
     admin_notes = serializers.CharField()
     created_at = serializers.DateTimeField()
     updated_at = serializers.DateTimeField()
+
+    @extend_schema_field(serializers.IntegerField())
+    def get_accrued_interest_minor(self, order: Any) -> int:
+        """Accrued interest in the price of a Loan Originator offer (0 for other loans)."""
+        return order_reserved_amount_minor(order) - int(order.allocated_amount_minor)
+
+    @extend_schema_field(serializers.IntegerField())
+    def get_reserved_amount_minor(self, order: Any) -> int:
+        """What the order reserved: the allocated principal plus the accrued interest."""
+        return order_reserved_amount_minor(order)
 
     @extend_schema_field(serializers.CharField())
     def get_closed_reason(self, order: Any) -> str:

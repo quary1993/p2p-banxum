@@ -242,3 +242,28 @@ test("regression S10: the LO Manage screen has the securities and their proof be
   fireEvent.click(within(table).getByRole("button", { name: "Edit" }));
   expect(await screen.findByRole("checkbox", { name: /^Pledge agreement · uploaded to this loan · checked/ })).toBeInTheDocument();
 }, 30_000);
+
+test("QA 2026-12-04 (Q17): a draft Loan Originator offer can be shown as Coming soon", async () => {
+  const bodies: Array<Record<string, unknown>> = [];
+  const draft = { ...loLoan("draft", "draft"), collateral_type: "real_estate", coming_soon_at: null, planned_opening_date: null, funding_deadline: "2026-06-30" };
+  server.use(
+    http.get("*/api/v1/auth/me/", () => HttpResponse.json(adminMe())),
+    http.get("*/api/v1/loans/admin/loans/", () => HttpResponse.json([draft])),
+    http.get("*/api/v1/originator-claims/admin/loans/:loanId/", () => HttpResponse.json(loDetail(false))),
+    http.post("*/api/v1/loans/admin/loans/:loanId/coming-soon/", async ({ request }) => {
+      bodies.push((await request.json()) as Record<string, unknown>);
+      return HttpResponse.json({ ...draft, coming_soon_at: "2026-06-08T08:00:00Z", planned_opening_date: "2026-06-15" });
+    })
+  );
+  renderManage();
+
+  fireEvent.click(await screen.findByRole("button", { name: /Show as Coming soon/ }, { timeout: 10_000 }));
+  // The form refused every offer that is not a Direct loan; the server rule allows this one.
+  expect(screen.queryByText("Not possible for this loan")).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Planned opening date"), { target: { value: "2026-06-15" } });
+  fireEvent.click(screen.getByRole("button", { name: "Show as Coming soon" }));
+  const confirmDialog = await screen.findByRole("dialog", { name: "Confirm Coming soon" });
+  fireEvent.click(within(confirmDialog).getByRole("button", { name: "Show as Coming soon" }));
+
+  await waitFor(() => expect(bodies).toEqual([{ planned_opening_date: "2026-06-15", note: "" }]));
+}, 30_000);

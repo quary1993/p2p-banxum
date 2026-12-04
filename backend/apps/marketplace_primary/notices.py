@@ -32,17 +32,29 @@ def notify_order_allocated(order: PrimaryInvestmentOrder) -> None:
     """Balance reserved for a primary investment, with the amount actually allocated."""
     loan: Any = order.loan
     currency = loan.currency
-    allocated = notice_amount(order.allocated_amount_minor, currency)
+    principal = notice_amount(order.allocated_amount_minor, currency)
+    # 18.7 (QA 2026-12-04): an offer priced as principal + accrued interest reserves the whole
+    # price. The notice names the amount that left the balance, and its two parts.
+    order_metadata = order.metadata if isinstance(order.metadata, dict) else {}
+    accrued_minor = max(0, int(order_metadata.get("price_accrued_interest_minor") or 0))
+    allocated = notice_amount(_reserved_minor(order), currency)
+    accrued = notice_amount(accrued_minor, currency) if accrued_minor else ""
     requested = notice_amount(order.requested_amount_minor, currency)
     partial = int(order.allocated_amount_minor) < int(order.requested_amount_minor)
     deadline = notice_date(loan.funding_deadline) if loan.funding_deadline else ""
     partial_text = (
-        f"\n\nYou asked for {requested}. Only {allocated} was still available in this loan, "
-        f"so we reserved {allocated}."
+        f"\n\nYou asked for {requested}. Only {principal} was still available in this loan, "
+        f"so we reserved {principal}{' of principal' if accrued_minor else ''}."
         if partial
         else ""
     )
     deadline_text = f" Funding closes after {deadline}." if deadline else ""
+    price_text = (
+        f" This is {principal} of principal and {accrued} of accrued interest, which is part "
+        "of the price and comes back with the next payment."
+        if accrued_minor
+        else ""
+    )
     enqueue_investor_notice(
         InvestorNotice(
             investor_user_id=str(order.investor_user_id),
@@ -51,7 +63,8 @@ def notify_order_allocated(order: PrimaryInvestmentOrder) -> None:
             subject=f"Investment placed: {allocated} in {loan.title}",
             headline="Your investment is placed",
             body_text=(
-                f"We reserved {allocated} from your balance for {loan.title}.{deadline_text} "
+                f"We reserved {allocated} from your balance for {loan.title}.{price_text}"
+                f"{deadline_text} "
                 "If the loan is funded, your investment becomes active. If it is not funded, "
                 f"the money comes back to your balance.{partial_text}"
             ),
@@ -62,6 +75,8 @@ def notify_order_allocated(order: PrimaryInvestmentOrder) -> None:
             data_rows=(
                 ("Loan", str(loan.title)),
                 ("Amount reserved", allocated),
+                ("Principal", principal if accrued_minor else ""),
+                ("Accrued interest in the price", accrued),
                 ("Amount requested", requested if partial else ""),
                 ("Funding deadline", deadline),
                 ("Placed on", notice_date(order.allocated_at) if order.allocated_at else ""),
@@ -79,10 +94,17 @@ def notify_order_allocated(order: PrimaryInvestmentOrder) -> None:
     )
 
 
+def _reserved_minor(order: PrimaryInvestmentOrder) -> int:
+    """What the order reserved: the principal, plus the accrued interest of an 18.7 offer."""
+    metadata = order.metadata if isinstance(order.metadata, dict) else {}
+    accrued = max(0, int(metadata.get("price_accrued_interest_minor") or 0))
+    return int(order.allocated_amount_minor) + accrued
+
+
 def notify_order_released(order: PrimaryInvestmentOrder) -> None:
     """An admin released the reserved balance of one order outside a funding resolution."""
     loan: Any = order.loan
-    amount = notice_amount(order.allocated_amount_minor, loan.currency)
+    amount = notice_amount(_reserved_minor(order), loan.currency)
     enqueue_investor_notice(
         InvestorNotice(
             investor_user_id=str(order.investor_user_id),

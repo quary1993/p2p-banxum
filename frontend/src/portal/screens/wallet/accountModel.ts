@@ -24,6 +24,11 @@ export function orderedSummaries(summaries: BalanceSummary[]) {
   return [...summaries].sort((a, b) => currencyRank(a.currency) - currencyRank(b.currency) || a.currency.localeCompare(b.currency));
 }
 
+/** What an order reserved from the balance: never less than its allocated principal. */
+export function orderReservedMinor(order: Pick<PrimaryOrderPortal, "allocated_amount_minor"> & Partial<Pick<PrimaryOrderPortal, "reserved_amount_minor">>) {
+  return Math.max(order.allocated_amount_minor, order.reserved_amount_minor ?? 0);
+}
+
 export function reservedOrders(orders: PrimaryOrderPortal[] | undefined) {
   return (orders ?? []).filter((order) => RESERVED_ORDER_STATUSES.has(order.status) && order.allocated_amount_minor > 0);
 }
@@ -36,7 +41,8 @@ export function sumByCurrency<T>(items: T[], currency: string, pick: (item: T) =
 }
 
 export function reservedMinor(orders: PrimaryOrderPortal[], currency: string) {
-  return sumByCurrency(orders, currency, (order) => ({ currency: order.currency, amountMinor: order.allocated_amount_minor }));
+  // 18.7 (QA 2026-12-04): the reserved money includes the accrued interest in a Loan Originator price.
+  return sumByCurrency(orders, currency, (order) => ({ currency: order.currency, amountMinor: orderReservedMinor(order) }));
 }
 
 export function pendingWithdrawalMinor(withdrawals: PendingWithdrawal[], currency: string) {

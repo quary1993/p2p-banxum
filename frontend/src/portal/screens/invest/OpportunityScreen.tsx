@@ -65,6 +65,7 @@ import {
   repaymentText,
   sumAvailableMinor,
   usesImmediateClaimAssignment,
+  subscriptionFirstPaymentText,
   usesOriginatorSubscription
 } from "./loanFacts";
 import { LtvFigure } from "./parts/LtvFigure";
@@ -471,7 +472,7 @@ function OpportunityPage({
               )}
               <p className="bxm-muted pd-schedule-note">
                 {subscription
-                  ? t("Only installments after the funding deadline count for investors; the first one after it belongs to the Loan Originator. Your share follows your share of the principal.")
+                  ? `${subscriptionFirstPaymentText(loan)} ${t("Your share follows your share of the principal.")}`
                   : open
                     ? t("Your repayments depend on the amount invested. If the loan closes at its minimum, the schedule is recalculated on the smaller amount.")
                     : t("Your repayments depend on the amount invested. Repayments are credited to your Banxum balance.")}

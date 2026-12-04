@@ -13,7 +13,7 @@ import { formatMoneyLabel, parseMoneyInputToMinorUnits } from "../../../investor
 import { investAmountLimitMessage, type InvestFunds } from "../../../investorPortal/investLimits";
 import { swissInvestorLimitMessage } from "../../../investorPortal/investorLimit";
 import type { DemoAccountState } from "../../../investorPortal/types";
-import { isReadonlyView, loanAvailableMinor, offerPriceMinor, placesInfo } from "./loanFacts";
+import { isReadonlyView, loanAvailableMinor, offerPriceMinor, placesInfo, subscriptionFirstPaymentText } from "./loanFacts";
 
 /** Why the viewer cannot start an investment, or null (read-only view, frozen account, KYC pending). */
 export function investBlockedReason(demoState: DemoAccountState, frozen: FrozenAccount) {
@@ -123,6 +123,13 @@ export type OrderOutcome = { kind: "reserved" | "partial" | "invested" | "refuse
 /** What the server did with the order (audit A-33 / SECONDARY-06), in plain words. */
 export function primaryOrderOutcome(order: PrimaryInvestmentOrder, loan: MarketplaceLoanDetail, subscription: boolean): OrderOutcome {
   const money = (minor: number) => formatMoneyLabel(loan.currency, minor);
+  // 18.7 (QA 2026-12-04): a Loan Originator offer reserves the principal plus the accrued
+  // interest in the price. The result names the money that left the balance, and its two parts.
+  const accruedMinor = Math.max(0, order.accrued_interest_minor ?? 0);
+  const reservedMinor = Math.max(order.allocated_amount_minor, order.reserved_amount_minor ?? order.allocated_amount_minor + accruedMinor);
+  const priceNote = accruedMinor > 0
+    ? ` ${t("This is {principal} of principal and {accrued} of accrued interest in the price. The accrued interest comes back with the next payment; it is not earnings.", { principal: money(order.allocated_amount_minor), accrued: money(accruedMinor) })}`
+    : "";
   if (order.status === "closed_not_invested") {
     const reason = order.closed_reason.toLowerCase().includes("minimum")
       ? t("Less than the minimum order of {amount} was left in this loan.", { amount: money(loan.minimum_investment_minor) })
@@ -136,17 +143,17 @@ export function primaryOrderOutcome(order: PrimaryInvestmentOrder, loan: Marketp
       text: t("Only {allocated} was left in this loan. We reserved {allocated} of the {requested} you asked for. The rest stays in your balance.", {
         allocated: money(order.allocated_amount_minor),
         requested: money(order.requested_amount_minor)
-      })
+      }) + (accruedMinor > 0 ? ` ${t("With the accrued interest in the price, {amount} is reserved from your balance.", { amount: money(reservedMinor) })}` : "") + priceNote
     };
   }
   if (order.status === "closed_invested") {
-    return { kind: "invested", title: t("Investment made"), text: t("{amount} is now invested. The funding round closed.", { amount: money(order.allocated_amount_minor) }) };
+    return { kind: "invested", title: t("Investment made"), text: t("{amount} is now invested. The funding round closed.", { amount: money(reservedMinor) }) + priceNote };
   }
   return {
     kind: "reserved",
     title: t("Investment reserved"),
     text: subscription
-      ? t("{amount} of your balance is reserved for the Loan Originator funding round. It becomes an active investment automatically when funding closes. The first installment after the funding deadline belongs to the Loan Originator. If the round is cancelled, the reservation is released.", { amount: money(order.allocated_amount_minor) })
-      : t("{amount} of your balance is reserved for this loan. The investment starts when funding closes. If the loan does not reach its minimum, the money goes back to your balance.", { amount: money(order.allocated_amount_minor) })
+      ? [t("{amount} of your balance is reserved for the Loan Originator funding round. It becomes an active investment automatically when funding closes. If the round is cancelled, the reservation is released.", { amount: money(reservedMinor) }), subscriptionFirstPaymentText(loan)].join(" ") + priceNote
+      : t("{amount} of your balance is reserved for this loan. The investment starts when funding closes. If the loan does not reach its minimum, the money goes back to your balance.", { amount: money(reservedMinor) }) + priceNote
   };
 }

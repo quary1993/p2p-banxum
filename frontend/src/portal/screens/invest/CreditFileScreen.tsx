@@ -38,13 +38,14 @@ import {
   minimumFunding,
   repaymentText,
   usesImmediateClaimAssignment,
+  subscriptionFirstPaymentText,
   usesOriginatorSubscription
 } from "./loanFacts";
 import { LtvFigure } from "./parts/LtvFigure";
 import { ScheduleTable } from "./parts/ScheduleTable";
 import "./invest.css";
 import { AdditionalSecurityBlock, LtvAssets, SecurityFacts, SecurityNotes } from "./parts/SecurityDetails";
-import { ltvValueLabel, splitSecurities } from "./parts/securityParts";
+import { investorLtvNotes, ltvValueLabel, splitSecurities } from "./parts/securityParts";
 import { ChecksAndUpdates } from "./parts/CreditFileChecks";
 import { FinancialStatements } from "./parts/CreditFileFinancials";
 import { securityValueLabel } from "../portfolio/parts/labels";
@@ -281,7 +282,7 @@ function CreditFile({ loan, back, initialChapter }: { loan: MarketplaceLoanDetai
               {usesOriginatorSubscription(loan) ? (
                 <aside className="r100-material">
                   <div><NiIcon name="file-check" /><strong>{t("Loan Originator claim")}</strong></div>
-                  <p>{t("You receive {share} of the borrower's interest and your share of the principal. The first installment after the funding deadline belongs to the Loan Originator.", { share: formatRateBps(loan.investor_interest_participation_bps ?? 0) })}</p>
+                  <p>{t("You receive {share} of the borrower's interest and your share of the principal.", { share: formatRateBps(loan.investor_interest_participation_bps ?? 0) })} {subscriptionFirstPaymentText(loan)}</p>
                 </aside>
               ) : null}
             </section>
@@ -499,6 +500,7 @@ function SecurityChapter({ loan, heading }: { loan: MarketplaceLoanDetail; headi
   // loan-to-value uses the sum of the counted assets, listed when there are several.
   const { main: first, others, counted } = splitSecurities(loan.securities ?? []);
   const valueLabel = ltvValueLabel(counted, loan.collateral_type, t);
+  const ltvNotes = investorLtvNotes(loan.ltv_warnings);
   return (
     <section aria-labelledby="heading-security" className="case-chapter r100-chapter" id="security">
       {heading("security", t("Security"))}
@@ -534,8 +536,8 @@ function SecurityChapter({ loan, heading }: { loan: MarketplaceLoanDetail; headi
             <SecurityNotes security={first} />
           </>
         ) : null}
-        {(loan.ltv_warnings ?? []).length > 0 ? (
-          <ul className="u33-invest-warnings">{loan.ltv_warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
+        {ltvNotes.length > 0 ? (
+          <ul className="u33-invest-warnings">{ltvNotes.map((warning) => <li key={warning}>{t(warning)}</li>)}</ul>
         ) : null}
       </section>
       {others.map((security) => <AdditionalSecurityBlock currency={loan.currency} key={security.id} loanMinor={loan.principal_minor} security={security} />)}

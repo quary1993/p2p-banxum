@@ -6837,7 +6837,10 @@ function LoanSecuritiesForm({ loan, onDone }: { loan: Loan; onDone: () => void }
   );
 }
 
-/** U33-DEC-17: show a draft Direct loan as Coming soon with the planned opening date, or stop. */
+/**
+ * U33-DEC-17: show a draft loan as Coming soon with the planned opening date, or stop. Q17 (18.7):
+ * a draft Loan Originator offer too, as the server rule (QA 2026-12-04: the form refused it).
+ */
 function LoanComingSoonForm({ loan, onDone }: { loan: Loan; onDone: () => void }) {
   const businessDate = useAdminBusinessDate();
   const shown = Boolean(loan.coming_soon_at);
@@ -6864,9 +6867,9 @@ function LoanComingSoonForm({ loan, onDone }: { loan: Loan; onDone: () => void }
   const past = Boolean(plannedDate) && plannedDate < businessDate;
   const afterDeadline = Boolean(plannedDate && loan.funding_deadline && plannedDate > loan.funding_deadline);
   const unsecured = loan.collateral_type === "unsecured_exception";
-  const directDraft = loan.product_type === "direct" && loan.status === "draft";
+  const draftOffer = loan.status === "draft" && ["direct", "originator_claim"].includes(loan.product_type ?? "direct");
   const busy = announce.isPending || withdraw.isPending;
-  const blocked = !directDraft || unsecured || !plannedDate || past || afterDeadline || busy;
+  const blocked = !draftOffer || unsecured || !plannedDate || past || afterDeadline || busy;
 
   function save() {
     if (isFixturePreview) {
@@ -6890,7 +6893,7 @@ function LoanComingSoonForm({ loan, onDone }: { loan: Loan; onDone: () => void }
       <p className="muted admin-manage-hint">
         The loan stays a draft. Investors see it in Investment opportunities and on the website with the planned opening
         date, and they can ask for an email when it opens. The email goes out when you publish the loan, not on the planned
-        date. Only a secured draft Direct loan can be shown.
+        date. Only a secured draft loan or Loan Originator offer can be shown.
       </p>
       {shown ? (
         <div className="admin-context-bar">
@@ -6902,7 +6905,7 @@ function LoanComingSoonForm({ loan, onDone }: { loan: Loan; onDone: () => void }
         <TextInput label="Planned opening date" onChange={setPlannedDate} required type="date" value={plannedDate} />
       </FieldGrid>
       <TextAreaInput hint="Internal: for example why the opening waits." label="Note" onChange={setNote} value={note} />
-      {!directDraft ? <Banner tone="bad" title="Not possible for this loan">Only a draft Direct loan can be shown as Coming soon.</Banner> : null}
+      {!draftOffer ? <Banner tone="bad" title="Not possible for this loan">Only a draft loan or Loan Originator offer can be shown as Coming soon.</Banner> : null}
       {unsecured ? <Banner tone="bad" title="Security needed">A loan without an eligible security cannot be shown to investors.</Banner> : null}
       {past ? <Banner tone="bad" title="Date in the past">The planned opening date cannot be in the past.</Banner> : null}
       {afterDeadline ? <Banner tone="bad" title="Date after the funding deadline">The planned opening date must be before the funding deadline ({formatDate(loan.funding_deadline)}).</Banner> : null}

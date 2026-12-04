@@ -23,6 +23,7 @@ import { formatDate } from "../../../../investorPortal/format";
 import { NiIcon } from "../../../components";
 import { Notice, PsPanel } from "../parts/ui";
 import { BANDS, PEP, SOURCES, label } from "./declarationLabels";
+import { declarationErrors, fieldOfServerMessage, firstDeclarationError, type DeclarationErrors, type DeclarationField } from "./declarationValidation";
 import type { AccountData } from "./useAccountData";
 
 type FormState = {
@@ -79,16 +80,29 @@ const PREVIEW_STATUS = {
   investment_block_message: ""
 } as unknown as InvestorComplianceStatus;
 
+/** The message of one field or question that has no valid answer (QA 2026-12-04). */
+function FieldError({ id, children }: { id: string; children?: string }) {
+  return children ? (
+    <p className="dc-field-error" id={id} role="alert">
+      {children}
+    </p>
+  ) : null;
+}
+
 /** One question of the form: its number, the question and the answers. */
-function Question({ number, title, hint, children }: { number: number; title: string; hint?: string; children: ReactNode }) {
+function Question({ number, title, hint, error, field, children }: { number: number; title: string; hint?: string; error?: string; field?: DeclarationField; children: ReactNode }) {
+  const errorId = useId();
   return (
-    <fieldset className="dc-question">
+    <fieldset aria-describedby={error ? errorId : undefined} aria-invalid={error ? true : undefined} className={`dc-question${error ? " has-error" : ""}`} data-dc-field={field}>
       <legend>
         <span aria-hidden="true" className="dc-number">{number}</span>
         <span className="dc-question-title">{title}</span>
       </legend>
       {hint ? <p className="dc-hint">{hint}</p> : null}
-      <div className="dc-answer">{children}</div>
+      <div className="dc-answer">
+        {children}
+        <FieldError id={errorId}>{error}</FieldError>
+      </div>
     </fieldset>
   );
 }
@@ -102,12 +116,21 @@ function Choice({ type, name, checked, onChange, children }: { type: "radio" | "
   );
 }
 
-function TextField({ label: text, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+function TextField({ label: text, value, onChange, error, field }: { label: string; value: string; onChange: (value: string) => void; error?: string; field?: DeclarationField }) {
   const id = useId();
+  const errorId = useId();
   return (
-    <div className="dc-field">
+    <div className="dc-field" data-dc-field={field}>
       <label htmlFor={id}>{text}</label>
-      <input className="form-control" id={id} onChange={(event) => onChange(event.target.value)} value={value} />
+      <input
+        aria-describedby={error ? errorId : undefined}
+        aria-invalid={error ? true : undefined}
+        className={`form-control${error ? " is-invalid" : ""}`}
+        id={id}
+        onChange={(event) => onChange(event.target.value)}
+        value={value}
+      />
+      <FieldError id={errorId}>{error}</FieldError>
     </div>
   );
 }
@@ -117,6 +140,7 @@ export function DeclarationsTab({ account }: { account: AccountData }) {
   const queryClient = useQueryClient();
   const formId = useId();
   const volumeId = useId();
+  const volumeErrorId = useId();
   const status = useV1KycDeclarationsRetrieve({ query: { enabled: !isFixturePreview && !account.readonly } });
   const mutation = useV1KycDeclarationsCreate();
   // Preview: the saved answers stay in this screen only.
@@ -127,11 +151,39 @@ export function DeclarationsTab({ account }: { account: AccountData }) {
   const [draft, setDraft] = useState<Partial<FormState>>({});
   const form = { ...initialForm(current, statusData?.declaration_subject), ...draft };
   const [error, setError] = useState("");
+  // QA 2026-12-04: each missing answer shows its message at its own question.
+  const [fieldErrors, setFieldErrors] = useState<DeclarationErrors>({});
   const [saved, setSaved] = useState(false);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setEditing(true);
     setDraft((previous) => ({ ...previous, [key]: value }));
+    // An answer was given: its message goes (a choice also clears its follow-up fields).
+    setFieldErrors((previous) => {
+      const cleared: DeclarationField[] =
+        key === "sources_of_funds"
+          ? ["sources_of_funds", "savings_origin", "source_other_text"]
+          : key === "pep_status"
+            ? ["pep_status", "pep_person", "pep_relation", "pep_function", "pep_country"]
+            : key === "beneficial_owner_is_self"
+              ? ["beneficial_owner_name"]
+              : [key as DeclarationField];
+      if (!cleared.some((name) => previous[name])) return previous;
+      const rest = { ...previous };
+      for (const name of cleared) delete rest[name];
+      return rest;
+    });
+  };
+  /** Shows the messages and brings the first question with one into view. */
+  const showFieldErrors = (errors: DeclarationErrors) => {
+    setFieldErrors(errors);
+    const first = firstDeclarationError(errors);
+    if (!first) return;
+    window.requestAnimationFrame(() => {
+      const target = document.getElementById(formId)?.querySelector<HTMLElement>(`[data-dc-field="${first}"]`);
+      target?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+      target?.querySelector<HTMLElement>("input, select")?.focus({ preventScroll: true });
+    });
   };
   const toggleSource = (key: string) =>
     set("sources_of_funds", form.sources_of_funds.includes(key) ? form.sources_of_funds.filter((item) => item !== key) : [...form.sources_of_funds, key]);
@@ -164,6 +216,12 @@ export function DeclarationsTab({ account }: { account: AccountData }) {
     event.preventDefault();
     setError("");
     setSaved(false);
+    const missing = declarationErrors(form);
+    if (firstDeclarationError(missing)) {
+      showFieldErrors(missing);
+      return;
+    }
+    setFieldErrors({});
     if (isFixturePreview) {
       setPreviewSaved({ ...payload(), id: "preview", version: (current?.version ?? 0) + 1, review_triggers: [], submitted_at: new Date().toISOString() } as unknown as Declaration);
       setDraft({});
@@ -181,7 +239,13 @@ export function DeclarationsTab({ account }: { account: AccountData }) {
           setEditing(false);
           setSaved(true);
         },
-        onError: (mutationError) => setError(mutationError instanceof Error ? mutationError.message : t("Request failed. Retry once the connection is restored."))
+        onError: (mutationError) => {
+          const message = mutationError instanceof Error ? mutationError.message : "";
+          // A server rule that the form did not catch shows at its question too.
+          const field = fieldOfServerMessage(message, form);
+          if (field) showFieldErrors({ [field]: message });
+          else setError(message || t("Request failed. Retry once the connection is restored."));
+        }
       }
     );
   };
@@ -207,6 +271,7 @@ export function DeclarationsTab({ account }: { account: AccountData }) {
   // Questions are numbered in the order they show (the company details come first).
   let number = 0;
   const next = () => (number += 1);
+  const fieldError = (field: DeclarationField) => (fieldErrors[field] ? t(fieldErrors[field]) : undefined);
 
   return (
     <div className="dc-page">
@@ -294,7 +359,7 @@ export function DeclarationsTab({ account }: { account: AccountData }) {
                         ["controlling_persons", "Controlling persons"]
                       ] as const
                     ).map(([key, text]) => (
-                      <TextField key={key} label={t(text)} onChange={(value) => set(key, value)} value={form[key]} />
+                      <TextField error={fieldError(key)} field={key} key={key} label={t(text)} onChange={(value) => set(key, value)} value={form[key]} />
                     ))}
                   </div>
                 </Question>
@@ -310,12 +375,18 @@ export function DeclarationsTab({ account }: { account: AccountData }) {
                 </div>
                 {!form.beneficial_owner_is_self ? (
                   <div className="dc-follow-up">
-                    <TextField label={t("Name of the beneficial owner")} onChange={(value) => set("beneficial_owner_name", value)} value={form.beneficial_owner_name} />
+                    <TextField
+                      error={fieldError("beneficial_owner_name")}
+                      field="beneficial_owner_name"
+                      label={t("Name of the beneficial owner")}
+                      onChange={(value) => set("beneficial_owner_name", value)}
+                      value={form.beneficial_owner_name}
+                    />
                   </div>
                 ) : null}
               </Question>
 
-              <Question hint={t("Choose all that apply.")} number={next()} title={t("Where does the money come from?")}>
+              <Question error={fieldError("sources_of_funds")} field="sources_of_funds" hint={t("Choose all that apply.")} number={next()} title={t("Where does the money come from?")}>
                 <div className="dc-choices dc-choices-grid">
                   {SOURCES.map(([key, text]) => (
                     <Choice checked={form.sources_of_funds.includes(key)} key={key} onChange={() => toggleSource(key)} type="checkbox">
@@ -326,16 +397,30 @@ export function DeclarationsTab({ account }: { account: AccountData }) {
                 {form.sources_of_funds.includes("savings") || form.sources_of_funds.includes("other") ? (
                   <div className="dc-follow-up dc-grid">
                     {form.sources_of_funds.includes("savings") ? (
-                      <TextField label={t("Where do the savings come from?")} onChange={(value) => set("savings_origin", value)} value={form.savings_origin} />
+                      <TextField
+                        error={fieldError("savings_origin")}
+                        field="savings_origin"
+                        label={t("Where do the savings come from?")}
+                        onChange={(value) => set("savings_origin", value)}
+                        value={form.savings_origin}
+                      />
                     ) : null}
                     {form.sources_of_funds.includes("other") ? (
-                      <TextField label={t("Explain the other source")} onChange={(value) => set("source_other_text", value)} value={form.source_other_text} />
+                      <TextField
+                        error={fieldError("source_other_text")}
+                        field="source_other_text"
+                        label={t("Explain the other source")}
+                        onChange={(value) => set("source_other_text", value)}
+                        value={form.source_other_text}
+                      />
                     ) : null}
                   </div>
                 ) : null}
               </Question>
 
               <Question
+                error={fieldError("pep_status")}
+                field="pep_status"
                 hint={t("For example a head of state, a member of parliament, a senior judge or a board member of a state company.")}
                 number={next()}
                 title={t("Are you, a close family member or a close associate a politically exposed person?")}
@@ -357,20 +442,27 @@ export function DeclarationsTab({ account }: { account: AccountData }) {
                         ["pep_country", "Country"]
                       ] as const
                     ).map(([key, text]) => (
-                      <TextField key={key} label={t(text)} onChange={(value) => set(key, value)} value={form[key]} />
+                      <TextField error={fieldError(key)} field={key} key={key} label={t(text)} onChange={(value) => set(key, value)} value={form[key]} />
                     ))}
                   </div>
                 ) : null}
               </Question>
 
-              <div className="dc-question">
+              <div className={`dc-question${fieldErrors.yearly_volume_band ? " has-error" : ""}`} data-dc-field="yearly_volume_band">
                 <div className="dc-legend">
                   <span aria-hidden="true" className="dc-number">{next()}</span>
                   <label className="dc-question-title" htmlFor={volumeId}>{t("Expected yearly investment volume")}</label>
                 </div>
                 <p className="dc-hint">{t("The amount you expect to invest on Banxum in one year, in your account currency.")}</p>
                 <div className="dc-answer">
-                  <select className="form-select dc-select" id={volumeId} onChange={(event) => set("yearly_volume_band", event.target.value)} value={form.yearly_volume_band}>
+                  <select
+                    aria-describedby={fieldErrors.yearly_volume_band ? volumeErrorId : undefined}
+                    aria-invalid={fieldErrors.yearly_volume_band ? true : undefined}
+                    className={`form-select dc-select${fieldErrors.yearly_volume_band ? " is-invalid" : ""}`}
+                    id={volumeId}
+                    onChange={(event) => set("yearly_volume_band", event.target.value)}
+                    value={form.yearly_volume_band}
+                  >
                     <option value="">{t("Choose")}</option>
                     {BANDS.map(([key, text]) => (
                       <option key={key} value={key}>
@@ -378,6 +470,7 @@ export function DeclarationsTab({ account }: { account: AccountData }) {
                       </option>
                     ))}
                   </select>
+                  <FieldError id={volumeErrorId}>{fieldError("yearly_volume_band")}</FieldError>
                 </div>
               </div>
 
@@ -395,6 +488,8 @@ export function DeclarationsTab({ account }: { account: AccountData }) {
                     className="btn btn-outline-light"
                     onClick={() => {
                       setDraft({});
+                      setFieldErrors({});
+                      setError("");
                       setEditing(false);
                     }}
                     type="button"

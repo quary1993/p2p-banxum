@@ -10,6 +10,12 @@ investments move money out of that account when they happen (to the loan escrow 
 payable), so its balance is the money the investor can use. A movement that has no own journal
 entry (for example the closing of a reserved investment, or a resale listing) shows the balance
 after the last entry posted before it.
+
+Order: the journal entries in the order in which they were posted. ``created_at`` is the platform
+clock; a pinned QA clock gives every entry of a QA day the same instant, so entries of one instant
+are ordered by the wall-clock mark that the ledger writes at posting (``posted_order_ns``). Entries
+from before that mark existed are ordered credits first, so a balance that never existed (a
+negative one) is not shown. The rows of one instant are listed in the same order.
 """
 
 from __future__ import annotations
@@ -244,6 +250,23 @@ def _journal_ids_by_entry(entries: list[dict[str, Any]]) -> dict[str, str]:
 NO_MONEY_MOVEMENT_TYPES = frozenset({"secondary_listing"})
 
 
+# Set by annotate_available_after for the page order; never part of the payload.
+POSTING_RANK_KEY = "_posting_rank"
+
+
+def _posted_order_marks(journal_ids: list[str]) -> dict[str, int]:
+    """The ledger's wall-clock mark of each journal entry that has one."""
+    marks: dict[str, int] = {}
+    journal_model = apps.get_model("ledger", "LedgerJournalEntry")
+    for start in range(0, len(journal_ids), 500):
+        for pk, mark in journal_model.objects.filter(
+            pk__in=journal_ids[start : start + 500]
+        ).values_list("pk", "metadata__posted_order_ns"):
+            if type(mark) is int:
+                marks[str(pk)] = mark
+    return marks
+
+
 def annotate_available_after(investor_user_id: str, entries: list[dict[str, Any]]) -> None:
     """Set ``available_after_minor`` on each entry with a currency (None when unknown)."""
     posting_model = apps.get_model("ledger", "LedgerPosting")
@@ -257,31 +280,47 @@ def annotate_available_after(investor_user_id: str, entries: list[dict[str, Any]
         .annotate(total=Sum("amount_minor"))
         .order_by("journal_entry__created_at", "journal_entry_id")
     )
-    # Running balance per currency after each journal entry (credits raise the liability).
+    # Net change per currency and journal entry (credits raise the liability).
     per_journal: dict[tuple[str, str], int] = defaultdict(int)
-    order: dict[str, list[tuple[datetime, str]]] = defaultdict(list)
+    created: dict[tuple[str, str], datetime] = {}
     for row in rows:
         signed = int(row["total"] or 0) * (1 if row["side"] == "credit" else -1)
         key = (str(row["currency__code"]), str(row["journal_entry_id"]))
-        if key not in per_journal:
-            order[key[0]].append((row["journal_entry__created_at"], key[1]))
+        created.setdefault(key, row["journal_entry__created_at"])
         per_journal[key] += signed
+    marks = _posted_order_marks(sorted({journal_id for _currency, journal_id in per_journal}))
+
+    def posting_order(key: tuple[str, str]) -> tuple[Any, ...]:
+        # The real order: the platform instant, then the ledger's wall-clock mark. An entry
+        # without a mark (posted before the mark existed) comes first in its instant, credits
+        # before debits, so that no negative balance that never existed is shown.
+        mark = marks.get(key[1])
+        if mark is None:
+            return (created[key], 0, 0 if per_journal[key] >= 0 else 1, key[1])
+        return (created[key], 1, mark, key[1])
+
     balance_after: dict[tuple[str, str], int] = {}
+    rank: dict[tuple[str, str], int] = {}
     timeline: dict[str, tuple[list[datetime], list[int]]] = {}
-    for currency, journals in order.items():
+    by_currency: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for key in per_journal:
+        by_currency[key[0]].append(key)
+    for currency, keys in by_currency.items():
         running = 0
         times: list[datetime] = []
         balances: list[int] = []
-        for created_at, journal_id in journals:
-            running += per_journal[(currency, journal_id)]
-            balance_after[(currency, journal_id)] = running
-            times.append(created_at)
+        for position, key in enumerate(sorted(keys, key=posting_order)):
+            running += per_journal[key]
+            balance_after[key] = running
+            rank[key] = position
+            times.append(created[key])
             balances.append(running)
         timeline[currency] = (times, balances)
     journal_ids = _journal_ids_by_entry(entries)
     for entry in entries:
         currency = str(entry.get("currency") or "").upper()
         value: int | None = None
+        entry[POSTING_RANK_KEY] = -1
         if str(entry.get("activity_type")) in NO_MONEY_MOVEMENT_TYPES:
             # A resale listing moves no money: no balance is derived from its time (audit D1).
             entry["available_after_minor"] = None
@@ -289,11 +328,30 @@ def annotate_available_after(investor_user_id: str, entries: list[dict[str, Any]
         entry_journal = journal_ids.get(str(entry["id"]))
         if currency and entry_journal and (currency, entry_journal) in balance_after:
             value = balance_after[(currency, entry_journal)]
+            entry[POSTING_RANK_KEY] = rank[(currency, entry_journal)]
         elif currency in timeline and isinstance(entry.get("occurred_at"), datetime):
             times, balances = timeline[currency]
             index = bisect_right(times, entry["occurred_at"]) - 1
             value = balances[index] if index >= 0 else 0
+            entry[POSTING_RANK_KEY] = index
         entry["available_after_minor"] = value
+
+
+def _newest_first(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Newest first; movements of one instant in the order of their postings, so that the
+    "Available after" column reads from the bottom to the top without a jump."""
+    ordered = sorted(
+        entries,
+        key=lambda entry: (
+            entry["occurred_at"],
+            int(entry.get(POSTING_RANK_KEY, -1)),
+            str(entry["id"]),
+        ),
+        reverse=True,
+    )
+    for entry in ordered:
+        entry.pop(POSTING_RANK_KEY, None)
+    return ordered
 
 
 def _currency_rank(currency: str) -> tuple[int, str]:
@@ -345,11 +403,7 @@ def transaction_page(
 ) -> dict[str, Any]:
     """Newest first, filtered on the server, one page at a time, with the available balance."""
     annotate_available_after(investor_user_id, entries)
-    matching = sorted(
-        (entry for entry in entries if _matches(entry, filters)),
-        key=lambda entry: (entry["occurred_at"], str(entry["id"])),
-        reverse=True,
-    )
+    matching = _newest_first([entry for entry in entries if _matches(entry, filters)])
     for entry in matching:
         entry["group"] = activity_group(entry)
     page_size = max(1, min(int(limit), MAX_PAGE_SIZE))
@@ -426,11 +480,7 @@ def transactions_csv(
     """The whole filtered history as CSV in the investor's number format (C09 / F15)."""
     annotate_available_after(investor_user_id, entries)
     delimiter, decimal_sign = csv_number_format(number_format)
-    rows = sorted(
-        (entry for entry in entries if _matches(entry, filters)),
-        key=lambda entry: (entry["occurred_at"], str(entry["id"])),
-        reverse=True,
-    )
+    rows = _newest_first([entry for entry in entries if _matches(entry, filters)])
     buffer = io.StringIO()
     writer = csv.writer(buffer, delimiter=delimiter, lineterminator="\n")
     writer.writerow([label for label, _ in _CSV_COLUMNS])
