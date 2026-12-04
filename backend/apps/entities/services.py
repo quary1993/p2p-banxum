@@ -575,43 +575,9 @@ def update_borrower_entity(command: UpdateBorrowerEntityCommand) -> BorrowerEnti
         raise BorrowerValidationError("A note or evidence summary is required for KYB changes.")
 
     borrower.updated_by_admin_id = command.actor.pk
-    borrower.save(
-        update_fields=[
-            "legal_name",
-            "year_founded",
-            "entity_type",
-            "kyb_status",
-            "compliance_hold",
-            "country",
-            "city",
-            "employees",
-            "employees_year",
-            "registration_number",
-            "business_classification",
-            "business_classification_public",
-            "registered_address",
-            "registered_address_public",
-            "operating_address",
-            "contact_info",
-            "contact_info_public",
-            "industry_activity",
-            "ownership_structure",
-            "beneficial_owners",
-            "directors_officers",
-            "authorized_signatories",
-            "bank_account_details",
-            "kyb_aml_observations",
-            "financial_risk",
-            "financials_currency",
-            "assets_minor",
-            "liabilities_minor",
-            "revenue_last_year_minor",
-            "profit_last_year_minor",
-            "investor_story",
-            "updated_by_admin_id",
-            "updated_at",
-        ]
-    )
+    # QA 2026-12-04: the saved fields are the changed fields. A fixed list left out the Swiss
+    # UID, so a UID added in "Edit" was recorded in the event but never stored.
+    borrower.save(update_fields=[*changes, "updated_by_admin_id", "updated_at"])
     event_type = (
         BorrowerEntityEventType.KYB_STATUS_CHANGED
         if "kyb_status" in changes

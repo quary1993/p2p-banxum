@@ -1540,3 +1540,22 @@ html.bxp:root body footer.closing-footer.closing-footer::before { content: ""; p
 }
 /* About: the conversation band ended with its own line, 52 px above the footer line. One line is enough. */
 html.bxp:where(.bxp-about) .conversation { border-bottom: 0; padding-bottom: 8px; }
+
+/* QA 2026-12-04: the dropdowns of the enquiry forms (loan currency, type of opportunity) had the
+   browser's own arrow. They take the arrow of the site's other dropdown (.bxp-select): a thin
+   chevron in the ink colour. */
+html.bxp .field select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23111214' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m3 6 5 5 5-5'/%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
+  background-size: 14px 14px;
+  padding-right: 38px;
+  cursor: pointer;
+}
+html.bxp:where(.bxp-home, .bxp-business, .bxp-contact, .bxp-legal, .bxp-project) .business-money-input select {
+  background-position: right 8px center;
+  background-size: 12px 12px;
+  padding-right: 24px;
+}

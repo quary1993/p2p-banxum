@@ -350,6 +350,13 @@ function intValue(value: string, fallback = 0) {
   return Number.isSafeInteger(parsed) ? parsed : fallback;
 }
 
+/** A stored decimal ("0.0500") as an admin types it ("0.05"); empty or missing gives "0". */
+function decimalText(value: string | null | undefined) {
+  const text = (value ?? "").trim();
+  if (!text) return "0";
+  return text.includes(".") ? text.replace(/0+$/, "").replace(/\.$/, "") : text;
+}
+
 async function readTextFile(file: File | undefined) {
   return file ? file.text() : "";
 }
@@ -1218,7 +1225,8 @@ function SelectInput<T extends string>({
   onChange,
   options,
   hint,
-  optionLabel = labelize
+  optionLabel = labelize,
+  disabled = false
 }: {
   label: string;
   value: T;
@@ -1226,11 +1234,15 @@ function SelectInput<T extends string>({
   options: readonly T[];
   hint?: string;
   optionLabel?: (option: T) => string;
+  disabled?: boolean;
 }) {
+  // QA 2026-12-04: a stored value that is not in the list is still shown. Without it the
+  // browser shows the first option, which is not the value of the record.
+  const shownOptions = value && !options.includes(value) ? [value, ...options] : options;
   return (
     <Field hint={hint} label={label}>
-      <select aria-label={label} onChange={(event) => onChange(event.target.value as T)} value={value}>
-        {options.map((option) => (
+      <select aria-label={label} disabled={disabled} onChange={(event) => onChange(event.target.value as T)} value={value}>
+        {shownOptions.map((option) => (
           <option key={option} value={option}>
             {optionLabel(option)}
           </option>
@@ -5008,6 +5020,25 @@ function LoanEditForm({ loan, onSaved }: { loan: Loan; onSaved?: () => void }) {
   const [minimumSubscriptionBps, setMinimumSubscriptionBps] = useState(
     String(loan.minimum_subscription_bps ?? 5000)
   );
+  // QA 2026-12-04: the 18.6 terms of "Create loan draft" (frequency, grace, penalty X and its
+  // share) were not in this form, so they could not be read or corrected after the creation.
+  // The server changes them only while the loan is a draft.
+  const engineLoan = isEngineLoan(loan);
+  const draft = loan.status === "draft";
+  const [frequency, setFrequency] = useState<PaymentFrequencyValue>((loan.payment_frequency || "monthly") as PaymentFrequencyValue);
+  const [graceDays, setGraceDays] = useState(String(loan.grace_business_days ?? 0));
+  const [penaltyRate, setPenaltyRate] = useState(decimalText(loan.penalty_daily_rate_percent));
+  const [penaltyInvestorSharePercent, setPenaltyInvestorSharePercent] = useState(
+    decimalText(String((loan.penalty_investor_share_bps ?? 10_000) / 100))
+  );
+  const penaltyShare = Number(penaltyInvestorSharePercent);
+  const engineTermsError = !engineLoan || !draft
+    ? ""
+    : !/^\d+(\.\d{1,4})?$/.test(penaltyRate.trim())
+      ? "Penalty X must be a number with at most 4 decimals, for example 0.05."
+      : !penaltyInvestorSharePercent.trim() || !Number.isFinite(penaltyShare) || penaltyShare < 0 || penaltyShare > 100
+        ? "The investors' share of penalty X must be between 0 and 100."
+        : "";
   const [investorMessage, setInvestorMessage] = useState("");
   const [note, setNote] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
@@ -5023,6 +5054,7 @@ function LoanEditForm({ loan, onSaved }: { loan: Loan; onSaved?: () => void }) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (engineTermsError) return;
     const data: PatchedLoanUpdateRequest = {
       title,
       investor_summary: summary,
@@ -5052,6 +5084,14 @@ function LoanEditForm({ loan, onSaved }: { loan: Loan; onSaved?: () => void }) {
       funding_deadline: fundingDeadline || undefined,
       ...(loan.status === "draft"
         ? { minimum_subscription_bps: intValue(minimumSubscriptionBps) }
+        : {}),
+      ...(engineLoan && draft
+        ? {
+            payment_frequency: frequency,
+            grace_business_days: intValue(graceDays),
+            penalty_daily_rate_percent: penaltyRate.trim(),
+            penalty_investor_share_bps: Math.round(penaltyShare * 100)
+          }
         : {}),
       collateral_type: collateralType,
       collateral_value_minor: intValue(collateralValue),
@@ -5112,7 +5152,9 @@ function LoanEditForm({ loan, onSaved }: { loan: Loan; onSaved?: () => void }) {
             type="date"
             value={loanStartDate}
           />
-          <TextInput hint="Last inclusive subscription date; at most 50 days including today. Published funding terms cannot be extended." label="Funding deadline" onChange={setFundingDeadline} type="date" value={fundingDeadline ?? ""} />
+          {/* QA 2026-12-04: a loan always has a funding deadline; an emptied date was not sent and
+              the old date stayed with no message. */}
+          <TextInput hint="Last inclusive subscription date; at most 50 days including today. Published funding terms cannot be extended." label="Funding deadline" onChange={setFundingDeadline} required={Boolean(loan.funding_deadline)} type="date" value={fundingDeadline ?? ""} />
           <TextInput
             hint={
               loan.status === "draft"
@@ -5124,6 +5166,43 @@ function LoanEditForm({ loan, onSaved }: { loan: Loan; onSaved?: () => void }) {
             readOnly={loan.status !== "draft"}
             value={minimumSubscriptionBps}
           />
+          {engineLoan ? (
+            <>
+              <SelectInput
+                disabled={!draft}
+                hint={draft ? "Editable until publication. A new frequency calculates the schedule again." : "Frozen at publication."}
+                label="Payment frequency"
+                onChange={setFrequency}
+                options={PAYMENT_FREQUENCIES}
+                value={frequency}
+              />
+              <TextInput
+                integer
+                hint={draft ? "Moves every due date forward by this many business days (standard 0)." : "Frozen at publication."}
+                label="Grace business days"
+                onChange={setGraceDays}
+                readOnly={!draft}
+                required
+                value={graceDays}
+              />
+              <TextInput
+                hint={draft ? "Daily rate from the contract, for example 0.05 (% per day)." : "Frozen at publication."}
+                label="Penalty X (% per day)"
+                onChange={setPenaltyRate}
+                readOnly={!draft}
+                required
+                value={penaltyRate}
+              />
+              <TextInput
+                hint={draft ? "The rest of penalty X goes to Garanta." : "Frozen at publication."}
+                label="Investors' share of penalty X (%)"
+                onChange={setPenaltyInvestorSharePercent}
+                readOnly={!draft}
+                required
+                value={penaltyInvestorSharePercent}
+              />
+            </>
+          ) : null}
         </FieldGrid>
         <RefinancingFields
           currency={loan.currency}
@@ -5150,7 +5229,9 @@ function LoanEditForm({ loan, onSaved }: { loan: Loan; onSaved?: () => void }) {
           value={investorMessage}
         />
         <TextAreaInput label="Admin note" onChange={setNote} value={note} />
-        <ActionFooter mutation={mutation} previewMessage={preview} successMessage={success} submitLabel="Save loan changes" />
+        {/* Beside the button that it stops, so the reason is on screen at the end of the form. */}
+        {engineTermsError ? <Banner tone="bad" title="Check the penalty terms">{engineTermsError}</Banner> : null}
+        <ActionFooter disabled={Boolean(engineTermsError)} mutation={mutation} previewMessage={preview} successMessage={success} submitLabel="Save loan changes" />
       </form>
     </div>
   );

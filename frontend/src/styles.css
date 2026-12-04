@@ -5599,6 +5599,46 @@ table.tbl tfoot.schedule-totals th.num,
   outline: none;
 }
 
+/* QA 2026-12-04: the text fields of the admin forms had the browser's own look (white, inset
+   border, 26 px) beside the dropdowns and the search fields, which have the console's control
+   treatment. Text fields, date fields and text areas now have the same treatment, so a dropdown
+   does not look out of place in a form. :where() keeps the specificity of one class: a field
+   with its own class (.input, .admin-search-input, the story editor) keeps its own rules. */
+.admin-app :where(input, textarea):where(:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="hidden"], [type="color"], [type="submit"], [type="button"], [type="image"], .input, .admin-search-input, .se-file, .se-imgmeta input, .se-linkform input)) {
+  background-color: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  min-height: 36px;
+  padding: 0 10px;
+}
+
+.admin-app :where(textarea):where(:not(.input)) {
+  line-height: 1.5;
+  padding: 8px 10px;
+}
+
+.admin-app :where(input, textarea):where(:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], .input, .admin-search-input, .se-file, .se-imgmeta input, .se-linkform input)):hover {
+  border-color: var(--ink-3);
+}
+
+.admin-app :where(input, textarea):where(:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], .input, .admin-search-input, .se-file, .se-imgmeta input, .se-linkform input)):focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  outline: none;
+}
+
+/* A field that cannot be changed (frozen at publication, or filled by a search) looks like a
+   dropdown that is not available. */
+.admin-app :where(input, textarea):where(:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], .input, .admin-search-input, .se-file, .se-imgmeta input, .se-linkform input)):where([readonly], :disabled) {
+  background-color: var(--surface-2);
+  color: var(--ink-3);
+}
+
+.admin-app :where(input, textarea):where(:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], .input, .admin-search-input, .se-file, .se-imgmeta input, .se-linkform input))[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+
 .app .search .input,
 .public .search .input,
 .auth-wrap .search .input {
