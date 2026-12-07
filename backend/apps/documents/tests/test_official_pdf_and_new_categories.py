@@ -117,6 +117,33 @@ def test_a_changed_pdf_file_is_not_served(superadmin: Model, settings: Any) -> N
     with pytest.raises(DocumentValidationError, match="cannot be read"):
         render_current_template_preview(category=DocumentCategory.PLATFORM_TERMS_OF_USE)
 
+    (Path(settings.MEDIA_ROOT) / stored.storage_key).unlink()
+    with pytest.raises(DocumentValidationError, match="cannot be read"):
+        render_current_template_preview(category=DocumentCategory.PLATFORM_TERMS_OF_USE)
+
+
+@pytest.mark.parametrize("state", [FileScanStatus.INFECTED, FileScanStatus.QUARANTINED])
+def test_withdrawn_pdf_cannot_be_downloaded_or_reapproved(superadmin: Model, state: str) -> None:
+    stored = upload_document_template_pdf(actor=superadmin, filename="terms.pdf", content=PDF)
+    command = _terms_command(superadmin, document_pdf_file_id=str(stored.pk))
+    draft = create_document_template_version(command)
+    published = create_document_template_version(dataclasses.replace(command, publish_now=True))
+    stored.scan_status = state
+    stored.save(update_fields=["scan_status"])
+    url = "/api/v1/documents/templates/current/artifact/"
+    assert Client().get(url, {"category": "platform_terms_of_use"}).status_code == 404
+    for version in (draft, published):
+        with pytest.raises(DocumentValidationError, match="not cleared"):
+            publish_document_template_version(
+                PublishDocumentTemplateVersionCommand(
+                    actor=superadmin, template_version_id=str(version.id)
+                )
+            )
+    with pytest.raises(DocumentValidationError, match="not cleared"):
+        create_document_template_version(dataclasses.replace(command, publish_now=True))
+    stored.refresh_from_db()
+    assert stored.scan_status == state
+
 
 def test_wrong_pdf_uploads_and_reuse_are_refused(superadmin: Model) -> None:
     with pytest.raises(DocumentValidationError, match="must be a PDF"):

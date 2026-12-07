@@ -1178,4 +1178,3 @@ The lawyers' document set starts with the Platform Terms of Use v2.4 (4 December
 | Public Fee Schedule (clause 9.1) | Yes: category `fee_schedule`, page `/legal/fees`, published for reading only. The text comes from the owner or a draft for a legal check. Fee waivers for one investor stay manual. |
 | "Segregated wallet" wording on the public site | Kept. No change. |
 | Contact address | hq@banxum.com for now: clause 17 of the document is changed from support@banxum.com. |
-

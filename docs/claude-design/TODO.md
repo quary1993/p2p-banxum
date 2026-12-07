@@ -995,4 +995,3 @@ Before launch, Claude Design should produce or implement:
 - Current first-version behavior: the footer legal row is Risk information, Terms of use, Investor terms, Fee schedule, Privacy policy, Imprint, Cookie settings (the design has Risk, Terms, Privacy). The legal page title is the document's own title; the version line and "Valid from" are removed (owner decision: users see the title only); Print and Download PDF stay. Registration has a third box for the Platform Terms of Use, between the general terms and the risks.
 - Required design review: the longer footer legal row on a phone; the place of the Terms of Use box; the "Other documents" list with eight entries.
 - Priority: normal.
-

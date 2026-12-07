@@ -31,6 +31,12 @@ A superadmin publishes a document in one of two ways:
    The command changes nothing when the current published version already has the same title,
    text, checkbox labels and PDF.
 
+The backend release image includes the manifest, page text and approved PDF for the Platform
+Terms of Use. It does not include the lawyers' Word file. Deploying the image does not publish
+the document. Publish it in each environment, then download it from the public page and compare
+it with the approved file. Restoring a QA snapshot from before publication also restores the
+old document list. Run the same command to publish the Terms again after that restore.
+
 ## Documents
 
 | Folder | Category | Page | Accepted |

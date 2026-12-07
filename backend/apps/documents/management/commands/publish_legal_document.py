@@ -26,8 +26,10 @@ from backend.apps.documents.services import (
     DocumentValidationError,
     create_document_template_version,
     get_current_document_template,
+    template_pdf_bytes,
     upload_document_template_pdf,
 )
+from backend.apps.platform_core.domain.access import is_superadmin_actor
 
 
 class Command(BaseCommand):
@@ -51,8 +53,10 @@ class Command(BaseCommand):
             .objects.filter(email=str(options["superadmin_email"]).strip().lower())
             .first()
         )
-        if superadmin is None:
-            raise CommandError("Superadmin email does not match an existing account.")
+        if superadmin is None or not is_superadmin_actor(superadmin):
+            raise CommandError(
+                "An active superadmin account is required to publish legal documents."
+            )
 
         category = str(manifest["category"])
         title = str(manifest["title"])
@@ -70,6 +74,10 @@ class Command(BaseCommand):
             and current.document_file is not None
             and current.document_file.checksum_sha256 == pdf_sha256
         ):
+            try:
+                template_pdf_bytes(current)
+            except DocumentValidationError as exc:
+                raise CommandError(str(exc)) from exc
             self.stdout.write(f"Already current: {category} version {current.version_number}.")
             return
 

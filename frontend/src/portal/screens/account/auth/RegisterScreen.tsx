@@ -159,7 +159,7 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
   const [residenceCountry, setResidenceCountry] = useState(initial.residenceCountry);
   const [terms, setTerms] = useState(initial.terms);
   const [registrationAcceptedLabels, setRegistrationAcceptedLabels] = useState(initial.registrationAcceptedLabels);
-  const [termsOfUse, setTermsOfUse] = useState(initial.termsOfUse ?? false);
+  const [acceptedTermsOfUseVersionId, setAcceptedTermsOfUseVersionId] = useState(initial.acceptedTermsOfUseVersionId ?? "");
   const [risk, setRisk] = useState(initial.risk);
   const [marketing, setMarketing] = useState(initial.marketing);
   const [emailLoginSent, setEmailLoginSent] = useState(initial.emailLoginSent);
@@ -220,6 +220,8 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
   const registrationLabels = templateLabels(registrationTermsQuery.data);
   const riskLabels = templateLabels(riskDisclosureQuery.data);
   const termsOfUseLabels = templateLabels(termsOfUseQuery.data);
+  const termsOfUseVersionId = isFixturePreview ? "preview" : (termsOfUseQuery.data?.id ?? "");
+  const termsOfUse = Boolean(termsOfUseVersionId) && acceptedTermsOfUseVersionId === termsOfUseVersionId;
   const termsOfUseNotPublished = !isFixturePreview && isNotFoundError(termsOfUseQuery.error);
   const showTermsOfUse = isFixturePreview || termsOfUseLabels.length > 0;
   const termsOfUseBlocked = !isFixturePreview && !termsOfUseQuery.data && !termsOfUseNotPublished;
@@ -238,7 +240,7 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
       residenceCountry,
       terms,
       registrationAcceptedLabels,
-      termsOfUse,
+      acceptedTermsOfUseVersionId,
       risk,
       marketing,
       emailLoginSent,
@@ -246,7 +248,7 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
       phoneChallengeId,
       phoneCooldownUntil
     } satisfies RegisterFlowState);
-  }, [email, emailCooldownUntil, emailLoginSent, firstName, lastName, marketing, phoneChallengeId, phoneCooldownUntil, phoneCountryCode, phoneNationalNumber, registrationAcceptedLabels, residenceCountry, risk, step, terms, termsOfUse]);
+  }, [acceptedTermsOfUseVersionId, email, emailCooldownUntil, emailLoginSent, firstName, lastName, marketing, phoneChallengeId, phoneCooldownUntil, phoneCountryCode, phoneNationalNumber, registrationAcceptedLabels, residenceCountry, risk, step, terms]);
 
   const sessionUser = authMeQuery.data?.user;
   const hasMatchingSession = isFixturePreview || (Boolean(sessionUser) && normalizedEmail(sessionUser?.email ?? "") === normalizedEmail(email));
@@ -703,11 +705,11 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
                   aria-describedby={fieldErrors.agreements ? "register-agreements-error" : undefined}
                   checked={termsOfUse}
                   id="register-terms-of-use"
-                  onChange={(event) => { setTermsOfUse(event.target.checked); clearFieldError("agreements"); }}
+                  onChange={(event) => { setAcceptedTermsOfUseVersionId(event.target.checked ? termsOfUseVersionId : ""); clearFieldError("agreements"); }}
                   type="checkbox"
                 />
                 <span>
-                  {termsOfUseLabels.length === 1 ? termsOfUseLabels[0] : t("I have read and accept the Platform Terms of Use.")}{" "}
+                  {termsOfUseLabels.length ? termsOfUseLabels.join(" ") : t("I have read and accept the Platform Terms of Use.")}{" "}
                   <DocumentLink category="terms">{t("Read the Terms of Use")}</DocumentLink>
                 </span>
               </label>

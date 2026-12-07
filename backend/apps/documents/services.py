@@ -57,7 +57,7 @@ from backend.apps.platform_core.domain.pdf_text import (
 )
 from backend.apps.platform_core.domain.time import business_timezone
 from backend.apps.platform_core.models import StoredFile
-from backend.apps.platform_core.models.files import FileAccessScope
+from backend.apps.platform_core.models.files import FileAccessScope, FileScanStatus
 from backend.apps.platform_core.selectors.settings import get_platform_setting_value
 from backend.apps.platform_core.services.audit import AuditCommand, record_audit_event
 from backend.apps.platform_core.services.events import (
@@ -1240,7 +1240,7 @@ def _template_pdf_file(
         return None
     if not str(file_id).isdigit():
         raise DocumentValidationError("The PDF was not found. Upload it again.")
-    stored = StoredFile.objects.filter(id=int(file_id)).first()
+    stored = StoredFile.objects.select_for_update().filter(id=int(file_id)).first()
     if (
         stored is None
         or not str(stored.storage_key).startswith(TEMPLATE_PDF_STORAGE_PREFIX)
@@ -1255,14 +1255,36 @@ def _template_pdf_file(
     return stored
 
 
-def template_pdf_bytes(version: DocumentTemplateVersion) -> bytes:
-    """The official PDF of a version, checked against the SHA-256 recorded at upload."""
-    stored = cast(StoredFile, version.document_file)
-    with default_storage.open(str(stored.storage_key), "rb") as handle:
-        content = cast(bytes, handle.read())
+def _verified_pdf_bytes(stored: StoredFile) -> bytes:
+    try:
+        with default_storage.open(str(stored.storage_key), "rb") as handle:
+            content = cast(bytes, handle.read(MAX_TEMPLATE_PDF_BYTES + 1))
+    except OSError as exc:
+        raise DocumentValidationError(
+            "The PDF of this document cannot be read. Contact support."
+        ) from exc
     if hashlib.sha256(content).hexdigest() != stored.checksum_sha256:
         raise DocumentValidationError("The PDF of this document cannot be read. Contact support.")
     return content
+
+
+def _approve_template_pdf(stored: StoredFile) -> None:
+    if stored.scan_status != FileScanStatus.CLEAN:
+        previously_published = DocumentTemplateVersion.objects.filter(
+            document_file=stored, status=DocumentTemplateVersionStatus.PUBLISHED
+        ).exists()
+        if previously_published or stored.scan_status != FileScanStatus.QUARANTINED:
+            raise DocumentValidationError("This PDF is not cleared for publication.")
+    _verified_pdf_bytes(stored)
+    if stored.scan_status == FileScanStatus.QUARANTINED:
+        mark_file_scan_clean(stored)
+
+
+def template_pdf_bytes(version: DocumentTemplateVersion) -> bytes:
+    stored = cast(StoredFile, version.document_file)
+    if stored.scan_status != FileScanStatus.CLEAN:
+        raise DocumentValidationError("This PDF is not available for download.")
+    return _verified_pdf_bytes(stored)
 
 
 def _next_version_number(template: DocumentTemplate) -> int:
@@ -3033,6 +3055,8 @@ def create_document_template_version(
             update_fields=["name", "description", "updated_by_superadmin_id", "updated_at"]
         )
     document_file = _template_pdf_file(command.document_pdf_file_id, template=template)
+    if command.publish_now and document_file is not None:
+        _approve_template_pdf(document_file)
     version_number = _next_version_number(template)
     status = (
         DocumentTemplateVersionStatus.PUBLISHED
@@ -3068,8 +3092,6 @@ def create_document_template_version(
             document_file=document_file,
         ),
     )
-    if command.publish_now and document_file is not None:
-        mark_file_scan_clean(document_file)
     if command.publish_now:
         template.current_published_version = version
         template.updated_by_superadmin_id = command.actor.pk
@@ -3172,6 +3194,9 @@ def publish_document_template_version(
     template = source_version.template
     template = DocumentTemplate.objects.select_for_update().get(id=template.id)
     _validate_publishable_legal_body(source_version.body)
+    if source_version.document_file_id is not None:
+        stored = StoredFile.objects.select_for_update().get(id=source_version.document_file_id)
+        _approve_template_pdf(stored)
 
     if (
         source_version.status == DocumentTemplateVersionStatus.PUBLISHED
@@ -3220,8 +3245,6 @@ def publish_document_template_version(
             ),
         )
 
-    if published_version.document_file is not None:
-        mark_file_scan_clean(published_version.document_file)
     template.current_published_version = published_version
     template.updated_by_superadmin_id = command.actor.pk
     template.save(

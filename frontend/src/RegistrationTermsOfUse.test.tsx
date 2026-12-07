@@ -2,11 +2,12 @@
 // 2026-12-07 (owner decision): the Platform Terms of Use are a document apart from the
 // investors' general terms. Registration shows their box when a version is published and sends
 // the accepted version; with no published version there is no box.
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import type { ComponentType } from "react";
 import { beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { server } from "./api/mocks/server";
+import { getV1DocumentsTemplatesCurrentRetrieveQueryKey } from "./api/generated/banxumApi";
 import { renderLiveApp } from "./test/liveHarness";
 
 vi.stubEnv("MODE", "development");
@@ -34,11 +35,13 @@ const template = (category: string, id: string, title: string, label: string) =>
 const TERMS_ID = "33333333-3333-4333-8333-333333333333";
 const TERMS_LABEL = "I have read and accept the Platform Terms of Use.";
 let termsPublished = true;
+let currentTermsId = TERMS_ID;
 let registerBodies: Array<Record<string, unknown>> = [];
 
 beforeEach(() => {
   window.sessionStorage.clear();
   termsPublished = true;
+  currentTermsId = TERMS_ID;
   registerBodies = [];
   server.use(
     http.get("*/api/v1/documents/templates/current/", ({ request }) => {
@@ -50,7 +53,7 @@ beforeEach(() => {
         return HttpResponse.json(template("risk_disclosure", "22222222-2222-4222-8222-222222222222", "Risk disclosure", "I acknowledge possible capital loss."));
       }
       if (category === "platform_terms_of_use" && termsPublished) {
-        return HttpResponse.json(template("platform_terms_of_use", TERMS_ID, "BANXUM Platform - Terms of Use", TERMS_LABEL));
+        return HttpResponse.json(template("platform_terms_of_use", currentTermsId, "BANXUM Platform - Terms of Use", TERMS_LABEL));
       }
       return HttpResponse.json({ detail: "No published template exists for this category." }, { status: 404 });
     }),
@@ -109,3 +112,16 @@ test("with no published Terms of Use there is no box and nothing is sent for the
   expect(registerBodies[0]).not.toHaveProperty("terms_of_use_document_template_version_id");
   expect(registerBodies[0]).not.toHaveProperty("accepted_terms_of_use_checkbox_labels");
 }, 30_000);
+
+test("replacing the Terms with the same checkbox label requires a new acceptance", async () => {
+  const client = renderLiveApp(App, "/register");
+  const box = await screen.findByRole("checkbox", { name: /I have read and accept the Platform Terms of Use\./ });
+  fireEvent.click(box);
+  expect(box).toBeChecked();
+  currentTermsId = "44444444-4444-4444-8444-444444444444";
+  await act(async () => {
+    await client.invalidateQueries({ queryKey: getV1DocumentsTemplatesCurrentRetrieveQueryKey() });
+  });
+  await waitFor(() => expect(box).not.toBeChecked());
+  expect(registerBodies).toHaveLength(0);
+});

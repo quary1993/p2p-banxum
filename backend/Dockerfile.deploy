@@ -18,6 +18,7 @@ RUN uv sync --python 3.12 --no-dev --frozen
 # Only what the backend needs: no .git, env files, media, QA snapshots or frontend
 # (see also .dockerignore).
 COPY backend/ ./backend/
+COPY --chmod=0644 docs/legal/platform-terms-of-use/manifest.json docs/legal/platform-terms-of-use/body.md docs/legal/platform-terms-of-use/Platform_Terms_of_Use_v2.4.pdf ./docs/legal/platform-terms-of-use/
 
 RUN find /app/backend -type d -exec chmod 0755 {} + \
     && find /app/backend -type f -exec chmod 0644 {} + \

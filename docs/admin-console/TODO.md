@@ -488,4 +488,3 @@ Each entry should include:
 - Required admin-console improvement: an import from the `docs/legal/<folder>` files (today the superadmin copies the title, the text and the labels, or runs `publish_legal_document` on the server); a preview of the PDF before publication; the category names in plain words in the list.
 - Manual check (important): publish the Terms of Use from `docs/legal/platform-terms-of-use` (Create version with the PDF and "Publish immediately"). Open `/legal/terms`: the page shows the title and the text with no version or date, and "Download PDF" gives the same file (compare the SHA-256). Register a new investor: the Terms of Use box is required and Documents lists the accepted Terms of Use by title.
 - Priority: important.
-
