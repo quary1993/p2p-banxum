@@ -35,6 +35,7 @@ from backend.apps.smart_invest.services import (
     resume_smart_invest_rule,
     save_smart_invest_rule,
 )
+from backend.tests.migrations import restore_current_schema
 
 
 @pytest.fixture
@@ -617,7 +618,6 @@ def test_rule_update_replaces_the_single_current_rule(investor: Model) -> None:
 
 _BEFORE_LISTS = ("smart_invest", "0002_smart_invest_append_only_guards")
 _AFTER_LISTS = ("smart_invest", "0004_remove_single_value_criteria")
-_LATEST = ("smart_invest", "0009_remove_purpose_and_loan_kind_columns")
 
 
 def _migrate(target: tuple[str, str]) -> Any:
@@ -711,7 +711,7 @@ def test_migration_converts_single_value_rules_exactly() -> None:
         state_apps.get_model("smart_invest", "SmartInvestRule").objects.update(
             risk_ratings=[], purposes=[], loan_kinds=[]
         )
-        _migrate(_LATEST)
+        restore_current_schema()
 
 
 def _old_rule(**fields: Any) -> Any:

@@ -34,12 +34,12 @@ from backend.apps.platform_core.services.ip_privacy import (
     PUBLIC_IP_PURPOSE,
     keyed_ip_hash,
 )
+from backend.tests.migrations import restore_current_schema
 
 ADDRESS = "203.0.113.77"
 PASSWORD = "quiet harbour lantern 47"
 BEFORE_IP_HASH_MIGRATION = ("accounts_auth", "0015_declarations_and_roles_18_10")
 AFTER_IP_HASH_MIGRATION = ("accounts_auth", "0016_ip_hashes_only")
-LATEST_ACCOUNTS_MIGRATION = ("accounts_auth", "0017_recovery_identity_check")
 
 
 def _migrate_accounts(target: tuple[str, str]) -> Any:
@@ -187,4 +187,4 @@ def test_ip_hash_migration_converts_populated_postgres_tables() -> None:
         assert "requested_ip" not in {field.name for field in token._meta.fields}
         assert "consumed_ip" not in {field.name for field in token._meta.fields}
     finally:
-        _migrate_accounts(LATEST_ACCOUNTS_MIGRATION)
+        restore_current_schema()
