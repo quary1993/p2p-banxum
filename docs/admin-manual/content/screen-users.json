@@ -2,45 +2,82 @@
   "key": "users",
   "title": "Users",
   "intro": [
-    "This screen is the account directory for the whole platform. Every account that exists on BANXUM appears here: investors (lenders), legal-entity lender representatives, admin staff, and superadmins.",
-    "It answers the everyday support questions: does this person have an account, what state is it in, is their phone verified, what documents have they accepted, and what may they currently do? It is also where account-level decisions are made - creating admin staff, restricting or closing accounts, and opening a read-only view of an investor's portal.",
-    "Everything you do here is audited. Account actions are the most sensitive tools in the console: they change what a real person can do with their money. The console records who did what, to whom, and why.",
-    "One important thing this screen does not do: it never shows or edits money. Balances, deposits and withdrawals live in Finance operations. This screen is about identity, access and evidence."
+    "The Users screen lists all accounts of the platform: investors (natural persons and representatives of legal entities), admins and superadmins. Borrowers do not sign in, so they are not on this screen; they are records in Loans.",
+    "From the row of an account you open four tools: the account access controls (change the status of the account), the accepted documents, the Help messages of the investor, and the read-only view of the portal of the investor.",
+    "The account access form is also in the tasks about an account (closure request, account access review). The status change is the same in both places."
   ],
   "whatYouDoHere": [
-    "Look up any account by name, email, investor reference or UUID, and filter by account type or status.",
-    "Create new admin staff accounts (superadmin only). There is no self-service admin signup and no 'forgot password' for admins - a superadmin creates the account. Admins sign in with email, password and an authenticator app.",
-    "Open 'Access controls' on an account to restrict, lock, reactivate or close it, with a reason code, a note, and an evidence summary. Closing requires confirming the account is clean (empty).",
-    "Open 'Documents' to see every legal document a user has accepted (agreement versions, timestamps) and generate the evidence PDF or CSV.",
-    "Start a 'Read-only view' of an investor account (superadmin only) to see exactly what that investor sees, without being able to change anything."
+    "Find an account by name, email, investor reference or user ID. Filter by account type and account status.",
+    "Change the status of an account (Active, Restricted, Locked, Closed) with a reason and evidence.",
+    "Open the accepted documents of an account and download each document as a PDF.",
+    "Read the Help messages and the closure requests that the investor sent from the portal.",
+    "Open the portal as the investor sees it, in read-only mode (superadmin only).",
+    "Make a new admin account (superadmin only)."
   ],
   "figures": [
     {
-      "id": "users-0-user-accounts",
-      "caption": "The user directory: search, filters, and per-account actions.",
-      "summary": "One table for every platform account. The search box matches name, email, investor reference or UUID as you type. Each row shows who the account belongs to, what kind of account it is, its current standing, and three action buttons. The list is paginated - use Previous/Next to move through pages.",
+      "id": "users-user-accounts",
+      "caption": "User accounts: the list of all accounts, with search, filters and row actions.",
+      "summary": "The server searches and pages the list (25 rows on each page). The address keeps the search, the filters and an open dialog, so a reload shows the same view.",
       "annotations": [
-        { "item": 0, "label": "User accounts heading", "text": "The directory card. The description under the title reminds you that account-level actions taken here are audited." },
-        { "item": 1, "label": "Name column", "text": "The person's registered full name. For admin staff this is the name the superadmin entered when creating the account." },
-        { "item": 2, "label": "Email column", "text": "The account's login email. Investors sign in with this email, their password and a second factor (SMS code or authenticator app). Security emails, the codes for operations and password reset links go to this address. An admin gets here the one-time code for the first authenticator set-up. If a user reports missing emails, check they are looking at this exact mailbox." },
-        { "item": 4, "label": "Reference column", "text": "The investor reference - the short permanent code (starting with L) used in deposit payment references such as BX-CHF-L4F8K2Q9R. Staff accounts have no reference because they never hold money." },
-        { "item": 6, "label": "Status column", "text": "The account's standing: Pending KYC (registered but not yet verified), Active (normal use), Restricted (limited while under review), Locked (cannot sign in or act), Closed (permanently ended). Restricted and Locked both block financial actions." },
-        { "item": 7, "label": "Phone verification column", "text": "Whether the mandatory SMS phone verification is complete. An investor without a verified phone cannot reach the financial parts of the portal, even if their email works." },
-        { "item": 10, "label": "Account type filter", "text": "Narrow the list to one kind of account: natural-person lenders, legal-entity lender representatives, admins, or superadmins." },
-        { "item": 11, "label": "Account status filter", "text": "Narrow the list to one standing, for example all Restricted accounts when reviewing open compliance holds." },
-        { "item": 14, "label": "Create admin button", "text": "Superadmin only. Opens the form to create a new staff account: email, full name, role (admin or superadmin) and an initial password. The password must have 12 to 128 characters and must not be a common or leaked password. Admins sign in with email + password + the code from their authenticator app, which they set up at the first sign-in. There is no self-service password reset for admins." },
-        { "item": 15, "label": "Access controls (row action)", "text": "Opens the account-access form for that user. You choose a new status (Active, Restricted, Locked or Closed), pick a reason code, and write an admin note plus an evidence summary. Closing an account additionally requires ticking the clean/empty-account confirmation - the attestation that you checked the balance is zero. Every change lands in the audit trail." },
-        { "item": 16, "label": "Documents (row action)", "text": "Opens the user's accepted-document history: which agreement versions they accepted, when, and in what context (registration, an investment order, a secondary-market trade). From here you can generate the evidence PDF or CSV that reproduces exactly what was accepted - useful for support questions and audits." },
-        { "item": 17, "label": "Read-only view (row action)", "text": "Superadmin only, and only for non-staff accounts. Opens the investor portal in a new tab exactly as that investor sees it - same dashboard, balances, portfolio and documents - but every change attempt is rejected: it is strictly read-only. Access uses a short-lived signed token (about 30 minutes) tied to your own superadmin session, and every start is recorded as a high-risk audit event. Admin and superadmin accounts can never be viewed this way." },
-        { "item": 33, "label": "Previous page", "text": "The directory is paginated. Use Previous/Next to page through accounts; the search and filters apply across all pages." },
-        { "item": 34, "label": "Next page", "text": "Moves one page forward through the filtered account list." }
+        { "target": "User accounts", "role": "heading", "label": "Search", "text": "Type a name, an email, an investor reference or a user ID in the search field next to the title." },
+        { "target": "Create admin", "role": "button", "label": "Create admin", "text": "Opens the form \"Create admin user\". Only a superadmin can make an admin account; the server refuses other admins." },
+        { "target": "Account type", "role": "field", "label": "Account type", "text": "Natural person lender, Legal entity lender representative, Admin or Superadmin." },
+        { "target": "Account status", "role": "field", "label": "Account status", "text": "Pending KYC, Active, Restricted, Locked or Closed." },
+        { "target": "Reference", "role": "column", "label": "Reference", "text": "The investor reference: L and 8 letters or digits (for example L7K3M9P2Q). The investor writes it on bank transfers. Admins have no reference." },
+        { "target": "Status", "role": "column", "label": "Status", "text": "The status of the account. Pending KYC: the identity check is not complete. Restricted and Locked: the person cannot sign in, and a sign-in attempt gets an email that the access is blocked. Closed: final; the account becomes inactive." },
+        { "target": "Phone verification", "role": "column", "label": "Phone verification", "text": "Shows if the investor verified a phone number." },
+        { "target": "Actions", "role": "column", "label": "Actions", "text": "Access controls, Documents, Help messages and Read-only view. Read-only view is available only to a superadmin and never for an admin account." },
+        { "target": "Next", "role": "button", "label": "Pages", "text": "\"Previous\" and \"Next\" move between the pages of the list." }
       ],
       "notes": [
-        "Every action on this screen is audit-logged with actor, target, reason and timestamp. Assume everything you do here will be reviewed.",
-        "Restricted and Locked accounts cannot sign in or move money; use Restricted while investigating and Locked for hard blocks.",
-        "Account closure is only for clean (empty) accounts - the form makes you confirm you checked. Financial records, documents and the audit trail are always retained.",
-        "Read-only views exist so support can see what an investor sees without asking for screenshots. They cannot click, submit, or change anything on the investor's behalf.",
-        "There is no impersonation with write access anywhere on the platform, and no way to view another admin's account."
+        "Read-only view opens the portal of the investor in a new browser tab. You see what the investor sees, but you cannot change data. The view stops after 30 minutes. The system records each start in the audit log."
+      ]
+    },
+    {
+      "id": "users-access-controls",
+      "caption": "Account access: change the status of one account.",
+      "summary": "Each change makes an access event and an audit entry with the old status, the new status, the reason, the note and the evidence.",
+      "annotations": [
+        { "target": "User account", "role": "field", "label": "User account", "text": "The account to change. From the row of the list, the account is already selected." },
+        { "target": "New account status", "role": "field", "label": "New account status", "text": "Active, Restricted, Locked or Closed. You cannot set Pending KYC here, and you cannot set the status that the account already has." },
+        { "target": "Reason code", "role": "field", "label": "Reason code", "text": "KYC/AML review, Compliance hold, Email recovery, Support request, Account closure, Admin correction or Other." },
+        { "target": "Admin note", "role": "field", "label": "Admin note", "text": "Why you make the change. A note or an evidence summary is necessary." },
+        { "target": "Evidence summary", "role": "field", "label": "Evidence summary", "text": "Where the evidence is (for example the ticket, the email or the document)." },
+        { "target": "Clean/empty account checked where required for closure.", "role": "check", "label": "Clean account", "text": "Necessary for Closed. Select it only after you checked that the account is empty." },
+        { "target": "Apply access change", "role": "button", "label": "Apply access change", "text": "Saves the new status at once." }
+      ],
+      "notes": [
+        "Closed is final. A closed account cannot become active again.",
+        "The server refuses Closed while the account has a cash balance that is not zero, loan holdings, open primary-market orders, pending withdrawals or open secondary-market listings. The message names each blocker.",
+        "Only a superadmin can change the status of an admin account. The superadmin of the deployment configuration cannot be changed here."
+      ]
+    },
+    {
+      "id": "users-documents",
+      "caption": "Accepted documents: the documents that the account accepted (clickwrap evidence).",
+      "summary": "The list shows each accepted document with its type, the time of acceptance, the context and the hash. \"PDF\" makes the document again from the stored evidence. In the preview the account has no documents.",
+      "annotations": [
+        { "target": "Accepted-document history", "role": "heading", "label": "History", "text": "The system makes each PDF on demand from the stored evidence of the acceptance. Nobody can change the evidence." }
+      ]
+    },
+    {
+      "id": "users-help-messages",
+      "caption": "Help messages: the messages and the closure requests that the investor sent from the portal.",
+      "summary": "The live table shows the reference (SUP-... or CLS-...), the time, the topic, the message, the status of the email to the team and, for a closure request, a link to its task. The preview has no messages."
+    },
+    {
+      "id": "users-create-admin",
+      "caption": "Create admin user (superadmin only).",
+      "annotations": [
+        { "target": "Email", "role": "field", "label": "Email", "text": "The sign-in email. The server refuses an email that another account uses." },
+        { "target": "Full name", "role": "field", "label": "Full name", "text": "The name that the console shows." },
+        { "target": "Initial password", "role": "field", "label": "Initial password", "text": "The same password rules as for investors apply (length, list of common passwords, breach check). Give the password to the new admin by a safe channel." },
+        { "target": "Create admin", "role": "button", "label": "Create admin", "text": "Makes an active admin account and writes an audit entry." }
+      ],
+      "notes": [
+        "At the first sign-in, the new admin sets up the authenticator app (see Section 2).",
+        "A lost phone: a superadmin resets the authenticator app of the admin. There is no button for this in the console; the reset uses the admin API. The reset ends the sessions of the admin. The admin gets a security email and a task \"Your authenticator app was reset\" (priority High, assigned to that admin), so a reset that the admin did not expect is seen. At the next sign-in, the admin sets up a new app with an email code."
       ]
     }
   ]

@@ -1237,6 +1237,16 @@ export interface BorrowerDocument {
   created_by_account_type: string;
   created_at: string;
   updated_at: string;
+  /** The file passed its check; only then it opens, counts as proof and is shown. */
+  readonly checked: boolean;
+  size_bytes: number;
+  checksum_sha256: string;
+  original_filename: string;
+}
+
+export interface BorrowerDocumentCheckRequest {
+  note: string;
+  checksum_sha256: string;
 }
 
 /**
@@ -1280,6 +1290,30 @@ export interface BorrowerDocumentMetadataRequest {
   version?: string;
   /** @maxLength 64 */
   document_status?: string;
+}
+
+/**
+ * QA 2026-12-07: a file for the credit file, with its library details.
+ */
+export interface BorrowerDocumentUploadRequest {
+  file: string;
+  /** @maxLength 200 */
+  display_name: string;
+  document_type?: BorrowerDocumentTypeEnum;
+  investor_visible?: boolean;
+  /** @maxLength 64 */
+  category?: string;
+  /** @nullable */
+  document_date?: string | null;
+  /** @maxLength 64 */
+  period_label?: string;
+  /** @maxLength 255 */
+  issuer?: string;
+  /** @maxLength 32 */
+  version?: string;
+  /** @maxLength 64 */
+  document_status?: string;
+  note?: string;
 }
 
 export interface BorrowerEntity {
@@ -3307,6 +3341,12 @@ export interface InvestorNotificationReadResponse {
 
 export interface InvestorNotifications {
   notifications: InvestorNotification[];
+  unread_count: number;
+}
+
+export interface InvestorNotificationsClearResponse {
+  /** Notifications removed from the list by this request (0 when it was empty). */
+  cleared_count: number;
   unread_count: number;
 }
 
@@ -17737,6 +17777,86 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getV1EntitiesAdminBorrowersDocumentsCreateMutationOptions(options), queryClient);
     }
 
+export const getV1EntitiesAdminBorrowersDocumentsCheckCreateUrl = (borrowerId: string,
+    documentId: string,) => {
+
+
+
+
+  return `/api/v1/entities/admin/borrowers/${borrowerId}/documents/${documentId}/check/`
+}
+
+/**
+ * QA 2026-12-07: confirm the check of an uploaded borrower document (SHA-256 and note).
+ */
+export const v1EntitiesAdminBorrowersDocumentsCheckCreate = async (borrowerId: string,
+    documentId: string,
+    borrowerDocumentCheckRequest: BorrowerDocumentCheckRequest, options?: Parameters<typeof httpClient>[1]): Promise<BorrowerDocument> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return httpClient<BorrowerDocument>(getV1EntitiesAdminBorrowersDocumentsCheckCreateUrl(borrowerId,documentId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(borrowerDocumentCheckRequest)
+  }
+);}
+
+
+
+
+
+export const getV1EntitiesAdminBorrowersDocumentsCheckCreateMutationKey = () => ['v1EntitiesAdminBorrowersDocumentsCheckCreate'] as const;
+
+export const getV1EntitiesAdminBorrowersDocumentsCheckCreateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof v1EntitiesAdminBorrowersDocumentsCheckCreate>>, TError,V1EntitiesAdminBorrowersDocumentsCheckCreateMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof v1EntitiesAdminBorrowersDocumentsCheckCreate>>, TError,V1EntitiesAdminBorrowersDocumentsCheckCreateMutationVariables, TContext> => {
+
+const mutationKey = getV1EntitiesAdminBorrowersDocumentsCheckCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof v1EntitiesAdminBorrowersDocumentsCheckCreate>>, V1EntitiesAdminBorrowersDocumentsCheckCreateMutationVariables> = (props) => {
+          const {borrowerId,documentId,data} = props ?? {};
+
+          return  v1EntitiesAdminBorrowersDocumentsCheckCreate(borrowerId,documentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type V1EntitiesAdminBorrowersDocumentsCheckCreateMutationResult = NonNullable<Awaited<ReturnType<typeof v1EntitiesAdminBorrowersDocumentsCheckCreate>>>
+    export type V1EntitiesAdminBorrowersDocumentsCheckCreateMutationBody = BorrowerDocumentCheckRequest
+    export type V1EntitiesAdminBorrowersDocumentsCheckCreateMutationError = unknown
+    export type V1EntitiesAdminBorrowersDocumentsCheckCreateMutationVariables = {borrowerId: string;documentId: string;data: BorrowerDocumentCheckRequest}
+
+    export const useV1EntitiesAdminBorrowersDocumentsCheckCreate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof v1EntitiesAdminBorrowersDocumentsCheckCreate>>, TError,V1EntitiesAdminBorrowersDocumentsCheckCreateMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof v1EntitiesAdminBorrowersDocumentsCheckCreate>>,
+        TError,
+        V1EntitiesAdminBorrowersDocumentsCheckCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getV1EntitiesAdminBorrowersDocumentsCheckCreateMutationOptions(options), queryClient);
+    }
+
 export const getV1EntitiesAdminBorrowersDocumentsMetadataCreateUrl = (borrowerId: string,
     documentId: string,) => {
 
@@ -17815,6 +17935,111 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getV1EntitiesAdminBorrowersDocumentsMetadataCreateMutationOptions(options), queryClient);
+    }
+
+export const getV1EntitiesAdminBorrowersDocumentsUploadCreateUrl = (borrowerId: string,) => {
+
+
+
+
+  return `/api/v1/entities/admin/borrowers/${borrowerId}/documents/upload/`
+}
+
+/**
+ * QA 2026-12-07: upload a file to the credit file, with its library details.
+ *
+ * The file waits for its check (security review G-1) before it opens, counts as proof or is
+ * shown to investors.
+ */
+export const v1EntitiesAdminBorrowersDocumentsUploadCreate = async (borrowerId: string,
+    borrowerDocumentUploadRequest: BorrowerDocumentUploadRequest, options?: Parameters<typeof httpClient>[1]): Promise<BorrowerDocument> => {
+    const formData = new FormData();
+formData.append(`file`, borrowerDocumentUploadRequest.file);
+formData.append(`display_name`, borrowerDocumentUploadRequest.display_name);
+if(borrowerDocumentUploadRequest.document_type !== undefined) {
+ formData.append(`document_type`, borrowerDocumentUploadRequest.document_type);
+ }
+if(borrowerDocumentUploadRequest.investor_visible !== undefined) {
+ formData.append(`investor_visible`, borrowerDocumentUploadRequest.investor_visible.toString())
+ }
+if(borrowerDocumentUploadRequest.category !== undefined) {
+ formData.append(`category`, borrowerDocumentUploadRequest.category);
+ }
+if(borrowerDocumentUploadRequest.document_date !== undefined && borrowerDocumentUploadRequest.document_date !== null) {
+ formData.append(`document_date`, borrowerDocumentUploadRequest.document_date);
+ }
+if(borrowerDocumentUploadRequest.period_label !== undefined) {
+ formData.append(`period_label`, borrowerDocumentUploadRequest.period_label);
+ }
+if(borrowerDocumentUploadRequest.issuer !== undefined) {
+ formData.append(`issuer`, borrowerDocumentUploadRequest.issuer);
+ }
+if(borrowerDocumentUploadRequest.version !== undefined) {
+ formData.append(`version`, borrowerDocumentUploadRequest.version);
+ }
+if(borrowerDocumentUploadRequest.document_status !== undefined) {
+ formData.append(`document_status`, borrowerDocumentUploadRequest.document_status);
+ }
+if(borrowerDocumentUploadRequest.note !== undefined) {
+ formData.append(`note`, borrowerDocumentUploadRequest.note);
+ }
+
+  return httpClient<BorrowerDocument>(getV1EntitiesAdminBorrowersDocumentsUploadCreateUrl(borrowerId),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getV1EntitiesAdminBorrowersDocumentsUploadCreateMutationKey = () => ['v1EntitiesAdminBorrowersDocumentsUploadCreate'] as const;
+
+export const getV1EntitiesAdminBorrowersDocumentsUploadCreateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof v1EntitiesAdminBorrowersDocumentsUploadCreate>>, TError,V1EntitiesAdminBorrowersDocumentsUploadCreateMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof v1EntitiesAdminBorrowersDocumentsUploadCreate>>, TError,V1EntitiesAdminBorrowersDocumentsUploadCreateMutationVariables, TContext> => {
+
+const mutationKey = getV1EntitiesAdminBorrowersDocumentsUploadCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof v1EntitiesAdminBorrowersDocumentsUploadCreate>>, V1EntitiesAdminBorrowersDocumentsUploadCreateMutationVariables> = (props) => {
+          const {borrowerId,data} = props ?? {};
+
+          return  v1EntitiesAdminBorrowersDocumentsUploadCreate(borrowerId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type V1EntitiesAdminBorrowersDocumentsUploadCreateMutationResult = NonNullable<Awaited<ReturnType<typeof v1EntitiesAdminBorrowersDocumentsUploadCreate>>>
+    export type V1EntitiesAdminBorrowersDocumentsUploadCreateMutationBody = BorrowerDocumentUploadRequest
+    export type V1EntitiesAdminBorrowersDocumentsUploadCreateMutationError = unknown
+    export type V1EntitiesAdminBorrowersDocumentsUploadCreateMutationVariables = {borrowerId: string;data: BorrowerDocumentUploadRequest}
+
+    export const useV1EntitiesAdminBorrowersDocumentsUploadCreate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof v1EntitiesAdminBorrowersDocumentsUploadCreate>>, TError,V1EntitiesAdminBorrowersDocumentsUploadCreateMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof v1EntitiesAdminBorrowersDocumentsUploadCreate>>,
+        TError,
+        V1EntitiesAdminBorrowersDocumentsUploadCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getV1EntitiesAdminBorrowersDocumentsUploadCreateMutationOptions(options), queryClient);
     }
 
 export const getV1EntitiesAdminBorrowersEventsListUrl = (borrowerId: string,) => {
@@ -20384,6 +20609,77 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getV1InvestorPortalNotificationsReadCreateMutationOptions(options), queryClient);
+    }
+
+export const getV1InvestorPortalNotificationsClearCreateUrl = () => {
+
+
+
+
+  return `/api/v1/investor/portal/notifications/clear/`
+}
+
+/**
+ * QA 2026-12-07: removes every listed notification of the signed-in investor (idempotent).
+ */
+export const v1InvestorPortalNotificationsClearCreate = async ( options?: Parameters<typeof httpClient>[1]): Promise<InvestorNotificationsClearResponse> => {
+
+  return httpClient<InvestorNotificationsClearResponse>(getV1InvestorPortalNotificationsClearCreateUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getV1InvestorPortalNotificationsClearCreateMutationKey = () => ['v1InvestorPortalNotificationsClearCreate'] as const;
+
+export const getV1InvestorPortalNotificationsClearCreateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof v1InvestorPortalNotificationsClearCreate>>, TError,void, TContext>, request?: SecondParameter<typeof httpClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof v1InvestorPortalNotificationsClearCreate>>, TError,void, TContext> => {
+
+const mutationKey = getV1InvestorPortalNotificationsClearCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof v1InvestorPortalNotificationsClearCreate>>, void> = () => {
+
+
+          return  v1InvestorPortalNotificationsClearCreate(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type V1InvestorPortalNotificationsClearCreateMutationResult = NonNullable<Awaited<ReturnType<typeof v1InvestorPortalNotificationsClearCreate>>>
+
+    export type V1InvestorPortalNotificationsClearCreateMutationError = unknown
+
+
+    export const useV1InvestorPortalNotificationsClearCreate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof v1InvestorPortalNotificationsClearCreate>>, TError,void, TContext>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof v1InvestorPortalNotificationsClearCreate>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getV1InvestorPortalNotificationsClearCreateMutationOptions(options), queryClient);
     }
 
 export const getV1InvestorPortalNotificationsReadAllCreateUrl = () => {
@@ -34272,11 +34568,15 @@ export const getV1EntitiesAdminBorrowersDebtFacilitiesUpdateResponseMock = (over
 
 export const getV1EntitiesAdminBorrowersDebtFacilitiesMoveCreateResponseMock = (overrideResponse: Partial<Extract<BorrowerDebtFacilityList, object>> = {}): BorrowerDebtFacilityList => ({debt_facilities: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), position: faker.number.int(), facility_type: faker.string.alpha({length: {min: 10, max: 20}}), currency: faker.string.alpha({length: {min: 10, max: 20}}), balance_minor: faker.number.int(), current_portion_minor: faker.helpers.arrayElement([faker.number.int(), null]), non_current_portion_minor: faker.helpers.arrayElement([faker.number.int(), null]), security_description: faker.string.alpha({length: {min: 10, max: 20}}), as_at: faker.date.past().toISOString().slice(0, 10), source_document: faker.helpers.arrayElement([{id: faker.string.uuid(), display_name: faker.string.alpha({length: {min: 10, max: 20}})},null,])})), ...overrideResponse})
 
-export const getV1EntitiesAdminBorrowersDocumentsListResponseMock = (): BorrowerDocument[] => (Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), borrower_id: faker.string.uuid(), document_type: faker.string.alpha({length: {min: 10, max: 20}}), display_name: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.string.alpha({length: {min: 10, max: 20}}), stored_file_id: faker.number.int(), investor_visible: faker.datatype.boolean(), category: faker.string.alpha({length: {min: 10, max: 20}}), document_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]), period_label: faker.string.alpha({length: {min: 10, max: 20}}), issuer: faker.string.alpha({length: {min: 10, max: 20}}), version: faker.string.alpha({length: {min: 10, max: 20}}), document_status: faker.string.alpha({length: {min: 10, max: 20}}), created_by_admin_id: faker.string.uuid(), created_by_account_type: faker.string.alpha({length: {min: 10, max: 20}}), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z'})))
+export const getV1EntitiesAdminBorrowersDocumentsListResponseMock = (): BorrowerDocument[] => (Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), borrower_id: faker.string.uuid(), document_type: faker.string.alpha({length: {min: 10, max: 20}}), display_name: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.string.alpha({length: {min: 10, max: 20}}), stored_file_id: faker.number.int(), investor_visible: faker.datatype.boolean(), category: faker.string.alpha({length: {min: 10, max: 20}}), document_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]), period_label: faker.string.alpha({length: {min: 10, max: 20}}), issuer: faker.string.alpha({length: {min: 10, max: 20}}), version: faker.string.alpha({length: {min: 10, max: 20}}), document_status: faker.string.alpha({length: {min: 10, max: 20}}), created_by_admin_id: faker.string.uuid(), created_by_account_type: faker.string.alpha({length: {min: 10, max: 20}}), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z', checked: faker.datatype.boolean(), size_bytes: faker.number.int(), checksum_sha256: faker.string.alpha({length: {min: 10, max: 20}}), original_filename: faker.string.alpha({length: {min: 10, max: 20}})})))
 
-export const getV1EntitiesAdminBorrowersDocumentsCreateResponseMock = (overrideResponse: Partial<Extract<BorrowerDocument, object>> = {}): BorrowerDocument => ({id: faker.string.uuid(), borrower_id: faker.string.uuid(), document_type: faker.string.alpha({length: {min: 10, max: 20}}), display_name: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.string.alpha({length: {min: 10, max: 20}}), stored_file_id: faker.number.int(), investor_visible: faker.datatype.boolean(), category: faker.string.alpha({length: {min: 10, max: 20}}), document_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]), period_label: faker.string.alpha({length: {min: 10, max: 20}}), issuer: faker.string.alpha({length: {min: 10, max: 20}}), version: faker.string.alpha({length: {min: 10, max: 20}}), document_status: faker.string.alpha({length: {min: 10, max: 20}}), created_by_admin_id: faker.string.uuid(), created_by_account_type: faker.string.alpha({length: {min: 10, max: 20}}), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z', ...overrideResponse})
+export const getV1EntitiesAdminBorrowersDocumentsCreateResponseMock = (overrideResponse: Partial<Extract<BorrowerDocument, object>> = {}): BorrowerDocument => ({id: faker.string.uuid(), borrower_id: faker.string.uuid(), document_type: faker.string.alpha({length: {min: 10, max: 20}}), display_name: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.string.alpha({length: {min: 10, max: 20}}), stored_file_id: faker.number.int(), investor_visible: faker.datatype.boolean(), category: faker.string.alpha({length: {min: 10, max: 20}}), document_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]), period_label: faker.string.alpha({length: {min: 10, max: 20}}), issuer: faker.string.alpha({length: {min: 10, max: 20}}), version: faker.string.alpha({length: {min: 10, max: 20}}), document_status: faker.string.alpha({length: {min: 10, max: 20}}), created_by_admin_id: faker.string.uuid(), created_by_account_type: faker.string.alpha({length: {min: 10, max: 20}}), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z', checked: faker.datatype.boolean(), size_bytes: faker.number.int(), checksum_sha256: faker.string.alpha({length: {min: 10, max: 20}}), original_filename: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
 
-export const getV1EntitiesAdminBorrowersDocumentsMetadataCreateResponseMock = (overrideResponse: Partial<Extract<BorrowerDocument, object>> = {}): BorrowerDocument => ({id: faker.string.uuid(), borrower_id: faker.string.uuid(), document_type: faker.string.alpha({length: {min: 10, max: 20}}), display_name: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.string.alpha({length: {min: 10, max: 20}}), stored_file_id: faker.number.int(), investor_visible: faker.datatype.boolean(), category: faker.string.alpha({length: {min: 10, max: 20}}), document_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]), period_label: faker.string.alpha({length: {min: 10, max: 20}}), issuer: faker.string.alpha({length: {min: 10, max: 20}}), version: faker.string.alpha({length: {min: 10, max: 20}}), document_status: faker.string.alpha({length: {min: 10, max: 20}}), created_by_admin_id: faker.string.uuid(), created_by_account_type: faker.string.alpha({length: {min: 10, max: 20}}), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z', ...overrideResponse})
+export const getV1EntitiesAdminBorrowersDocumentsCheckCreateResponseMock = (overrideResponse: Partial<Extract<BorrowerDocument, object>> = {}): BorrowerDocument => ({id: faker.string.uuid(), borrower_id: faker.string.uuid(), document_type: faker.string.alpha({length: {min: 10, max: 20}}), display_name: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.string.alpha({length: {min: 10, max: 20}}), stored_file_id: faker.number.int(), investor_visible: faker.datatype.boolean(), category: faker.string.alpha({length: {min: 10, max: 20}}), document_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]), period_label: faker.string.alpha({length: {min: 10, max: 20}}), issuer: faker.string.alpha({length: {min: 10, max: 20}}), version: faker.string.alpha({length: {min: 10, max: 20}}), document_status: faker.string.alpha({length: {min: 10, max: 20}}), created_by_admin_id: faker.string.uuid(), created_by_account_type: faker.string.alpha({length: {min: 10, max: 20}}), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z', checked: faker.datatype.boolean(), size_bytes: faker.number.int(), checksum_sha256: faker.string.alpha({length: {min: 10, max: 20}}), original_filename: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+export const getV1EntitiesAdminBorrowersDocumentsMetadataCreateResponseMock = (overrideResponse: Partial<Extract<BorrowerDocument, object>> = {}): BorrowerDocument => ({id: faker.string.uuid(), borrower_id: faker.string.uuid(), document_type: faker.string.alpha({length: {min: 10, max: 20}}), display_name: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.string.alpha({length: {min: 10, max: 20}}), stored_file_id: faker.number.int(), investor_visible: faker.datatype.boolean(), category: faker.string.alpha({length: {min: 10, max: 20}}), document_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]), period_label: faker.string.alpha({length: {min: 10, max: 20}}), issuer: faker.string.alpha({length: {min: 10, max: 20}}), version: faker.string.alpha({length: {min: 10, max: 20}}), document_status: faker.string.alpha({length: {min: 10, max: 20}}), created_by_admin_id: faker.string.uuid(), created_by_account_type: faker.string.alpha({length: {min: 10, max: 20}}), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z', checked: faker.datatype.boolean(), size_bytes: faker.number.int(), checksum_sha256: faker.string.alpha({length: {min: 10, max: 20}}), original_filename: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+export const getV1EntitiesAdminBorrowersDocumentsUploadCreateResponseMock = (overrideResponse: Partial<Extract<BorrowerDocument, object>> = {}): BorrowerDocument => ({id: faker.string.uuid(), borrower_id: faker.string.uuid(), document_type: faker.string.alpha({length: {min: 10, max: 20}}), display_name: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.string.alpha({length: {min: 10, max: 20}}), stored_file_id: faker.number.int(), investor_visible: faker.datatype.boolean(), category: faker.string.alpha({length: {min: 10, max: 20}}), document_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]), period_label: faker.string.alpha({length: {min: 10, max: 20}}), issuer: faker.string.alpha({length: {min: 10, max: 20}}), version: faker.string.alpha({length: {min: 10, max: 20}}), document_status: faker.string.alpha({length: {min: 10, max: 20}}), created_by_admin_id: faker.string.uuid(), created_by_account_type: faker.string.alpha({length: {min: 10, max: 20}}), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z', checked: faker.datatype.boolean(), size_bytes: faker.number.int(), checksum_sha256: faker.string.alpha({length: {min: 10, max: 20}}), original_filename: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
 
 export const getV1EntitiesAdminBorrowersEventsListResponseMock = (): BorrowerEntityEvent[] => (Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), borrower_id: faker.string.uuid(), event_type: faker.string.alpha({length: {min: 10, max: 20}}), actor_user_id: faker.string.uuid(), actor_account_type: faker.string.alpha({length: {min: 10, max: 20}}), previous_kyb_status: faker.string.alpha({length: {min: 10, max: 20}}), new_kyb_status: faker.string.alpha({length: {min: 10, max: 20}}), note: faker.string.alpha({length: {min: 10, max: 20}}), evidence_summary: faker.string.alpha({length: {min: 10, max: 20}}), metadata: {}, occurred_at: faker.date.past().toISOString().slice(0, 19) + 'Z'})))
 
@@ -34335,6 +34635,8 @@ export const getV1InvestorPortalFxRetrieveResponseMock = (overrideResponse: Part
 export const getV1InvestorPortalNotificationsRetrieveResponseMock = (overrideResponse: Partial<Extract<InvestorNotifications, object>> = {}): InvestorNotifications => ({notifications: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), notification_source: faker.string.alpha({length: {min: 10, max: 20}}), topic: faker.string.alpha({length: {min: 10, max: 20}}), topic_label: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), body: faker.string.alpha({length: {min: 10, max: 20}}), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', sent_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), unread: faker.datatype.boolean(), navigation_target: faker.helpers.arrayElement(Object.values(NavigationTargetEnum)), navigation_target_id: faker.string.alpha({length: {min: 10, max: 20}}), category: faker.helpers.arrayElement(Object.values(InvestorNotificationCategoryEnum))})), unread_count: faker.number.int(), ...overrideResponse})
 
 export const getV1InvestorPortalNotificationsReadCreateResponseMock = (overrideResponse: Partial<Extract<InvestorNotificationReadResponse, object>> = {}): InvestorNotificationReadResponse => ({marked_count: faker.number.int(), unread_count: faker.number.int(), ...overrideResponse})
+
+export const getV1InvestorPortalNotificationsClearCreateResponseMock = (overrideResponse: Partial<Extract<InvestorNotificationsClearResponse, object>> = {}): InvestorNotificationsClearResponse => ({cleared_count: faker.number.int(), unread_count: faker.number.int(), ...overrideResponse})
 
 export const getV1InvestorPortalNotificationsReadAllCreateResponseMock = (overrideResponse: Partial<Extract<InvestorNotificationReadResponse, object>> = {}): InvestorNotificationReadResponse => ({marked_count: faker.number.int(), unread_count: faker.number.int(), ...overrideResponse})
 
@@ -35835,6 +36137,18 @@ export const getV1EntitiesAdminBorrowersDocumentsCreateMockHandler = (overrideRe
   }, options)
 }
 
+export const getV1EntitiesAdminBorrowersDocumentsCheckCreateMockHandler = (overrideResponse?: BorrowerDocument | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<BorrowerDocument> | BorrowerDocument), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entities/admin/borrowers/:borrowerId/documents/:documentId/check/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getV1EntitiesAdminBorrowersDocumentsCheckCreateResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
 export const getV1EntitiesAdminBorrowersDocumentsMetadataCreateMockHandler = (overrideResponse?: BorrowerDocument | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<BorrowerDocument> | BorrowerDocument), options?: RequestHandlerOptions) => {
   return http.post('*/api/v1/entities/admin/borrowers/:borrowerId/documents/:documentId/metadata/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
 
@@ -35843,6 +36157,18 @@ export const getV1EntitiesAdminBorrowersDocumentsMetadataCreateMockHandler = (ov
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getV1EntitiesAdminBorrowersDocumentsMetadataCreateResponseMock(),
       { status: 200
+      })
+  }, options)
+}
+
+export const getV1EntitiesAdminBorrowersDocumentsUploadCreateMockHandler = (overrideResponse?: BorrowerDocument | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<BorrowerDocument> | BorrowerDocument), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entities/admin/borrowers/:borrowerId/documents/upload/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getV1EntitiesAdminBorrowersDocumentsUploadCreateResponseMock(),
+      { status: 201
       })
   }, options)
 }
@@ -36188,6 +36514,18 @@ export const getV1InvestorPortalNotificationsReadCreateMockHandler = (overrideRe
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getV1InvestorPortalNotificationsReadCreateResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getV1InvestorPortalNotificationsClearCreateMockHandler = (overrideResponse?: InvestorNotificationsClearResponse | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<InvestorNotificationsClearResponse> | InvestorNotificationsClearResponse), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/investor/portal/notifications/clear/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getV1InvestorPortalNotificationsClearCreateResponseMock(),
       { status: 200
       })
   }, options)
@@ -38256,7 +38594,9 @@ export const getBanxumApiMock = () => [
   getV1EntitiesAdminBorrowersDebtFacilitiesMoveCreateMockHandler(),
   getV1EntitiesAdminBorrowersDocumentsListMockHandler(),
   getV1EntitiesAdminBorrowersDocumentsCreateMockHandler(),
+  getV1EntitiesAdminBorrowersDocumentsCheckCreateMockHandler(),
   getV1EntitiesAdminBorrowersDocumentsMetadataCreateMockHandler(),
+  getV1EntitiesAdminBorrowersDocumentsUploadCreateMockHandler(),
   getV1EntitiesAdminBorrowersEventsListMockHandler(),
   getV1EntitiesAdminBorrowersFinancialYearsRetrieveMockHandler(),
   getV1EntitiesAdminBorrowersFinancialYearsCreateMockHandler(),
@@ -38286,6 +38626,7 @@ export const getBanxumApiMock = () => [
   getV1InvestorPortalFxRetrieveMockHandler(),
   getV1InvestorPortalNotificationsRetrieveMockHandler(),
   getV1InvestorPortalNotificationsReadCreateMockHandler(),
+  getV1InvestorPortalNotificationsClearCreateMockHandler(),
   getV1InvestorPortalNotificationsReadAllCreateMockHandler(),
   getV1InvestorPortalPortfolioRetrieveMockHandler(),
   getV1InvestorPortalPrimaryOrdersRetrieveMockHandler(),

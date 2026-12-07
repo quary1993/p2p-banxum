@@ -1,109 +1,79 @@
 {
   "key": "settings",
-  "title": "Superadmin Settings",
+  "title": "Superadmin settings",
   "intro": [
-    "This screen is the governance area of the admin console. It is locked to superadmins. A superadmin is the highest level of staff account; a plain admin cannot open most of what is here.",
-    "There are two kinds of accounts on BANXUM. Investors (also called lenders) are the public users who deposit money and fund loans. Admins are Garanta staff who run the platform from this console. They are completely separate; an investor is never an admin.",
-    "Use this area to manage legal document templates and platform-wide settings. User lookup, access changes and admin creation are in Users. On staging/local, the separate QA mode section lets active regular admins as well as superadmins fast-forward time, save a checkpoint and restore either that snapshot or the original seed. QA controls never appear on production.",
-    "A note on jargon. 'Clickwrap' means the small legal text plus tick-boxes a user agrees to before an action (like accepting terms). A 'template' is the wording of that text. A 'version' is one dated snapshot of that wording. 'Immutable' means once saved it can never be edited; you only ever create a new version. This matters because every acceptance is kept as legal evidence tied to the exact version the user saw."
+    "The Superadmin settings screen is for superadmins only. Other admins do not see it in the menu, and the server refuses its actions for them.",
+    "Each change on this screen needs a reason. The system saves the change in the settings history and in the audit log."
   ],
   "whatYouDoHere": [
-    "Browse the versioned legal/document templates for each category, and see which version is currently live (the 'Current' one).",
-    "Create a new draft version of a template, or publish a version so it becomes the live one shown to investors.",
-    "Confirm that the current Registration template and Primary Market Investment template are published before live onboarding or investment testing. The primary-market template produces one project investment confirmation PDF per investment order.",
-    "Create a new admin staff account (only an active superadmin is allowed to do this).",
-    "Search the full user directory (admins and investors) by name, email, investor reference, or UUID.",
-    "Open the separate QA mode section on staging/local to advance time, create a snapshot, Restore snapshot or Restore seed. Active regular admins can also do this. Restoring the seed keeps its original QA date; the independent saved checkpoint does not replace it. Restores validate the checksum and schema and run atomically under an exclusive lock. The restoring admin normally remains signed in with a fresh session; other sessions sign in again. The environment owner must upgrade saved baselines after schema changes. Production rejects all QA actions.",
-    "Account-level actions (create admin staff, restrict/lock/close accounts, read-only investor views) moved to the Users module; this screen keeps a pointer card so you know where they went."
+    "Turn the optional investor features on or off (for example the currency exchange).",
+    "Set the Late and Default days of the platform.",
+    "Make and publish versions of the document templates (clickwrap)."
   ],
   "figures": [
     {
-      "id": "settings-0-document-templates",
-      "caption": "Document templates: versioned legal text by category, with create-version and publish actions.",
-      "summary": "This card lists the legal/clickwrap templates investors must accept. Each row is one version of a template. Versions are immutable: you never edit one, you create a new version and then publish it to make it live. The list is filtered by the Category dropdown at the top. The Primary Market Investment category is the project investment confirmation / claim assignment agreement that is generated for each investor order.",
+      "id": "settings-platform-features",
+      "caption": "Platform features: the optional investor features.",
       "annotations": [
         {
-          "item": 7,
-          "label": "Category filter (label)",
-          "text": "This label marks the Category picker. A category is the situation where a document is shown to a user. The table only shows templates for the category you pick here."
+          "target": "Currency exchange (FX)",
+          "role": "check",
+          "label": "Currency exchange",
+          "text": "On: investors can get FX quotes and exchange CHF and EUR. Off: the FX page does not show and the server refuses each quote and exchange. Past exchanges stay visible. Decision of the owner (16 October 2026): off for now."
         },
         {
-          "item": 8,
-          "label": "Category dropdown",
-          "text": "Pick which kind of document to view. The four choices are Registration (the lender user agreement accepted when signing up), Primary Market Investment (the project investment confirmation and claim assignment agreement accepted once per primary investment order), Secondary Market Purchase (accepted when buying an existing loan piece from another investor), and Secondary Market Listing (accepted when putting a loan piece up for sale). Changing this reloads the list below."
-        },
-        {
-          "item": 9,
-          "label": "Refresh button",
-          "text": "Reloads the template list from the backend. Use it after someone else has created or published a version so you see the latest state."
-        },
-        {
-          "item": 10,
-          "label": "Create version button",
-          "text": "Opens a form to write a brand-new version of a template: name, title, body text, and the tick-box labels the user must accept. You can optionally tick 'Publish immediately'. A new version is always created fresh; it never overwrites an old one. Only a superadmin can do this."
-        },
-        {
-          "item": 1,
-          "label": "Template column",
-          "text": "The template's name plus its unique ID (UUID). Each row under here is one saved version of that template's wording."
-        },
-        {
-          "item": 2,
-          "label": "Status column",
-          "text": "Shows whether a version is a Draft (written but not yet live) or Published. The row that is the live one for its category shows a green 'Current' chip instead."
-        },
-        {
-          "item": 12,
-          "label": "Current status chip",
-          "text": "A green 'Current' chip marks the one version that investors actually see right now for this category. Only one version per template can be Current at a time. Other published versions stay on record as history."
-        },
-        {
-          "item": 3,
-          "label": "Version column",
-          "text": "The version number (v1, v2, and so on). Numbers only ever go up. A higher number is a newer snapshot of the wording."
-        },
-        {
-          "item": 4,
-          "label": "Published column",
-          "text": "The date and time this version went live. Blank means it is still a draft and has never been published."
-        },
-        {
-          "item": 5,
-          "label": "Hash column",
-          "text": "The content hash: a long fingerprint code calculated from the exact text and tick-box labels. It proves the wording has not changed. Two versions with the same hash contain identical content."
-        },
-        {
-          "item": 6,
-          "label": "Actions column",
-          "text": "Per-row actions. Holds the 'Publish / clone' button for that version."
-        },
-        {
-          "item": 11,
-          "label": "Publish / clone button",
-          "text": "Makes the selected version the live 'Current' one. Gotcha: if the version is still a draft, publishing does not change it in place. The system creates a new published copy (a clone) of that text with the next version number and a recorded legal-review reference, and points 'Current' at the clone. The draft you started from stays as it was. Any version already accepted by investors is always preserved."
-        }
-      ],
-      "notes": [
-        "In preview mode the screen uses dummy templates. On the live system, every create and publish writes a permanent, immutable document version that cannot be altered afterward.",
-        "When publishing, you can record a 'Legal review reference' (a pointer to the legal sign-off for that wording). This is captured so there is an audit trail of who approved the text.",
-        "Production legal templates should normally be imported from the counsel-approved DOCX sources by an engineer using the import commands, then reviewed here. The current commands are import_lender_user_agreement for Registration and import_project_investment_confirmation for Primary Market Investment.",
-        "The project investment confirmation PDF fills order, loan, borrower, lender, assignment and operator fields from server data at acceptance time. Do not type real investor/loan IDs into the template body; use the approved variables. The final holding ID is assigned at funding close, so the v1 template shows that field as assigned at funding close unless a later post-close assignment artifact is implemented.",
-        "Every accepted document can be regenerated as PDF/CSV from immutable evidence and is also emailed as a PDF package when the email dispatcher processes the acceptance outbox message.",
-        "There is no way to delete a template version from this screen, and the small note next to the action confirms removal is not supported. Document evidence must be kept."
-      ],
-      "kpiTiles": []
-    },
-    {
-      "id": "settings-1-user-account-administration",
-      "caption": "User account administration moved to the Users module.",
-      "summary": "This card is only a signpost. Earlier console versions managed admin staff and account access from this screen; those tools now live in the Users module (Section 5) so every account-level action is reviewed in one place. Nothing is configured on this card.",
-      "annotations": [
-        {
-          "item": 0,
-          "label": "User account administration heading",
-          "text": "A pointer card, not a tool. Open the Users module from the left rail to search platform users, create admin accounts, restrict or reactivate accounts, review accepted documents, and start superadmin read-only views."
+          "target": "Last change",
+          "role": "label",
+          "label": "Last change",
+          "text": "When the switch was changed, by whom, and the reason."
         }
       ]
+    },
+    {
+      "id": "settings-late-and-default-days",
+      "caption": "Late and default days: the days of the platform.",
+      "summary": "Live data only. The days count from the due date of the first unpaid installment (Europe/Zurich). Before the Late day the payment is Due. The default of the platform is Late from day 15 and Default from day 60.",
+      "notes": [
+        "Type \"Late from day\" and \"Default from day\" (1 <= Late < Default) and the reason, then save.",
+        "A loan with the days of its contract keeps them (Loans > Manage > Late and default days). The other loans use the new days at their next status check.",
+        "Default is never automatic: from the Default day an admin can declare it."
+      ]
+    },
+    {
+      "id": "settings-document-templates",
+      "caption": "Document templates: the versions of the clickwrap documents.",
+      "summary": "Investors accept these documents in the portal. A published version cannot change: it is the evidence of what the investor accepted.",
+      "annotations": [
+        {
+          "target": "Category",
+          "role": "field",
+          "label": "Category",
+          "text": "Filter the templates by category. The search finds a title, a key, a legal reference, a hash or an ID."
+        },
+        {
+          "target": "Version",
+          "role": "column",
+          "label": "Version",
+          "text": "The version number, the status, the publication time and the hash of each version."
+        },
+        {
+          "target": "Create version",
+          "role": "button",
+          "label": "Create version",
+          "text": "Makes a new draft version."
+        },
+        {
+          "target": "Publish / clone",
+          "role": "button",
+          "label": "Publish / clone",
+          "text": "Publishes a draft version, or makes a new draft from a published version."
+        }
+      ]
+    },
+    {
+      "id": "settings-user-account-administration",
+      "caption": "User account administration.",
+      "summary": "The admin users and the account access controls are on the Users screen."
     }
   ]
 }

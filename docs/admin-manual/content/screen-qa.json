@@ -1,0 +1,124 @@
+{
+  "key": "qa",
+  "title": "QA mode",
+  "intro": [
+    "QA mode is a test tool for the staging and local environments. It never works in production: the deployment configuration turns it off, and then the QA mode item does not show in the menu.",
+    "QA mode keeps a simulated time. You can move the time forward and the daily jobs run for each business day that the time crosses. You can save the database and go back to a saved point."
+  ],
+  "whatYouDoHere": [
+    "Turn on QA mode. The system saves the database first.",
+    "Move the simulated time forward by whole days.",
+    "Save a snapshot of the database and the clock.",
+    "Go back to the snapshot or to the original seed.",
+    "Read the result of the scheduled jobs of the last time advance."
+  ],
+  "figures": [
+    {
+      "id": "qa-qa-development-mode",
+      "caption": "QA development mode: the state of the test environment.",
+      "annotations": [
+        {
+          "target": "Environment",
+          "role": "label",
+          "label": "Environment",
+          "text": "The name of the environment."
+        },
+        {
+          "target": "Mode",
+          "role": "label",
+          "label": "Mode",
+          "text": "On or off."
+        },
+        {
+          "target": "Simulated time",
+          "role": "label",
+          "label": "Simulated time",
+          "text": "The time that the platform uses now."
+        },
+        {
+          "target": "Snapshot",
+          "role": "label",
+          "label": "Snapshot and seed",
+          "text": "If a manual snapshot and the seed baseline exist."
+        },
+        {
+          "target": "Max advance",
+          "role": "label",
+          "label": "Max advance",
+          "text": "The largest step of a time advance (a setting, default 120 days)."
+        }
+      ]
+    },
+    {
+      "id": "qa-enable-mode",
+      "caption": "Enable mode: turn on QA mode.",
+      "annotations": [
+        {
+          "target": "QA session note",
+          "role": "field",
+          "label": "Note",
+          "text": "Why you start a QA session."
+        },
+        {
+          "target": "Enable QA mode",
+          "role": "button",
+          "label": "Enable",
+          "text": "Saves the database, then fixes the time of the platform to the QA clock."
+        }
+      ]
+    },
+    {
+      "id": "qa-advance-time",
+      "caption": "Advance time: move the simulated time forward.",
+      "annotations": [
+        {
+          "target": "Days to advance",
+          "role": "field",
+          "label": "Days",
+          "text": "Whole days. Use small steps to test changes that cannot be undone."
+        },
+        {
+          "target": "Advance time",
+          "role": "button",
+          "label": "Advance",
+          "text": "Moves the clock and runs, for each business day of Zurich that it crosses, the daily jobs: balance ageing, servicing status, funding expiry, reconciliation sync and the due emails."
+        }
+      ]
+    },
+    {
+      "id": "qa-snapshots-and-restore",
+      "caption": "Snapshots and restore.",
+      "annotations": [
+        {
+          "target": "Create snapshot",
+          "role": "button",
+          "label": "Create snapshot",
+          "text": "Replaces the manual snapshot with the current database and clock. The seed does not change."
+        },
+        {
+          "target": "Destructive QA reset",
+          "role": "heading",
+          "label": "Reset",
+          "text": "A restore removes all database changes after the chosen point. Sent emails and uploaded files are not undone. You can have to sign in again."
+        },
+        {
+          "target": "Confirmation",
+          "role": "field",
+          "label": "Confirmation",
+          "text": "Type REVERT QA DB exactly."
+        },
+        {
+          "target": "Restore snapshot",
+          "role": "button",
+          "label": "Restore",
+          "text": "\"Restore snapshot\" goes back to the last manual snapshot. \"Restore seed\" goes back to the original seeded accounts, balances, loans and clock."
+        }
+      ]
+    },
+    {
+      "id": "qa-scheduled-job-replay",
+      "caption": "Scheduled-job replay: the result of the last time advance.",
+      "summary": "One row for each job and business date. Find the cause of a failed job before you continue the test."
+    }
+  ]
+}

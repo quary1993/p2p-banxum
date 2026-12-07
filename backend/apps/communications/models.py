@@ -113,6 +113,37 @@ class NotificationReadReceipt(AppendOnlyModel):
         ]
 
 
+class NotificationClearReason(models.TextChoices):
+    INVESTOR = "investor", "Cleared by the investor"
+    QA_RESET = "qa_reset", "Cleared by a QA reset"
+
+
+class NotificationClearMark(AppendOnlyModel):
+    """The notification list of an investor was cleared (QA 2026-12-07: "Clear" in the bell).
+
+    Each mark hides one message that was visible when this investor cleared the list.
+    The message and delivery evidence stay intact.
+    """
+
+    investor_user_id = models.UUIDField()
+    outbox_message_id = models.BigIntegerField()
+    reason = models.CharField(
+        max_length=16,
+        choices=NotificationClearReason.choices,
+        default=NotificationClearReason.INVESTOR,
+    )
+    cleared_at = PlatformDateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-cleared_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["investor_user_id", "outbox_message_id"],
+                name="unique_notification_clear_mark",
+            ),
+        ]
+
+
 # --- Public site: forms and newsletter (COMMS-DEC-009) ------------------------------------
 
 

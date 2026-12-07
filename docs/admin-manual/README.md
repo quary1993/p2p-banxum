@@ -6,42 +6,41 @@ the internal admin console (`/admin`) with **annotated screenshots** (numbered
 badges + arrows pointing at real UI elements), **end-to-end workflows**, and a
 **glossary**.
 
-- **Deliverable:** [`BANXUM-Admin-Manual.pdf`](BANXUM-Admin-Manual.pdf) (60 pages)
+- **Deliverable:** [`BANXUM-Admin-Manual.pdf`](BANXUM-Admin-Manual.pdf) (86 pages)
 - **On-screen version:** `manual.html` (same content; annotations are live SVG)
 
-## Status (2026-11-20)
+## Status (2026-12-04)
 
-The content files in `content/` were updated for Phase 18.4 and the audit of 20 November 2026: the 56-day return
-rule, no penalty and no penalty mode, failed returns, settlement calendars, and the verification of a return
-account from a deposit (a deposit does not verify its source IBAN). They were also updated for Phase 18.5: admins
-sign in with email, password and an authenticator app (no email code), the password rules for a new admin, the
-authenticator reset by a superadmin, and investor sign-in with a password and a second factor (no magic links).
-Audit step 5 added the flow "Service a direct loan on the 18.6 interest engine" (payments, expenses, Default
-declaration and cancellation); the earlier repayment flow is marked as the flow for loans before the engine.
-Audit step 6 replaced the boundary-installment description of Loan Originator offers with the 18.7 price
-(principal plus accrued interest, F04 failure, underlying financing ID).
-Audit step 7 added the 18.10 compliance tools (declaration reviews, the investor compliance file, staff roles) and
-three flows: handle a declaration review, open a manual review or re-verification date, and verify the securities of
-a loan. These have no figures yet.
-The re-audit fixes added two steps to "Verify the securities of a loan": upload a loan document and confirm its
-manual check (proof files for Loan Originator claims).
-The regression of 2 December 2026 changed the flow "Handle a declaration review": the review is decided in its task,
-the task does not close alone, and the investor is told at the close.
-`manual.html` was rendered again from this content (`node scripts/render.mjs`). `manual-print.html` and the PDF
-were built before these changes and still show the old sign-in: rebuild them with `bash scripts/build.sh` on a
-Mac with Google Chrome (a build on Linux uses other fonts and changes the layout). The figures are older captures: Finance Operations has
-new cards (failed returns, returned transfer, verification from a deposit, settlement calendars) without figures
-yet, so a new capture is needed for them.
+The manual was written again on 4 December 2026, in simplified technical English (ASD-STE100 style), and checked
+against the code of the branch `fix/qa-dec4-edit-forms`:
+
+- All figures are new captures of the preview build (`capture.mjs`). A figure item is found by its text
+  (`target`, with an optional `role` and `nth`), not by its index, so a new capture does not move the annotations.
+  `render.mjs` stops with a list when an annotation finds no item.
+- Each screen file in `content/` was written again from the current panels and services. New: `screen-qa.json`
+  (QA mode), the task view, the IBAN verification card, failed returns, settlement calendars, the Swiss UID and
+  creditor mode, the borrower story, the credit file, the preview as investor, all Manage actions of a direct loan,
+  the Default declaration (never automatic), Late from day 15 and Default from day 60. Cards that show data only
+  with live data are described as text parts (`textParts`).
+- Removed because they are no longer true: the payout instruction form, the reminders on days 25/46/53/58/59/60,
+  Late from day 5 and Default from day 16, the account access form on Compliance, the approval of secondary listings.
+- `flows.json` has 19 procedures; `primer.json` and `glossary.json` were written again.
+- Updated 7 December 2026 (QA): Credit file > Documents has "Upload document" (new figure `loans-credit-file-upload`) and the check of a document; the Swiss UID of a borrower with an open financing or external debt cannot be replaced or removed. All figures were captured again (89).
+- Updated 7 December 2026 (owner decisions): "Create loan draft" and "Edit loan" show "Borrower success fee (%)" (0% to 10%, standard 2%, changeable while the loan is a draft). All figures were captured again (89).
+- The PDF was built on Linux (`CHROME=/usr/bin/google-chrome bash scripts/build.sh`, `MANUAL_DATE="4 December
+  2026"`). Liberation Sans has the same metrics as Helvetica, so the layout is the same as a build on a Mac.
+
+The files `content/verify-*.json` and `scripts/author*.workflow.js` are from the first authoring of the manual
+(November 2026). They do not describe the current content.
 
 ## What's inside the manual
 
-1. Part 1 — The BANXUM model in plain language (the P2P primer)
-2. Part 2 — Getting into the console (login, layout, preview vs. live, legend)
-3. Sections 3–10 — One per admin screen: Daily Dashboard, Tasks, Users,
-   Compliance, Finance Operations, Loans & Marketplace, Reports & Audit,
-   Superadmin Settings
-4. End-to-end workflows (13 click-by-click recipes)
-5. Glossary & quick reference (terms, statuses, dashboard queues)
+1. Part 1 — The BANXUM model (the primer)
+2. Part 2 — Getting into the console (sign-in, layout, preview and live data, how to read the figures)
+3. Sections 3–11 — One section for each area of the console: Daily dashboard, Tasks, Users, Compliance,
+   Finance ops, Loans, Reports, QA mode, Superadmin settings
+4. Section 12 — Procedures (19 step-by-step procedures)
+5. Section 13 — Glossary and quick reference (terms, statuses, dashboard queues)
 
 ## How it was built
 
@@ -85,12 +84,12 @@ bash scripts/build.sh
 This rebuilds `BANXUM-Admin-Manual.pdf` from the existing `figures/` and
 `content/` (no running app needed). To re-capture screenshots or re-author
 content, run `capture.mjs` against a running preview build
-(`VITE_PREVIEW=true npm run dev` in `frontend/`) and the authoring workflows
-first.
+(`VITE_PREVIEW=true npm run dev` in `frontend/`, or a preview build served on a
+port: `MANUAL_APP_URL=http://127.0.0.1:4173 node scripts/capture.mjs <browser websocket URL>`).
 
 ## Notes
 
 - Screenshots are from **preview mode**, so every name, amount, IBAN and ID shown
   is invented demo data — safe to share for training.
-- The content was fact-checked against the code; the verifier's findings were
-  applied (see `content/verify-*.json` for the audit trail).
+- The content was checked against the code of 4 December 2026. When a panel or a rule changes, update the
+  screen file and capture the figures again.

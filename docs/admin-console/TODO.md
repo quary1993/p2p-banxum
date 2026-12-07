@@ -438,12 +438,13 @@ Each entry should include:
 - Manual check (important): open a task, select "Assign to me". The list must show your name in "Assignee" and the history must show "Assigned to <your name>".
 - Priority: normal.
 
-## 2026-12-04: Cent fractions of an interest distribution (waits for an owner decision)
+## 2026-12-04: Cent fractions of an interest distribution (closed 2026-12-07)
 
 - Screen or component: Loans > Manage > payment result and preview.
 - Current first-version behavior: the screen shows the payment and the amounts credited to the investors. A difference of a few cents (the fractions that stay with the investors until they make a whole cent, 18.6) has no line.
 - Required admin-console improvement, if the rule stays: a line "Kept as cent fractions for the investors" with the amount, in the preview and in the result.
-- Priority: normal.
+- Closed 2026-12-07 (owner decision): no change. The rule stays and the screens get no extra line.
+- Priority: none (closed).
 
 ## 2026-12-04: Borrower "Preview as investor", loan schedule, order search, withdrawal form
 
@@ -462,4 +463,20 @@ Each entry should include:
 - Manual check: with a financing or an external debt open, try to replace or remove a saved Swiss UID, or change the country from Switzerland. The save must fail without changing any field. Adding a missing UID is still allowed.
 - Manual check (important): create a borrower with no Swiss UID, save, open "Edit", enter a UID, save, open "Edit" again: the UID is there in its standard form (CHE-123.456.789). Put a borrower on compliance hold: it stays in Loans > Borrowers.
 - Manual check: change only the city of a borrower with no country or financial currency. Both fields must stay empty. In a quarterly draft, change only the investor penalty share to 80.01%. The schedule version and dates must stay the same. A share of 80.019% must not save.
+- Priority: normal.
+
+## 2026-12-07: Credit file documents (upload, check, source of a year or a facility)
+
+- Screen or component: Loans > Borrowers > Credit file > Documents (`AdminModulePanels.tsx`: `BorrowerCreditFileEditor`); server `backend/apps/entities/borrower_documents.py`.
+- Current first-version behavior: "Upload document" takes a PDF, PNG or JPEG (at most 20 MB), a name, the document type, "Show to investors" and the details (category, document date, period, issuer, version, status). The row shows "Waiting for check" with the SHA-256 of the uploaded copy; "Confirm check" needs the SHA-256 of the scanned original and a note. A financial year and a facility can name a document as their source, and their tables show it.
+- Required admin-console improvement: open a checked document from the credit file (today it opens only from a security proof); change "Show to investors" after the upload; replace a document with a new version and keep the old one in the history; remove a document that is not used by a year, a facility or a security.
+- Manual check (important): upload a PDF with all details and "Show to investors". The row must show the details and "Waiting for check", and the investor preview of the borrower must not list it. Confirm the check with a wrong SHA-256 (refused), then with the right one: the row shows "Checked" and the investor preview lists it. Link it to a financial year and to a facility: both tables show it as the source.
+- Priority: important.
+
+## 2026-12-07: Borrower success fee in Create and Edit loan
+
+- Screen or component: Loans > Create direct loan ("Create loan draft") and Edit loan (`AdminModulePanels.tsx`: `LoanCreateForm`, `LoanEditForm`).
+- Current first-version behavior: "Borrower success fee (%)" with the standard 2%. The form accepts 0% to 10% with at most 2 decimals. Edit can change it while the loan is a draft; after publication it is read-only. The payout panel uses this fee by default (PAY-DEC-006).
+- Required admin-console improvement: none known. The server accepts 0% to 100% for the loan record (owner decision: no server limit); only the form and the disbursement check limit the fee to 10%.
+- Manual check: create a loan draft with 2.5%; Edit shows 2.5, and the payout panel shows a success fee of 2.5%. Enter 12: the form shows the message and "Create loan draft" or "Save loan changes" is disabled. Publish the loan: the field is read-only.
 - Priority: normal.

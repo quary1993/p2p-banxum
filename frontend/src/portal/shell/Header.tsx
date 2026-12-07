@@ -16,6 +16,7 @@ export type HeaderProps = {
   notifications: InvestorNotifications | undefined;
   onMarkRead: (id: string) => void;
   onMarkAllRead: () => void;
+  onClearAll?: () => Promise<void>;
   addFundsDisabled: boolean;
   onAddFunds: () => void;
   onSignOut: () => void;
@@ -73,7 +74,7 @@ export function Header(props: HeaderProps) {
                 signOutLabel={props.signOutLabel}
                 status={props.status}
               />
-              <NotificationsMenu notifications={props.notifications} onMarkAllRead={props.onMarkAllRead} onMarkRead={props.onMarkRead} />
+              <NotificationsMenu notifications={props.notifications} onClearAll={props.onClearAll} onMarkAllRead={props.onMarkAllRead} onMarkRead={props.onMarkRead} />
             </ul>
           </div>
         </div>

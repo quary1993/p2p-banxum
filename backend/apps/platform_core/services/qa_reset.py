@@ -88,6 +88,21 @@ def reset_confirmation() -> str:
     return f"RESET QA DATA {settings.ENVIRONMENT} {settings.PUBLIC_APP_BASE_URL.rstrip('/')}"
 
 
+def clear_investor_notification_lists() -> int:
+    """Start the QA baseline with empty investor inboxes. Keep all delivery and audit records."""
+    portal = import_module("backend.apps.investor_portal.services")
+    count = 0
+    for actor in (
+        get_user_model()
+        .objects.filter(account_type__in=LENDER_TYPES)
+        .only("pk", "email")
+        .iterator()
+    ):
+        portal.dismiss_current_inbox(actor=actor, reason="qa_reset")
+        count += 1
+    return count
+
+
 def _reset_models() -> list[type[models.Model]]:
     return sorted(
         (model for model in apps.get_models() if model._meta.app_label in RESET_APPS),
@@ -423,6 +438,9 @@ def reset_qa_dataset(command: ResetQaDatasetCommand) -> dict[str, Any]:
                 next_attempt_at=None,
                 last_error=f"Suppressed by QA reset {command.reset_id}; not delivered.",
             )
+            # QA 2026-12-07: the investors start with an empty notification list, so a tester sees
+            # only the notifications that the new tests create. The messages stay (evidence).
+            cleared_lists = clear_investor_notification_lists()
             loan_model = apps.get_model("loans", "Loan")
             if (
                 loan_model.objects.count() != 20
@@ -445,6 +463,7 @@ def reset_qa_dataset(command: ResetQaDatasetCommand) -> dict[str, Any]:
                     "reset_id": str(command.reset_id),
                     "archived_activity_rows": archived,
                     "suppressed_outbox_messages": discarded,
+                    "cleared_notification_lists": cleared_lists,
                     "archive_total": ArchivedInvestorActivity.objects.count(),
                 }
             )

@@ -76,6 +76,16 @@ def validate_snapshot_file(path: str | Path, *, migrations: list[str]) -> bytes:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if manifest.get("sha256") != hashlib.sha256(content).hexdigest():
         raise ValueError("Snapshot checksum mismatch.")
-    if manifest.get("migrations") != migrations:
+    recorded = manifest.get("migrations")
+    # 0007 only creates an empty dismissal table. All fixture fields, relationships
+    # and values from the immediately preceding schema restore without conversion.
+    addition = "communications.0007_notification_clear_mark"
+    previous = [name for name in migrations if name != addition]
+    compatible = (
+        addition in migrations
+        and "communications.0006_support_request_key_per_investor" in previous
+        and recorded == previous
+    )
+    if recorded != migrations and not compatible:
         raise ValueError("Database schema changed since the snapshot was created.")
     return content

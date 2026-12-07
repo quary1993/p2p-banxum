@@ -20,6 +20,7 @@ from backend.apps.investor_portal.services import (
     InvestorPortalAuthorizationError,
     get_investor_activity,
     get_investor_balances,
+    get_investor_notifications,
     get_investor_portfolio,
 )
 from backend.apps.platform_core.models import ArchivedInvestorActivity, AuditEvent, QaDatasetReset
@@ -95,6 +96,14 @@ def test_reset_preserves_identity_audit_history_and_balances_only_investors(
     )
     old_activity = get_investor_activity(actor=investor, limit=250)["entries"]
     old_loan_ids = set(apps.get_model("loans", "Loan").objects.values_list("pk", flat=True))
+    outbox_model = apps.get_model("platform_core", "OutboxMessage")
+    old_notice = outbox_model.objects.create(
+        topic="notice.qa_reset_check",
+        payload={"user_id": str(investor.pk), "email": investor.email},
+        status="processed",
+        idempotency_key="qa-reset-old-notice",
+    )
+    assert get_investor_notifications(actor=investor)["unread_count"] > 0
     assert qa_reset_plan()["new_direct_loans"] == 10
     result = reset_qa_dataset(setup_reset)
     assert result["investors_credited"] == 3
@@ -162,6 +171,19 @@ def test_reset_preserves_identity_audit_history_and_balances_only_investors(
         .objects.exclude(status="processed")
         .exists()
     )
+    # QA 2026-12-07: every investor starts with an empty notification list; the messages stay.
+    assert result["cleared_notification_lists"] == 3
+    assert outbox_model.objects.filter(pk=old_notice.pk).exists()
+    assert get_investor_notifications(actor=investor) == {"notifications": [], "unread_count": 0}
+    new_notice = outbox_model.objects.create(
+        topic="notice.qa_reset_check",
+        payload={"user_id": str(investor.pk), "email": investor.email},
+        status="processed",
+        idempotency_key="qa-reset-new-notice",
+    )
+    after = get_investor_notifications(actor=investor)
+    assert [item["id"] for item in after["notifications"]] == [str(new_notice.pk)]
+    assert after["unread_count"] == 1
     with pytest.raises(DatabaseError), transaction.atomic():
         with connection.cursor() as cursor:
             cursor.execute("DELETE FROM platform_core_archivedinvestoractivity")

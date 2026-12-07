@@ -1084,6 +1084,7 @@ function InvestorShell({
           notices={notices.length > 0 ? <ShellNotices>{notices}</ShellNotices> : null}
           notifications={notifications}
           onAddFunds={openAddFunds}
+          onClearAll={notificationReadActions.clearAll}
           onMarkAllRead={() => void notificationReadActions.markAllRead().catch(() => undefined)}
           onMarkRead={(id) => void notificationReadActions.markRead(id).catch(() => undefined)}
           onSignOut={signOut}

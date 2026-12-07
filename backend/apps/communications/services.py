@@ -27,6 +27,8 @@ from backend.apps.communications.models import (
     CommunicationEventType,
     EmailDeliveryRecord,
     EmailDeliveryStatus,
+    NotificationClearMark,
+    NotificationClearReason,
     NotificationReadReceipt,
 )
 from backend.apps.platform_core.domain.actors import ActorRef
@@ -1539,6 +1541,27 @@ def read_notification_message_ids(
             outbox_message_id__in=outbox_message_ids,
         ).values_list("outbox_message_id", flat=True)
     )
+
+
+@transaction.atomic
+def clear_notifications(
+    *, investor_user_id: str, message_ids: Any, reason: str = NotificationClearReason.INVESTOR
+) -> int:
+    """Dismiss the caller's visible messages, never a future or still uncommitted message."""
+    # Serialize repeated clicks for this investor. Evaluate the scoped queryset after locking.
+    get_user_model().objects.select_for_update().only("pk").get(pk=investor_user_id)
+    subject = NotificationClearReason(reason)
+    ids = list(message_ids)
+    NotificationClearMark.objects.bulk_create(
+        [
+            NotificationClearMark(
+                investor_user_id=investor_user_id, outbox_message_id=pk, reason=subject
+            )
+            for pk in ids
+        ],
+        batch_size=500,
+    )
+    return len(ids)
 
 
 @transaction.atomic

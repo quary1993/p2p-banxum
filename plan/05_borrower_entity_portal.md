@@ -142,7 +142,7 @@ Mandatory borrower display fields for launch are entity name and year founded. A
 
 1. Partly answered by Operating Model DEC-007: legal entities only; exact legal forms and jurisdictions still need definition.
 2. Amended 2026-09-07 under KYC-DEC-002/KYC-DEC-008: borrowers are entered and managed by admin with no self-service account. Garanta conducts and retains company KYB/AML offline; platform holds/adverse decisions remain enforced without requiring local company evidence or approval records.
-3. Partly answered by DOC-DEC-004 and DOC-DEC-006: borrower-side documents are optional admin uploads in v1; borrower presentation, financial PDF, and admin-named generic documents can be investor-visible when uploaded/published.
+3. Partly answered by DOC-DEC-004 and DOC-DEC-006: borrower-side documents are optional admin uploads in v1; borrower presentation, financial PDF, and admin-named generic documents can be investor-visible when uploaded/published. Implemented 2026-12-07 (QA): the upload is in Loans > Borrowers > Credit file > Documents, with the library details (category, date, period, issuer, version, status). A file waits for its check (scan of the original and its SHA-256, security review G-1) before it opens, counts as proof or is shown to investors; financial years and facilities name it as their source.
 4. Answered by MKT-DEC-012: no broker/introducer submission workflow in v1; Garanta admins enter borrower/loan opportunities directly.
 5. Answered: borrowers cannot see loan progress in a portal; admin tracks it internally.
 6. Answered: borrowers cannot negotiate offers in a portal; negotiations are off-platform and recorded by admin.

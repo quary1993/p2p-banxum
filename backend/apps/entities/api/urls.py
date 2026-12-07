@@ -6,8 +6,10 @@ from backend.apps.entities.api.views import (
     BorrowerDebtFacilityDetailView,
     BorrowerDebtFacilityListView,
     BorrowerDebtFacilityMoveView,
+    BorrowerDocumentCheckView,
     BorrowerDocumentListCreateView,
     BorrowerDocumentMetadataView,
+    BorrowerDocumentUploadView,
     BorrowerEntityDetailView,
     BorrowerEntityListCreateView,
     BorrowerEventListView,
@@ -42,6 +44,16 @@ urlpatterns = [
         "admin/borrowers/<uuid:borrower_id>/documents/",
         BorrowerDocumentListCreateView.as_view(),
         name="borrower-documents",
+    ),
+    path(
+        "admin/borrowers/<uuid:borrower_id>/documents/upload/",
+        BorrowerDocumentUploadView.as_view(),
+        name="borrower-document-upload",
+    ),
+    path(
+        "admin/borrowers/<uuid:borrower_id>/documents/<uuid:document_id>/check/",
+        BorrowerDocumentCheckView.as_view(),
+        name="borrower-document-check",
     ),
     path(
         "admin/borrowers/<uuid:borrower_id>/documents/<uuid:document_id>/metadata/",

@@ -1,6 +1,8 @@
 // IP of Webby-Soft SRL.
 // Notifications bell of the U33 header (design: #bxm-notification-dropdown .nd-dropdown): unread dot,
-// latest items with their destination, "Mark all as read", "View all notifications".
+// latest items with their destination, "Mark all as read", "Clear" (QA 2026-12-07: removes the
+// notifications from the list) and "View all notifications".
+import { useState } from "react";
 import type { InvestorNotifications } from "../../api/generated/banxumApi";
 import { useT } from "../../i18n";
 import { formatDate, formatDateTime } from "../../investorPortal/format";
@@ -36,14 +38,24 @@ function destinationLabel(route: AppRoute) {
 export function NotificationsMenu({
   notifications,
   onMarkRead,
-  onMarkAllRead
+  onMarkAllRead,
+  onClearAll
 }: {
   notifications: InvestorNotifications | undefined;
   onMarkRead: (id: string) => void;
   onMarkAllRead: () => void;
+  onClearAll?: () => Promise<void>;
 }) {
   const t = useT();
   const nav = usePortalNav();
+  const [clearing, setClearing] = useState(false);
+  const [clearFailed, setClearFailed] = useState(false);
+  const clearList = async () => {
+    if (!onClearAll || clearing) return;
+    setClearing(true);
+    setClearFailed(false);
+    try { await onClearAll(); } catch { setClearFailed(true); } finally { setClearing(false); }
+  };
   const unread = notifications?.unread_count ?? 0;
   const items = (notifications?.notifications ?? []).slice(0, MAX_ITEMS);
   // QA 2026-12-04: the counter is for all notifications, the list for the most recent ones.
@@ -55,7 +67,7 @@ export function NotificationsMenu({
       id="bxm-notification-dropdown"
       menuClassName="dropdown-menu-s1 nd-dropdown"
       menuSize="xl"
-      toggle={<div className={`icon-status ${unread > 0 ? "icon-status-info" : ""}`.trim()}><NiIcon name="bell" /></div>}
+      toggle={<div className={`icon-status ${unread > 0 ? "icon-status-info is-unread" : "is-read"}`}><NiIcon name="bell" /></div>}
       toggleClassName="nk-quick-nav-icon"
       toggleLabel={t("Notifications")}
     >
@@ -85,11 +97,17 @@ export function NotificationsMenu({
           </div>
           <div className="nd-dropdown-tools">
             <span>{t("Most recent")}</span>
-            {unread > 0 ? (
-              <button className="nd-read-all" onClick={onMarkAllRead} type="button">{t("Mark all as read")}</button>
-            ) : null}
+            <span className="nd-dropdown-actions">
+              {unread > 0 ? (
+                <button className="nd-read-all" onClick={onMarkAllRead} type="button">{t("Mark all as read")}</button>
+              ) : null}
+              {onClearAll && items.length > 0 ? (
+                <button aria-label={t("Clear all notifications")} className="nd-read-all nd-clear-all" disabled={clearing} onClick={() => void clearList()} title={t("Remove all notifications from this list")} type="button">{t("Clear")}</button>
+              ) : null}
+            </span>
           </div>
           <div className="nd-dropdown-list">
+            {clearFailed ? <p className="nd-empty" role="alert">{t("Could not clear notifications. Try again.")}</p> : null}
             {items.length === 0 ? (
               <p className="nd-empty">{t("No notifications yet.")}</p>
             ) : (
@@ -112,7 +130,7 @@ export function NotificationsMenu({
                     <span className="nd-content">
                       <span className="nd-title">
                         {item.title}
-                        {item.unread ? <span aria-label={t("Unread")} className="nd-unread-dot" role="img" /> : null}
+                        {item.unread ? <span aria-label={t("Unread")} className="nd-unread-dot" role="img" /> : <span aria-label={t("Read")} className="nd-read-check" role="img"><NiIcon name="check" /></span>}
                       </span>
                       {item.body ? <span className="nd-description">{item.body}</span> : null}
                     </span>

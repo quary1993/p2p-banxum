@@ -1,568 +1,472 @@
 {
   "terms": [
     {
-      "term": "P2P lending (peer-to-peer lending)",
-      "definition": "The core business. Many individual investors put up the money to fund a loan to a business borrower. The borrower repays the loan with interest over time. Investors earn that interest. BANXUM is the marketplace that connects the two sides and handles the money and paperwork."
-    },
-    {
       "term": "BANXUM",
-      "definition": "The brand name of the marketplace platform. It is operated by Garanta Finanzgruppe AG, a Swiss financial group. You work inside its internal admin console at /admin."
+      "definition": "The Swiss peer-to-peer lending platform. Garanta Finanzgruppe AG operates it."
     },
     {
-      "term": "Garanta Finanzgruppe AG",
-      "definition": "The Swiss company that runs BANXUM. In the system, money and fee accounts owned by the operator are labelled \"Garanta\" (for example Garanta accrued revenue, Garanta in, Garanta out)."
+      "term": "Garanta",
+      "definition": "Garanta Finanzgruppe AG, the operator of BANXUM. The admins work for Garanta. The collection accounts belong to Garanta."
     },
     {
-      "term": "Lender / Investor",
-      "definition": "A person or company that deposits money and uses it to fund loans, then earns interest. \"Lender\" and \"investor\" mean the same thing here. An account can be a natural-person lender (an individual) or a legal-entity lender represented by a person."
+      "term": "Investor (lender)",
+      "definition": "A person who puts money on the platform and invests in loans. Natural person lender or legal entity lender representative."
     },
     {
       "term": "Borrower",
-      "definition": "A vetted business that receives loan money and repays it with interest. Borrowers are companies (called borrower entities), not individuals. Examples of entity types: Swiss company, non-Swiss company, real estate project company, special purpose vehicle."
-    },
-    {
-      "term": "KYC (Know Your Customer)",
-      "definition": "The identity and background checks done on a person before they are allowed to use money on the platform. It confirms who they are and screens them against risk lists. Used for lenders/investors. A lender who has not passed KYC cannot transact."
-    },
-    {
-      "term": "KYB (Know Your Business)",
-      "definition": "Company identity, ownership and AML checks, completed and retained offline by Garanta. Platform company files are optional. Explicit borrower holds and Declined/Manual review decisions block transactions; missing or expired optional records do not."
-    },
-    {
-      "term": "AML (Anti-Money-Laundering)",
-      "definition": "The set of legal checks that stop the platform being used to launder illegal money. KYC and KYB screening feed into AML. Reviews are often labelled \"KYC/AML\"."
-    },
-    {
-      "term": "Didit",
-      "definition": "The outside vendor (third-party provider) that runs the automated identity-verification and screening checks. Most KYC cases use Didit. When Didit cannot give a clear answer, the case is routed to Garanta staff for manual review."
-    },
-    {
-      "term": "Manual review",
-      "definition": "A KYC/KYB case the automated provider could not decide on its own, so a human admin must make the call. Reasons include PEP review, high-risk review, adverse-media review, sanctions review, provider decline, inconclusive provider result, or a document/identity issue. The admin can approve, decline, request re-verification, or reopen the review."
-    },
-    {
-      "term": "Sanctions hit",
-      "definition": "Screening found the person or business on an official sanctions list (people/entities that the law forbids doing business with). This blocks the account until reviewed."
-    },
-    {
-      "term": "PEP (Politically Exposed Person)",
-      "definition": "Someone in a senior public role, or close to one (for example a government minister or their family). They are not banned, but they need extra scrutiny because of higher corruption risk. A PEP hit triggers manual review."
-    },
-    {
-      "term": "Adverse media",
-      "definition": "Negative news found about the person or business (for example reports of fraud or crime). An adverse-media hit triggers manual review before the account can proceed."
-    },
-    {
-      "term": "Compliance hold",
-      "definition": "A manual flag on a borrower that blocks it from transacting, even if its KYB is otherwise approved. Used when compliance staff need to pause activity."
-    },
-    {
-      "term": "Primary market",
-      "definition": "Where brand-new loans are funded for the first time. A loan is published, investors commit money to it, and once it is fully funded the money goes to the borrower. This is the original sale of the loan."
-    },
-    {
-      "term": "Secondary market",
-      "definition": "Where an investor who already holds a piece of a loan can sell that holding to another investor before the loan finishes. The original loan does not change; only who owns the right to its future repayments changes."
-    },
-    {
-      "term": "Holding",
-      "definition": "An investor's stake in a specific loan: the share of the principal they funded and are owed repayments on. A holding is the thing that gets sold on the secondary market."
-    },
-    {
-      "term": "Maker / Taker",
-      "definition": "On the secondary market, the maker is the seller who lists a holding for sale; the taker is the buyer who purchases it. Each pays a separate fee (maker fee, taker fee)."
-    },
-    {
-      "term": "Transfer price",
-      "definition": "The amount the buyer pays the seller for a secondary-market holding. It can be at a discount or premium to the outstanding principal (shown in basis points), plus any accrued interest."
-    },
-    {
-      "term": "Accrued interest",
-      "definition": "Interest that has built up on a loan but has not yet been paid out. On a secondary sale, the buyer compensates the seller for interest earned up to the sale date."
-    },
-    {
-      "term": "Balance lot",
-      "definition": "A single tracked batch of an investor's money, recorded separately by where it came from (a deposit, a repayment installment, a recovery distribution, secondary-market proceeds, FX proceeds, a refund, or a correction). The platform tracks each lot's own age and how much is still available, invested, converted, withdrawn, or penalized. Money is used oldest-lot-first."
-    },
-    {
-      "term": "Minor units",
-      "definition": "Money is stored as whole numbers of the smallest currency unit (cents/centimes) to avoid rounding errors. A field ending in \"_minor\" holds minor units. Example: 150000 minor units = CHF 1,500.00. The console formats these into normal amounts for display."
-    },
-    {
-      "term": "Basis points (bps)",
-      "definition": "A unit for rates and fees. 100 bps = 1%. So an interest rate of 850 bps means 8.50%. Used for interest rates, fees, discounts/premiums, and loan-to-value."
-    },
-    {
-      "term": "LTV (loan-to-value)",
-      "definition": "How big the loan is compared with the value of the collateral backing it, shown in basis points. Lower is safer. A warning is raised if collateral value is zero or smaller than the loan."
-    },
-    {
-      "term": "Collateral",
-      "definition": "Assets a borrower pledges to back a loan, so investors can be repaid if the borrower fails. Types include real estate, corporate or personal guarantees, receivables, invoices, equipment, inventory, securities or share pledges, and cash."
-    },
-    {
-      "term": "Risk rating",
-      "definition": "A credit grade for a loan, from AAA (safest) down through B and C grades to D, or \"unrated\". It signals how risky the loan is to investors."
-    },
-    {
-      "term": "Principal",
-      "definition": "The original loan amount borrowed, before interest. \"Committed principal\" is how much investors have pledged so far toward funding it."
-    },
-    {
-      "term": "Financeable principal",
-      "definition": "The amount investors fund on a loan (the loan's principal_minor). Every loan's repayment schedule is generated from the financeable principal. If funding closes partially, the financeable principal drops to the actually funded amount and the schedule is regenerated with the same term, interest rate, and percentage BANXUM fee."
-    },
-    {
-      "term": "Refinancing loan",
-      "definition": "A loan where BANXUM lenders refinance part or all of the outstanding principal of an existing loan (ongoing or new). The admin ticks 'Refinancing loan' at creation and declares the original loan data: original contractual principal, original interest rate, original term, and original loan start date. Functionally it behaves exactly like a standard loan - its own schedule comes from the financeable principal. Investors see a 'Refinanced loan' badge and the informational original schedule on the loan detail page."
-    },
-    {
-      "term": "Original loan schedule",
-      "definition": "For a refinancing loan, the purely informational repayment schedule computed from the admin-declared original loan data. It is never persisted and never serviced. During publish, the admin ticks which original installments were already paid before publication (a contiguous prefix of past-due rows); the ticks are investor information only and never affect servicing."
-    },
-    {
-      "term": "Repayment in advance",
-      "definition": "The way to declare any borrower repayment other than the fixed next-due installment (defaulted loans go through recovery instead). The admin ticks 'Repayment in advance' and selects the borrower repayment bank date. The amount pays all unpaid scheduled interest due on or before the bank date, plus pro-rata accrued interest up to that date; the remainder reduces principal, and the future schedule is regenerated as a new version. A preview of the allocation and both schedules must be confirmed before anything is written. A full payoff marks the loan repaid."
-    },
-    {
-      "term": "BANXUM fee (borrower success fee)",
-      "definition": "The percentage fee withheld from the borrower disbursement, default 2% of the funded principal (borrower_success_fee_bps). No fee is accrued at funding close (the planned fee is recorded as evidence only); the fee registers as Garanta/BANXUM revenue at disbursement. The default disbursement amount and fee are readonly and can only be overwritten together with a required explanation note; the fee must stay between 0 and 10% of the funded amount."
-    },
-    {
-      "term": "Investor reference",
-      "definition": "A short unique code (up to 10 characters) automatically assigned to each lender account. It identifies the investor across the system and is unique per lender."
-    },
-    {
-      "term": "Payment reference",
-      "definition": "A code written on a bank transfer so the platform can match incoming or outgoing money to the right deposit, withdrawal, or settlement. Stored on bank operations and withdrawal records."
-    },
-    {
-      "term": "Collection account",
-      "definition": "The platform's own bank account where investor money and repayments are collected and held. Bank operations record which collection account a transfer touched."
-    },
-    {
-      "term": "Bank operation",
-      "definition": "A recorded movement of real money in or out of the platform's bank, such as a lender deposit, lender withdrawal, borrower disbursement, borrower repayment, or an FX settlement. Each must be matched (reconciled) to the internal ledger."
-    },
-    {
-      "term": "Ledger",
-      "definition": "The platform's internal double-entry bookkeeping system. Every money event creates a journal entry with balanced debit and credit postings across accounts (for example collection cash, investor balance liability, escrow, fee revenue)."
-    },
-    {
-      "term": "Payout instruction (IBAN)",
-      "definition": "An investor's saved bank-account details (IBAN and account name) used to send withdrawals. A deposit does not verify its source IBAN. An account becomes usable only after an admin verifies it: from a deposit (the holder of the transfer against the name from the identity check, no collecting or intermediary account, evidence) or from the investor's request with a bank statement or bank confirmation. Distinct IBANs are additive; verifying one does not disable existing verified accounts."
-    },
-    {
-      "term": "IBAN",
-      "definition": "International Bank Account Number: the standard format for identifying a bank account when sending money. It is the destination for an investor's payout."
-    },
-    {
-      "term": "Withdrawal",
-      "definition": "An investor's request to take their available money out of the platform and have it sent to their bank account. Garanta executes the bank transfer, then marks the request finalized."
-    },
-    {
-      "term": "Forced withdrawal",
-      "definition": "A withdrawal the platform starts on its own (not requested by the investor) to return money that has sat uninvested too long. Triggered by balance ageing on the return date: day 57 after the value date, or the settlement day before, so that the bank debits by day 59 (the legal limit is 60 days). Marked with the \"is_forced\" flag."
-    },
-    {
-      "term": "Ageing",
-      "definition": "Tracking how long each balance lot of uninvested money has been sitting. The platform enforces its 60-day holding limit: the investor gets notices 14, 10 and 3 days before the return date, day 56 is the last day, and the money is returned from day 57 (or the settlement day before). Investment eligibility depends on the loan's remaining funding window."
-    },
-    {
-      "term": "Disbursement",
-      "definition": "Paying out the loan money to the borrower once funding has closed. At close the full accepted principal moves into the borrower disbursement payable; at disbursement the admin by default sends the funded principal minus the BANXUM fee, and the fee books as Garanta revenue. Available from the Loans table (Manage > Borrower disbursement, for funded loans) and from the Finance ops card."
-    },
-    {
-      "term": "Escrow",
-      "definition": "A holding account where committed funding money sits temporarily between the moment investors commit it and the moment it is disbursed to the borrower."
-    },
-    {
-      "term": "Servicing",
-      "definition": "The ongoing management of a live loan: tracking the repayment schedule, collecting each installment from the borrower on its due date, and distributing repayments to investors. Servicing and recovery actions are recorded from the Loans table Manage dialog; a regular installment is declared at the fixed outstanding amount of the next due installment, and any other amount uses 'Repayment in advance'."
-    },
-    {
-      "term": "Installment",
-      "definition": "One scheduled repayment in a loan's repayment plan, with its own due date and split between principal and interest. The full set of installments is the repayment schedule."
-    },
-    {
-      "term": "Recovery",
-      "definition": "Efforts to get money back from a borrower that has stopped paying (is late or in default), for example by enforcing collateral. Every recovered payment follows the same fixed order: Garanta legal costs/recovery fee, penalty/default interest, contractual interest, then principal. The order cannot be changed per loan or by the operator."
-    },
-    {
-      "term": "Default",
-      "definition": "A loan where the borrower has failed to repay as agreed for long enough to be declared in default. It moves into recovery work and may eventually be written off."
-    },
-    {
-      "term": "Write-off",
-      "definition": "Formally recording that a loan's outstanding amount is treated as a loss because it is judged unrecoverable."
-    },
-    {
-      "term": "Reconciliation",
-      "definition": "Checking that the platform's internal ledger matches the real bank balances and that investor balances add up. Done by comparing a reconciliation snapshot (bank balance vs. ledger figures) on a given date."
-    },
-    {
-      "term": "Reconciliation break",
-      "definition": "A mismatch found during reconciliation: the ledger and bank disagree, a balance has the wrong sign, or an investor's balance fails an integrity check. Breaks must be investigated and resolved."
-    },
-    {
-      "term": "Suspense / unmatched cash",
-      "definition": "Money that has arrived in or left the bank but cannot yet be linked to a specific deposit, repayment, or instruction. It is parked in a suspense account until an admin matches it."
-    },
-    {
-      "term": "Outbox email",
-      "definition": "Transactional system emails (login codes, confirmations, notices) are queued in an outbox before being sent, so delivery can be tracked and retried."
-    },
-    {
-      "term": "Dead-letter email",
-      "definition": "An email that failed to send after the system gave up retrying. It lands in a dead-letter state and shows in the Failed emails queue for an admin to review."
-    },
-    {
-      "term": "FX (foreign exchange / currency exchange)",
-      "definition": "Converting an investor's balance from one currency to another inside the platform. The investor gets a quote (rate plus fee), and on acceptance an exchange is executed, producing balance in the new currency."
-    },
-    {
-      "term": "FX quote",
-      "definition": "A priced, time-limited offer to convert one currency to another at a given rate, with the platform fee shown. It expires if not used and passes a sanity check against the previous day's average rate."
-    },
-    {
-      "term": "FX settlement (external settlement)",
-      "definition": "Internal currency conversions are netted and then actually settled with a real bank in the outside market. An admin declares the external settlement: the real amounts sold and bought, the actual rate, and the linked bank operations. Until declared, internal FX shows up in the FX settlement queue."
-    },
-    {
-      "term": "Audit event",
-      "definition": "An append-only (never edited or deleted) record of who did what and when. The system logs these for account-status changes, loan changes, KYC/KYB decisions, secondary-market listing changes, and FX actions, capturing the actor, before/after status, reason, and notes."
-    },
-    {
-      "term": "Append-only",
-      "definition": "A record type that can be added to but never changed or removed, so the history stays trustworthy. Most event and ledger records are append-only."
-    },
-    {
-      "term": "Idempotency key",
-      "definition": "A unique tag attached to a money operation so that, if the same request is sent twice, it is only processed once. Prevents accidental double deposits, withdrawals, or postings."
-    },
-    {
-      "term": "Sensitive action",
-      "definition": "A higher-risk operation that requires an extra one-time confirmation code, such as admin login, a withdrawal, a bank-account change, an FX exchange, a primary investment, or a secondary-market listing or purchase."
-    },
-    {
-      "term": "Reverification",
-      "definition": "Asking a customer to redo their identity/business verification, for example because the previous one expired or new information is needed. The case status becomes \"re-verification required\"."
+      "definition": "A company that receives a direct loan. It has no login; an admin keeps its record."
     },
     {
       "term": "Loan Originator (LO)",
-      "definition": "A professional lender that already owns loans to final business borrowers and offers part of a performing loan through BANXUM. The originator is an admin-managed accounting/settlement entity with off-platform KYB; it has no BANXUM login."
+      "definition": "A company that holds loan claims against final borrowers and sells participations in them through BANXUM. It has no login."
     },
     {
-      "term": "Originator claim",
-      "definition": "Participation in an existing loan offered by a Loan Originator through a finite funding round (18.7). Investors pay the principal at the planned settlement day plus the accrued interest of the rights they buy; the price is reserved during funding and paid to the LO at the close, and the investor receives the whole next payment. The accrued interest paid in the price comes back with the first payment and is not interest earned. A due date or a borrower payment before the settlement makes the offer fail. Offers created before 18.7 used the older boundary-installment model (bought at par after an LO-owned installment)."
+      "term": "Originator claim loan",
+      "definition": "A loan record for the claim of a Loan Originator. Investors buy a participation in the claim."
     },
     {
-      "term": "Coupon versus participating yield",
-      "definition": "Coupon is the contractual annual rate paid by the final borrower. A current originator subscription separately declares the investor's interest and penalty participation. The displayed Yield is a nominal coupon-participation indicator, not a guaranteed effective return; one unit of cash buys one unit of principal at activation."
+      "term": "Direct loan",
+      "definition": "A loan to a borrower that BANXUM sets up, pays out and services."
     },
     {
-      "term": "Dated entitlement",
-      "definition": "The principal and component rights recorded when the investment activates at funding close. For 18.7 offers, the rights start at the planned settlement day; for offers created before 18.7 (boundary model), after the LO-owned boundary installment."
+      "term": "Admin console",
+      "definition": "The staff tool at /admin. It is not the portal of the investors."
+    },
+    {
+      "term": "Portal",
+      "definition": "The application that investors use."
+    },
+    {
+      "term": "Superadmin",
+      "definition": "An admin who can also make admin accounts, change the settings, generate full reports and open the read-only view of an investor."
+    },
+    {
+      "term": "Staff role",
+      "definition": "An extra right that a superadmin gives to an admin: Compliance, Compliance deputy, Security verifier, Security verifier deputy."
+    },
+    {
+      "term": "Authenticator app",
+      "definition": "The phone app that gives the 6-digit sign-in code of an admin."
+    },
+    {
+      "term": "KYC",
+      "definition": "Know your customer: the identity check of a person. Didit does it."
+    },
+    {
+      "term": "KYB",
+      "definition": "Know your business: the check of a company. Garanta does it offline."
+    },
+    {
+      "term": "AML",
+      "definition": "Anti-money laundering: the checks against money laundering, for example the screening against sanctions and PEP lists."
+    },
+    {
+      "term": "Didit",
+      "definition": "The external provider of the identity checks and the AML screening."
+    },
+    {
+      "term": "PEP",
+      "definition": "Politically exposed person: a person in a public office, or close to one. A PEP needs a documented decision."
+    },
+    {
+      "term": "Sanctions hit",
+      "definition": "The person matches a sanctions list. A true sanctions hit cannot be overridden."
+    },
+    {
+      "term": "Adverse media",
+      "definition": "Negative news about a person that the screening found."
+    },
+    {
+      "term": "Declarations",
+      "definition": "The answers of an investor about the beneficial owner, the sources of funds, a PEP status and the expected volume. New investments need them."
+    },
+    {
+      "term": "Compliance review",
+      "definition": "A review of the declarations of an investor. A necessary review that is open pauses new investments."
+    },
+    {
+      "term": "Re-verification date",
+      "definition": "A date that compliance sets for a new check of an investor. After the date, new investments pause until the check is done."
+    },
+    {
+      "term": "Compliance hold",
+      "definition": "A stop on a borrower. No publication and no disbursement while it is on."
+    },
+    {
+      "term": "Swiss UID",
+      "definition": "The company number of a Swiss company (CHE-123.456.789). Necessary for a Swiss borrower before a publication."
+    },
+    {
+      "term": "Creditor mode",
+      "definition": "The rule for the number of creditors of a Swiss borrower: sandbox (total below CHF 500,000) or 10/20 (10 creditors for each financing, 20 for each borrower)."
+    },
+    {
+      "term": "Minor units",
+      "definition": "The smallest unit of a currency: cents or Rappen. 2500000 minor units are 25,000.00."
+    },
+    {
+      "term": "Basis points (bps)",
+      "definition": "One hundredth of one percent. 100 bps = 1%; 650 bps = 6.50%."
+    },
+    {
+      "term": "Collection account",
+      "definition": "A bank account of Garanta that receives the money of investors and borrowers and pays the withdrawals."
+    },
+    {
+      "term": "Payment reference",
+      "definition": "The reference that an investor writes on a deposit: BX-{currency}-{investor reference}."
+    },
+    {
+      "term": "Investor reference",
+      "definition": "The code of an investor: L and 8 letters or digits (for example L7K3M9P2Q). It identifies the investor on bank transfers."
+    },
+    {
+      "term": "Ledger",
+      "definition": "The accounting records of the platform. Double entry; nobody changes or deletes an entry."
+    },
+    {
+      "term": "Bank operation",
+      "definition": "The record of one real bank transfer, in or out."
+    },
+    {
+      "term": "Balance lot",
+      "definition": "A dated part of the money of an investor, for example one deposit. Its days count from its value date."
+    },
+    {
+      "term": "Value date",
+      "definition": "The date when the bank makes the money available. It starts the holding period of a lot and decides interest."
+    },
+    {
+      "term": "Holding period",
+      "definition": "The time that money that is not invested can stay: day 56 is the last day, the return is on day 57, the legal limit is 60 days."
+    },
+    {
+      "term": "Forced withdrawal (automatic return)",
+      "definition": "A withdrawal that the system makes on the return date for money that is due back."
+    },
+    {
+      "term": "Return account",
+      "definition": "A verified IBAN of the investor that can receive withdrawals and automatic returns."
+    },
+    {
+      "term": "Payout IBAN",
+      "definition": "An account that an investor uses for withdrawals. It must be verified before use."
+    },
+    {
+      "term": "Failed return",
+      "definition": "A withdrawal or return that the receiving bank sent back."
+    },
+    {
+      "term": "Settlement calendar",
+      "definition": "The closed bank days of CHF (SIX SIC) and EUR (TARGET). They decide the return dates and the due dates."
+    },
+    {
+      "term": "Reconciliation",
+      "definition": "The comparison of the bank balance with the ledger."
+    },
+    {
+      "term": "Reconciliation break",
+      "definition": "A difference between the bank and the ledger, or a balance lot that does not agree with the ledger."
+    },
+    {
+      "term": "Primary market",
+      "definition": "The first financing of a loan by investors."
+    },
+    {
+      "term": "Secondary market",
+      "definition": "The resale of a holding from one investor to another. Late and defaulted loans cannot be listed."
+    },
+    {
+      "term": "Holding",
+      "definition": "The part of a loan that an investor owns."
+    },
+    {
+      "term": "Funding deadline",
+      "definition": "The last day to subscribe (inclusive). At most 50 days including the day of publication."
+    },
+    {
+      "term": "Minimum subscription",
+      "definition": "The share of the principal that the subscriptions must reach for the loan to close."
+    },
+    {
+      "term": "Financeable principal",
+      "definition": "The amount that investors can finance in a loan."
+    },
+    {
+      "term": "Refinancing loan",
+      "definition": "A direct loan that takes over an existing loan contract. The original schedule is reviewed before the publication."
+    },
+    {
+      "term": "Coming soon",
+      "definition": "A draft that investors see with its planned opening date. Nobody can invest before the publication."
+    },
+    {
+      "term": "Security",
+      "definition": "An asset or right that secures a loan, for example a mortgage note or a guarantee. Each security needs documents and a verification."
+    },
+    {
+      "term": "LTV (loan-to-value)",
+      "definition": "The loan amount divided by the value of the securities that count in it."
+    },
+    {
+      "term": "Disbursement",
+      "definition": "The payout of a funded direct loan to the borrower."
+    },
+    {
+      "term": "BANXUM fee (borrower success fee)",
+      "definition": "The fee that the borrower pays at the disbursement, as a share of the funded principal (at most 10%). You set it in \"Create loan draft\" (standard 2%) and can change it while the loan is a draft."
+    },
+    {
+      "term": "Interest engine",
+      "definition": "The calculation of new direct loans (Actual/365 Fixed from the payout day). It applies each payment in the order of the loan."
+    },
+    {
+      "term": "Installment",
+      "definition": "One due payment of the schedule: principal, interest or both."
+    },
+    {
+      "term": "Penalty X",
+      "definition": "The daily penalty rate of the contract on amounts that are overdue. A part goes to the investors, the rest to Garanta."
+    },
+    {
+      "term": "Recovery expense",
+      "definition": "A cost of the recovery that the borrower owes, for example a lawyer's letter. It is paid first from the next payments."
+    },
+    {
+      "term": "Late and Default days",
+      "definition": "From which day after the due date a loan is Late (platform: day 15) and from which day an admin can declare Default (platform: day 60)."
+    },
+    {
+      "term": "Default declaration",
+      "definition": "The decision of an admin that ends the payment plan of a loan. It is never automatic."
+    },
+    {
+      "term": "Recovery stage",
+      "definition": "A step of the recovery (for example formal notice, debt collection). Lenders see the stages."
+    },
+    {
+      "term": "Write-off",
+      "definition": "The rest of a loan that cannot be recovered is booked as a loss to the investors."
     },
     {
       "term": "Originator payable",
-      "definition": "An accounting liability owed by Garanta to a Loan Originator. Activated subscription principal and the originator share of later borrower repayments accumulate here until Finance Operations executes and records a complete external settlement batch."
+      "definition": "The money that the platform owes to a Loan Originator. Finance ops settles it in complete batches."
+    },
+    {
+      "term": "FX settlement",
+      "definition": "The settlement with the bank of the currency exchanges of investors. The currency exchange is off now."
+    },
+    {
+      "term": "Dead letter (failed email)",
+      "definition": "An email that the system could not send after all its attempts."
+    },
+    {
+      "term": "Audit event",
+      "definition": "A record of an action: who, what, when. Nobody can change it."
+    },
+    {
+      "term": "Request key (idempotency key)",
+      "definition": "A key that each money form sends. A second click with the same key does not repeat the action."
+    },
+    {
+      "term": "Preview",
+      "definition": "A build of the console with fixed example data. Some cards show data only with live data."
+    },
+    {
+      "term": "QA mode",
+      "definition": "A test tool of staging and local environments with a simulated time. Never on production."
     }
   ],
   "statuses": [
     {
       "name": "Account: Pending KYC",
-      "meaning": "A new account that has not yet passed identity checks. It can log in to resume onboarding, but it cannot use financial features yet. This is the default state for a new user."
+      "meaning": "The onboarding is not complete. The person can sign in but cannot use the financial features."
     },
     {
       "name": "Account: Active",
-      "meaning": "The account is in normal standing. Money features also require a verified phone and, for natural-person lenders, approved KYC. Company KYB is handled offline."
+      "meaning": "The account works normally."
     },
     {
-      "name": "Account: Restricted",
-      "meaning": "The account is limited and cannot log in. Used while under review or held."
-    },
-    {
-      "name": "Account: Locked",
-      "meaning": "The account is blocked from logging in, typically for security or compliance reasons."
+      "name": "Account: Restricted / Locked",
+      "meaning": "The person cannot sign in. A sign-in attempt gets an email that the access is blocked."
     },
     {
       "name": "Account: Closed",
-      "meaning": "The account is permanently shut and cannot log in."
-    },
-    {
-      "name": "Account type: Natural-person lender",
-      "meaning": "An individual investor account."
-    },
-    {
-      "name": "Account type: Legal-entity lender representative",
-      "meaning": "A person who acts for a company that invests on the platform."
-    },
-    {
-      "name": "Account type: Admin / Superadmin",
-      "meaning": "Internal Garanta staff. Superadmin has the highest level of access."
-    },
-    {
-      "name": "KYC: Not started",
-      "meaning": "Identity verification has not begun. Blocks transacting."
-    },
-    {
-      "name": "KYC: Pending",
-      "meaning": "Verification is in progress at the provider; no decision yet. Blocks transacting."
+      "meaning": "Final. The account is inactive and cannot become active again."
     },
     {
       "name": "KYC: Approved",
-      "meaning": "Identity checks passed. The lender can transact."
+      "meaning": "The only KYC status that lets an investor act."
     },
     {
-      "name": "KYC: Declined",
-      "meaning": "Verification was rejected. The lender cannot transact."
+      "name": "KYC: Manual review, High risk, PEP hit, Adverse media hit",
+      "meaning": "Didit could not clear the case. An admin decides in Compliance; Approve is possible."
     },
     {
-      "name": "KYC: Manual review",
-      "meaning": "The automated check was inconclusive; a Garanta admin must decide. Blocks transacting. Appears in the KYC reviews queue."
-    },
-    {
-      "name": "KYC: High risk",
-      "meaning": "Screening flagged the person as higher risk; needs review before they can proceed."
-    },
-    {
-      "name": "KYC: Sanctions hit",
-      "meaning": "Matched a sanctions list. Blocked pending review."
-    },
-    {
-      "name": "KYC: PEP hit",
-      "meaning": "Flagged as a politically exposed person. Needs extra scrutiny before proceeding."
-    },
-    {
-      "name": "KYC: Adverse media hit",
-      "meaning": "Negative news was found about the person. Needs review before proceeding."
-    },
-    {
-      "name": "KYC: Expired",
-      "meaning": "A previously valid verification has aged out and is no longer accepted. Blocks transacting until redone."
+      "name": "KYC: Declined, Sanctions hit",
+      "meaning": "The case is refused. It cannot be approved directly; a false positive is reopened first."
     },
     {
       "name": "KYC: Re-verification required",
-      "meaning": "The customer must redo verification before continuing. Blocks transacting."
+      "meaning": "The investor must do a new Didit session."
     },
     {
-      "name": "KYB (borrower): Not started",
-      "meaning": "Optional platform record has not been started. Garanta must already have completed company checks offline; this value alone does not block transactions."
+      "name": "KYB: Approved",
+      "meaning": "The KYB of the borrower is complete. Necessary for the disbursement."
     },
     {
-      "name": "KYB (borrower): Pending",
-      "meaning": "Optional platform record is pending. This alone is not a transaction block; company review is handled offline."
+      "name": "KYB: Declined, Manual review",
+      "meaning": "The borrower cannot transact: no publication, no disbursement."
     },
     {
-      "name": "KYB (borrower): Approved",
-      "meaning": "Optional record of completed company checks. Explicit compliance holds still block transactions."
-    },
-    {
-      "name": "KYB (borrower): Declined",
-      "meaning": "Business verification was rejected. The borrower cannot transact."
-    },
-    {
-      "name": "KYB (borrower): Manual review",
-      "meaning": "An explicit unresolved company review decision. Blocks borrower transactions until reviewed and resolved by Garanta."
-    },
-    {
-      "name": "KYB (borrower): Expired",
-      "meaning": "Optional platform record has expired. This alone does not block transactions; Garanta manages company review offline."
-    },
-    {
-      "name": "KYB (borrower): Re-verification required",
-      "meaning": "Optional company review reminder. Garanta handles it offline; this value alone is not a transaction block. Use an explicit hold for a restriction."
+      "name": "KYB: Not started, Pending, Expired, Re-verification required",
+      "meaning": "Information only. These do not stop a publication alone."
     },
     {
       "name": "Loan: Draft",
-      "meaning": "Being prepared by an admin; not visible to investors and not open for funding."
+      "meaning": "Prepared by an admin. Not visible to investors (except Coming soon)."
     },
     {
       "name": "Loan: Published",
-      "meaning": "Live on the primary market and open for investors to commit funding (until the funding deadline)."
-    },
-    {
-      "name": "Loan: Funded",
-      "meaning": "Direct-loan funding has closed and principal is payable to the borrower pending disbursement. Current LO v2 investments become Active automatically when funding closes, without waiting for a borrower payment."
-    },
-    {
-      "name": "Legacy subscription: upgrade exception",
-      "meaning": "Historical closed reservations are upgraded automatically from their original schedule. New subscriptions never enter this stage. A held or inconsistent historical record retains funds and raises a repair task/email; resolve the cause and rerun the lifecycle scan, or cancel/refund."
+      "meaning": "Open for investments until the funding deadline."
     },
     {
       "name": "Loan: Funding close failed",
-      "meaning": "The deterministic close could not finish. The opportunity is hidden and investor funds remain reserved. Repair the cause identified by the urgent task and operations alert. Automatic retries keep the published outcome; admins cannot cancel a qualified failed round instead."
+      "meaning": "The close could not complete. The reservations stay and an urgent task is open."
+    },
+    {
+      "name": "Loan: Funded",
+      "meaning": "The campaign closed at or above the minimum. It waits for the disbursement."
+    },
+    {
+      "name": "Loan: Active",
+      "meaning": "Paid out to the borrower. The borrower pays the schedule."
     },
     {
       "name": "Loan: Late",
-      "meaning": "The borrower has missed a payment and is past due, but not yet declared in default."
+      "meaning": "The oldest unpaid installment is past the Late day."
     },
     {
       "name": "Loan: Defaulted",
-      "meaning": "The borrower has failed to repay as agreed; the loan moves into recovery work."
+      "meaning": "An admin declared Default. The whole amount is due."
     },
     {
       "name": "Loan: Repaid",
-      "meaning": "The borrower paid everything back. The loan is finished successfully."
+      "meaning": "Everything is paid."
     },
     {
       "name": "Loan: Written off",
-      "meaning": "Recorded as a loss because the outstanding amount is judged unrecoverable."
+      "meaning": "The rest is booked as a loss."
     },
     {
       "name": "Loan: Cancelled",
-      "meaning": "The loan was withdrawn before it became active (for example funding was cancelled)."
+      "meaning": "The campaign stopped or stayed below the minimum. The money went back."
     },
     {
-      "name": "Bank operation: Reconciled",
-      "meaning": "The bank movement has been matched to the internal ledger. This is the normal, settled state."
+      "name": "Installment: Pending, Due, Late, Default",
+      "meaning": "Pending: from the due date to 2 business days after. Due: not paid after that. Late: not paid after the Late days. Default: after a Default declaration."
     },
     {
-      "name": "Bank operation: Pending review",
-      "meaning": "The bank movement needs an admin to check it before it can be allocated. Appears in the Bank exceptions queue."
+      "name": "Task: Open, In progress, Waiting",
+      "meaning": "Open work. Waiting means that the work waits for another person or event."
     },
     {
-      "name": "Bank operation: Unmatched",
-      "meaning": "Money arrived or left but is not yet linked to anything. Sits in suspense; appears in the Bank exceptions queue."
-    },
-    {
-      "name": "Bank operation: Returned",
-      "meaning": "The transfer was sent back (for example a failed or bounced payment)."
-    },
-    {
-      "name": "Balance lot: Available",
-      "meaning": "Money remains in the lot, but what it can be used for depends on the ageing bucket. Before day 60 it may fund loans whose remaining subscription window fits within its remaining holding time; eligible FX preserves that deadline; after day 56 it is due back: withdraw-only until the automatic return. There is no penalty."
-    },
-    {
-      "name": "Balance lot: Consumed",
-      "meaning": "The lot is fully used up (invested, converted, or withdrawn); nothing left available."
-    },
-    {
-      "name": "Balance lot: Frozen",
-      "meaning": "The lot is temporarily held and cannot be used, for example during a review or hold."
-    },
-    {
-      "name": "Balance lot: Penalty mode",
-      "meaning": "Historical state, not used since November 2026 (the daily penalty and penalty mode were removed). Money past the limit without a verified payout IBAN stays on the balance as due back, withdraw-only, with no charge."
-    },
-    {
-      "name": "Balance lot: Penalty exhausted",
-      "meaning": "Historical state from the time of the daily penalty (removed in November 2026): nothing remains available in the lot."
+      "name": "Task: Resolved, Cancelled",
+      "meaning": "Final (terminal)."
     },
     {
       "name": "Withdrawal: Requested",
-      "meaning": "The withdrawal has been asked for and is waiting for Garanta to execute the bank transfer."
+      "meaning": "Waits for the bank transfer."
     },
     {
       "name": "Withdrawal: Finalized",
-      "meaning": "The bank transfer was executed and the withdrawal is complete."
+      "meaning": "The bank paid it."
     },
     {
       "name": "Withdrawal: Cancelled",
-      "meaning": "The withdrawal was called off and the money returned to the investor's balance."
+      "meaning": "Stopped before the payment. The money is back on the balance."
     },
     {
-      "name": "Payout instruction: Active",
-      "meaning": "The investor's current bank details on file for receiving payouts in a currency. Only one can be active per currency."
+      "name": "Withdrawal: Returned by the bank",
+      "meaning": "Paid, then sent back by the receiving bank. The money is back on the balance."
     },
     {
-      "name": "Payout instruction: Disabled",
-      "meaning": "An old or turned-off set of bank details, no longer used for payouts."
+      "name": "Payout IBAN: Pending verification, Verified, Rejected, Revoked",
+      "meaning": "Only a verified IBAN can receive money."
     },
     {
-      "name": "Secondary listing: Active",
-      "meaning": "The holding is live for sale on the secondary market and can be bought."
+      "name": "Failed return: Return failed, Resolved",
+      "meaning": "Return failed: the money is on the balance and must be sent again. Resolved: closed."
     },
     {
-      "name": "Secondary listing: Approval requested",
-      "meaning": "A non-standard or non-performing listing is waiting for an admin to approve before it goes live. Appears in the Secondary approvals queue."
+      "name": "Bank operation: Reconciled, Pending review, Unmatched, Returned",
+      "meaning": "Pending review and Unmatched show in the Bank exceptions queue."
     },
     {
-      "name": "Secondary listing: Rejected",
-      "meaning": "An admin refused to approve the listing; it does not go live."
+      "name": "Balance lot: Available, Consumed, Frozen",
+      "meaning": "Available: the money can be used. Consumed: nothing is left. Frozen: held by an admin."
     },
     {
-      "name": "Secondary listing: Removed",
-      "meaning": "An admin took the listing down."
+      "name": "Balance lot: Penalty mode, Penalty exhausted",
+      "meaning": "Old statuses from before November 2026. Normally not used."
     },
     {
-      "name": "Secondary listing: Sold",
-      "meaning": "A buyer purchased the holding; the listing is complete."
-    },
-    {
-      "name": "Secondary listing: Cancelled",
-      "meaning": "The seller withdrew their own listing before it sold."
-    },
-    {
-      "name": "Secondary listing publication: Automatic",
-      "meaning": "The listing went live on its own because it met the standard rules; no admin approval was needed."
-    },
-    {
-      "name": "Secondary listing publication: Admin approved",
-      "meaning": "The listing required and received an admin's approval before going live."
-    },
-    {
-      "name": "FX exchange: Completed",
-      "meaning": "The internal currency conversion was executed successfully."
-    },
-    {
-      "name": "FX external settlement: Declared",
-      "meaning": "An admin has recorded the real-world bank settlement for netted FX activity, including actual amounts, rate, and linked bank operations."
+      "name": "Secondary listing: Active, Sold, Rejected, Removed, Cancelled",
+      "meaning": "Active: buyers see it. Rejected or Removed: an admin took it out. Cancelled: the seller or the system stopped it."
     }
   ],
   "queues": [
     {
       "name": "Admin tasks (Tasks)",
-      "meaning": "Open internal to-do items, deadline (SLA) follow-ups, and operational notes that staff need to act on. General catch-all work list."
+      "meaning": "Tasks that are not resolved or cancelled."
     },
     {
       "name": "KYC reviews (KYC)",
-      "meaning": "Identity-check cases that the Didit provider sent for a human decision. A Garanta admin must approve, decline, or ask for re-verification."
+      "meaning": "Identity cases that need a decision."
     },
     {
       "name": "Bank exceptions (Bank)",
-      "meaning": "Bank or payment-provider movements that are unmatched or pending review. They block money from being allocated in the ledger until an admin resolves them."
+      "meaning": "Bank operations that are not matched or wait for a review."
     },
     {
       "name": "Withdrawals (Withdrawals)",
-      "meaning": "Investor withdrawal requests waiting for Garanta to send the bank transfer and then mark them finalized."
+      "meaning": "Withdrawals in the status Requested."
     },
     {
       "name": "Forced withdrawals (Forced)",
-      "meaning": "Automatic returns of money not invested, created by the ageing scan on the return date (day 57 or the settlement day before). Send each transfer before the cut-off on its order day."
+      "meaning": "Automatic returns that wait for the bank transfer."
     },
     {
       "name": "Balance ageing (Ageing)",
-      "meaning": "Balance lots that are near or past the 60-day holding limit for holding idle investor cash. They need action so the platform stays within the rules."
+      "meaning": "Balance lots near or past their return date."
     },
     {
       "name": "Funding loans (Funding)",
-      "meaning": "Published loans on the primary market that are near their funding deadline or need a close review of their funding progress."
+      "meaning": "Published loans and loans whose funding close failed."
     },
     {
       "name": "Servicing due (Servicing)",
-      "meaning": "Loan installments and borrower repayment actions that fall inside the current due window and need handling."
+      "meaning": "Installments of active and late loans that are due soon."
     },
     {
       "name": "Loan risk (Risk)",
-      "meaning": "Loans that are late, defaulted, or in recovery and need notes, a status review, or recovery work."
+      "meaning": "Late, defaulted and written-off loans."
     },
     {
       "name": "Secondary approvals (Secondary)",
-      "meaning": "Secondary-market listings that are non-performing or non-standard and are waiting for an admin to approve or reject them."
+      "meaning": "Resale listings that wait for an approval. Normally empty."
     },
     {
       "name": "FX settlement (FX)",
-      "meaning": "Internal currency-exchange activity that still needs an admin to declare its real-world external bank settlement."
+      "meaning": "Currency exchanges that are not settled with the bank."
     },
     {
       "name": "Failed emails (Emails)",
-      "meaning": "Transactional emails that failed to send and landed in the dead-letter state. They need an admin to review and decide what to do."
+      "meaning": "Emails in dead letter."
     },
     {
       "name": "Reconciliation breaks (Recon)",
-      "meaning": "Mismatches found when comparing the ledger to the bank: ledger-vs-bank differences, wrong-sign anomalies, or investor-balance integrity failures. They must be investigated and cleared."
+      "meaning": "Reconciliation snapshots with a break."
     }
   ]
 }

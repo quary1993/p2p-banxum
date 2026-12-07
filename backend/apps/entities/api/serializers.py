@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from backend.apps.entities.models import (
@@ -12,6 +13,7 @@ from backend.apps.entities.models import (
     BorrowerEntityType,
     BorrowerKybStatus,
 )
+from backend.apps.platform_core.models.files import FileScanStatus
 
 
 class BorrowerEntitySerializer(serializers.Serializer[Any]):
@@ -199,6 +201,44 @@ class BorrowerDocumentSerializer(serializers.Serializer[Any]):
     created_by_account_type = serializers.CharField()
     created_at = serializers.DateTimeField()
     updated_at = serializers.DateTimeField()
+    # QA 2026-12-07: the check of an uploaded file (security review G-1) and its facts.
+    checked = serializers.SerializerMethodField(
+        help_text="The file passed its check; only then it opens, counts as proof and is shown."
+    )
+    size_bytes = serializers.IntegerField(source="stored_file.size_bytes")
+    checksum_sha256 = serializers.CharField(source="stored_file.checksum_sha256")
+    original_filename = serializers.CharField(source="stored_file.original_filename")
+
+    @extend_schema_field(serializers.BooleanField())
+    def get_checked(self, document: BorrowerDocument) -> bool:
+        return str(document.stored_file.scan_status) == FileScanStatus.CLEAN
+
+
+class BorrowerDocumentUploadRequestSerializer(serializers.Serializer[Any]):
+    """QA 2026-12-07: a file for the credit file, with its library details."""
+
+    file = serializers.FileField()
+    display_name = serializers.CharField(max_length=200)
+    document_type = serializers.ChoiceField(
+        choices=BorrowerDocumentType.choices, default=BorrowerDocumentType.GENERIC
+    )
+    investor_visible = serializers.BooleanField(default=False)
+    category = serializers.CharField(max_length=64, required=False, allow_blank=True, default="")
+    document_date = serializers.DateField(required=False, allow_null=True, default=None)
+    period_label = serializers.CharField(
+        max_length=64, required=False, allow_blank=True, default=""
+    )
+    issuer = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+    version = serializers.CharField(max_length=32, required=False, allow_blank=True, default="")
+    document_status = serializers.CharField(
+        max_length=64, required=False, allow_blank=True, default=""
+    )
+    note = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class BorrowerDocumentCheckRequestSerializer(serializers.Serializer[Any]):
+    note = serializers.CharField()
+    checksum_sha256 = serializers.CharField()
 
 
 class BorrowerDocumentCreateRequestSerializer(serializers.Serializer[Any]):

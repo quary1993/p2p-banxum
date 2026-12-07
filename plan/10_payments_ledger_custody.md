@@ -155,6 +155,8 @@ Define rounding rules, internal distribution artifact/export format, and balance
 
 ### PAY-DEC-006: Borrower Success Fee and Lender Payment Fee
 
+> Updated 2026-12-07 (owner decision, `plan/22_u33_redesign_decisions.md`): the admin sets `borrower_success_fee_bps` per direct loan in "Create loan draft" (standard 2%) and can change it in "Edit loan" while the loan is a draft; it is read-only after publication. The console form accepts 0% to 10% with at most 2 decimals; the server rule of the loan record (0% to 100%) and the 0% to 10% check at disbursement do not change.
+
 > Updated 2026-11-08 (`plan/22_u33_redesign_decisions.md`), approved, implementation pending (IMPLEMENTATION_PLAN.md Phase 17): U33-DEC-12: the configurable lender payment fee stays zero at launch; a future fee needs a new decision and is never retroactive.
 
 Status: Accepted.

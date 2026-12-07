@@ -11,6 +11,7 @@ from backend.apps.investor_portal.api.views import (
     InvestorDocumentsView,
     InvestorFxHistoryView,
     InvestorNotificationReadView,
+    InvestorNotificationsClearView,
     InvestorNotificationsReadAllView,
     InvestorNotificationsView,
     InvestorPortalFeaturesView,
@@ -53,6 +54,11 @@ urlpatterns = [
         "notifications/read-all/",
         InvestorNotificationsReadAllView.as_view(),
         name="investor-portal-notifications-read-all",
+    ),
+    path(
+        "notifications/clear/",
+        InvestorNotificationsClearView.as_view(),
+        name="investor-portal-notifications-clear",
     ),
     path(
         "notifications/<str:notification_id>/read/",

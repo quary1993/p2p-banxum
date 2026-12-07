@@ -75,6 +75,10 @@ function CreateReportDialog({ onClose, onCreated }: { onClose: () => void; onCre
   const [format, setFormat] = useState<"pdf" | "csv">("pdf");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // QA 2026-12-07: a report covers whole months (the design's month range); the note names the
+  // exact first and last day, so nobody expects a day-level period.
+  const monthsValid = Boolean(from && to && from <= to && to <= thisMonth);
+  const coveredRange = monthsValid ? monthRange(from, to, today) : null;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -138,14 +142,23 @@ function CreateReportDialog({ onClose, onCreated }: { onClose: () => void; onCre
             <div className="tr-form-row">
               <div>
                 <label className="form-label" htmlFor="tr-rp-from">{t("From")}</label>
-                <input aria-describedby="wl-report-error" className="form-control" id="tr-rp-from" max={thisMonth} onChange={(event) => setFrom(event.target.value)} required type="month" value={from} />
+                <input aria-describedby="wl-report-months wl-report-error" className="form-control" id="tr-rp-from" max={thisMonth} onChange={(event) => setFrom(event.target.value)} required type="month" value={from} />
               </div>
               <div>
                 <label className="form-label" htmlFor="tr-rp-to">{t("date|To")}</label>
-                <input aria-describedby="wl-report-error" className="form-control" id="tr-rp-to" max={thisMonth} onChange={(event) => setTo(event.target.value)} required type="month" value={to} />
+                <input aria-describedby="wl-report-months wl-report-error" className="form-control" id="tr-rp-to" max={thisMonth} onChange={(event) => setTo(event.target.value)} required type="month" value={to} />
               </div>
             </div>
           )}
+          {kind !== "portfolio" ? (
+            <div className="tr-form-note" id="wl-report-months">
+              <NiIcon name="calendar" />
+              <span>
+                {t("Reports use whole months: from the first day of the start month to the last day of the end month (today for this month).")}
+                {coveredRange ? <> <strong>{t("This report covers {start} to {end}.", { start: formatDate(coveredRange.start), end: formatDate(coveredRange.end) })}</strong></> : null}
+              </span>
+            </div>
+          ) : null}
           <div className="tr-form-row">
             <div>
               <label className="form-label" htmlFor="tr-rp-cur">{t("Currency")}</label>

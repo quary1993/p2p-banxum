@@ -63,8 +63,10 @@ import {
   useV1LoansAdminLoansReportingPlanUpdate,
   useV1EntitiesAdminBorrowersDebtFacilitiesRetrieve,
   useV1EntitiesAdminBorrowersDebtFacilitiesUpdate,
+  useV1EntitiesAdminBorrowersDocumentsCheckCreate,
   useV1EntitiesAdminBorrowersDocumentsList,
   useV1EntitiesAdminBorrowersDocumentsMetadataCreate,
+  useV1EntitiesAdminBorrowersDocumentsUploadCreate,
   useV1EntitiesAdminBorrowersFinancialYearsCreate,
   useV1EntitiesAdminBorrowersFinancialYearsDestroy,
   useV1EntitiesAdminBorrowersFinancialYearsRetrieve,
@@ -207,7 +209,8 @@ import {
   type ReportTypeEnum as AdminReportType,
   type RiskRatingEnum as LoanRiskRating,
   type V1EntitiesAdminBorrowersListKybStatus as BorrowerListKybStatus,
-  type V1LoansAdminLoansListStatus as LoanListStatus
+  type V1LoansAdminLoansListStatus as LoanListStatus,
+  BorrowerDocumentTypeEnum
 } from "../api/generated/banxumApi";
 import { ApiClientError } from "../api/client/httpClient";
 import { writeReadonlyImpersonation } from "../api/client/impersonation";
@@ -4839,6 +4842,19 @@ function penaltyShareBps(value: string): number | undefined {
   return bps <= 10_000 ? bps : undefined;
 }
 
+// QA 2026-12-07 (owner decision): the borrower success fee of a direct loan (PAY-DEC-006), set in
+// the console from 0% to 10% (the limit of the payout), at most 2 decimals; default 2%.
+const SUCCESS_FEE_MAX_BPS = 1_000;
+
+function successFeeBps(value: string): number | undefined {
+  const parts = /^(\d{1,2})(?:[.,](\d{1,2}))?$/.exec(value.trim());
+  if (!parts) return undefined;
+  const bps = Number(parts[1] + (parts[2] ?? "").padEnd(2, "0"));
+  return bps <= SUCCESS_FEE_MAX_BPS ? bps : undefined;
+}
+
+const SUCCESS_FEE_ERROR = "The borrower success fee must be between 0% and 10%, with at most 2 decimals (for example 2 or 2.5).";
+
 function loanEngineTermsError(grace: string, rate: string, shareBps: number | undefined) {
   if (!/^\d+$/.test(grace.trim()) || Number(grace) > 30) return "Grace must be between 0 and 30 business days.";
   if (!/^\d+(\.\d{1,4})?$/.test(rate.trim())) return "Penalty X must be a number with at most 4 decimals, for example 0.05.";
@@ -4882,7 +4898,9 @@ function LoanCreateForm({ defaultBorrowerId, onCreated }: { defaultBorrowerId: s
   const [penaltyRate, setPenaltyRate] = useState("0.05");
   const [penaltyInvestorSharePercent, setPenaltyInvestorSharePercent] = useState("100");
   const shareBps = penaltyShareBps(penaltyInvestorSharePercent);
-  const engineTermsError = loanEngineTermsError(graceDays, penaltyRate, shareBps);
+  const [successFeePercent, setSuccessFeePercent] = useState("2");
+  const feeBps = successFeeBps(successFeePercent);
+  const engineTermsError = loanEngineTermsError(graceDays, penaltyRate, shareBps) || (feeBps === undefined ? SUCCESS_FEE_ERROR : "");
   const [customRows, setCustomRows] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | undefined>();
@@ -4902,7 +4920,7 @@ function LoanCreateForm({ defaultBorrowerId, onCreated }: { defaultBorrowerId: s
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (engineTermsError || shareBps === undefined) return;
+    if (engineTermsError || shareBps === undefined || feeBps === undefined) return;
     const data: LoanCreateRequest = {
       borrower_id: borrowerId,
       title,
@@ -4925,6 +4943,7 @@ function LoanCreateForm({ defaultBorrowerId, onCreated }: { defaultBorrowerId: s
       grace_business_days: intValue(graceDays),
       penalty_daily_rate_percent: penaltyRate.trim(),
       penalty_investor_share_bps: shareBps,
+      borrower_success_fee_bps: feeBps,
       ...(repaymentType === RepaymentTypeEnum.custom_schedule
         ? { manual_schedule_rows: parseCustomScheduleRows(customRows) }
         : {})
@@ -4974,6 +4993,7 @@ function LoanCreateForm({ defaultBorrowerId, onCreated }: { defaultBorrowerId: s
           <TextInput integer hint="Moves every due date forward by this many business days (standard 0)." label="Grace business days" onChange={setGraceDays} value={graceDays} />
           <TextInput hint="Daily rate from the contract, for example 0.05 (% per day)." label="Penalty X (% per day)" onChange={setPenaltyRate} value={penaltyRate} />
           <TextInput hint="The rest of penalty X goes to Garanta." label="Investors' share of penalty X (%)" onChange={setPenaltyInvestorSharePercent} value={penaltyInvestorSharePercent} />
+          <TextInput hint="Taken from the payout to the borrower and booked as revenue (PAY-DEC-006). 0% to 10%; standard 2%." label="Borrower success fee (%)" onChange={setSuccessFeePercent} value={successFeePercent} />
           <TextInput hint="Last inclusive subscription date; at most 50 days including today. Funding resolves automatically using the published minimum." label="Funding deadline" onChange={setFundingDeadline} type="date" value={fundingDeadline} />
           <TextInput
             integer
@@ -5052,7 +5072,15 @@ function LoanEditForm({ loan, onSaved }: { loan: Loan; onSaved?: () => void }) {
     decimalText(String((loan.penalty_investor_share_bps ?? 10_000) / 100))
   );
   const shareBps = penaltyShareBps(penaltyInvestorSharePercent);
-  const engineTermsError = engineLoan && draft ? loanEngineTermsError(graceDays, penaltyRate, shareBps) : "";
+  // QA 2026-12-07: the borrower success fee, editable while the loan is a draft.
+  // A stored fee outside the form range (the server accepts up to 100%) does not stop other changes.
+  const storedFeePercent = decimalText(String(loan.borrower_success_fee_bps / 100));
+  const [successFeePercent, setSuccessFeePercent] = useState(storedFeePercent);
+  const feeBps = successFeeBps(successFeePercent);
+  const feeEdited = draft && successFeePercent.trim() !== storedFeePercent;
+  const engineTermsError =
+    (engineLoan && draft ? loanEngineTermsError(graceDays, penaltyRate, shareBps) : "") ||
+    (feeEdited && feeBps === undefined ? SUCCESS_FEE_ERROR : "");
   const [investorMessage, setInvestorMessage] = useState("");
   const [note, setNote] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
@@ -5107,6 +5135,7 @@ function LoanEditForm({ loan, onSaved }: { loan: Loan; onSaved?: () => void }) {
             penalty_investor_share_bps: shareBps
           }
         : {}),
+      ...(feeEdited && feeBps !== undefined && feeBps !== loan.borrower_success_fee_bps ? { borrower_success_fee_bps: feeBps } : {}),
       collateral_type: collateralType,
       collateral_value_minor: intValue(collateralValue),
       risk_rating: riskRating,
@@ -5179,6 +5208,17 @@ function LoanEditForm({ loan, onSaved }: { loan: Loan; onSaved?: () => void }) {
             onChange={setMinimumSubscriptionBps}
             readOnly={loan.status !== "draft"}
             value={minimumSubscriptionBps}
+          />
+          <TextInput
+            hint={
+              draft
+                ? "Taken from the payout to the borrower and booked as revenue (PAY-DEC-006). 0% to 10%; standard 2%. Editable until publication."
+                : "Frozen at publication. The payout uses this fee by default."
+            }
+            label="Borrower success fee (%)"
+            onChange={setSuccessFeePercent}
+            readOnly={!draft}
+            value={successFeePercent}
           />
           {engineLoan ? (
             <>
@@ -7336,6 +7376,44 @@ function yearDraft(row?: BorrowerFinancialYear): YearDraft {
 }
 
 /** U33-DEC-20: the borrower's financial years, existing debt and document metadata. */
+type BorrowerDocumentUploadDraft = {
+  file: File | null;
+  name: string;
+  documentType: BorrowerDocumentTypeEnum;
+  investorVisible: boolean;
+  category: string;
+  documentDate: string;
+  periodLabel: string;
+  issuer: string;
+  version: string;
+  status: string;
+  note: string;
+};
+
+const BORROWER_DOCUMENT_TYPE_LABELS: Record<string, string> = {
+  presentation: "Borrower presentation",
+  financials: "Financial statements",
+  kyb_evidence: "KYB/AML evidence",
+  generic: "Borrower document",
+  other: "Other"
+};
+
+function emptyBorrowerDocumentUpload(): BorrowerDocumentUploadDraft {
+  return {
+    file: null,
+    name: "",
+    documentType: BorrowerDocumentTypeEnum.generic,
+    investorVisible: false,
+    category: "",
+    documentDate: "",
+    periodLabel: "",
+    issuer: "",
+    version: "",
+    status: "",
+    note: ""
+  };
+}
+
 function BorrowerCreditFileEditor({ borrower }: { borrower: BorrowerEntity }) {
   const queryClient = useQueryClient();
   const enabled = !isFixturePreview;
@@ -7345,6 +7423,10 @@ function BorrowerCreditFileEditor({ borrower }: { borrower: BorrowerEntity }) {
   const [yearEdit, setYearEdit] = useState<YearDraft | null>(null);
   const [debtEdit, setDebtEdit] = useState<{ id: string | null; facilityType: string; currency: string; balance: string; current: string; security: string; asAt: string; sourceDocumentId: string } | null>(null);
   const [documentEdit, setDocumentEdit] = useState<{ id: string; category: string; documentDate: string; periodLabel: string; issuer: string; version: string; status: string } | null>(null);
+  // QA 2026-12-07: a file uploaded to the credit file, with its library details.
+  const [uploadDraft, setUploadDraft] = useState<BorrowerDocumentUploadDraft | null>(null);
+  const [checkSums, setCheckSums] = useState<Record<string, string>>({});
+  const [checkNotes, setCheckNotes] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | undefined>();
   const refresh = (key: readonly unknown[]) => void queryClient.invalidateQueries({ queryKey: key });
@@ -7360,11 +7442,20 @@ function BorrowerCreditFileEditor({ borrower }: { borrower: BorrowerEntity }) {
   const removeDebt = useV1EntitiesAdminBorrowersDebtFacilitiesDestroy({ mutation: { onSuccess: done("Facility removed.", debtKey) } });
   const moveDebt = useV1EntitiesAdminBorrowersDebtFacilitiesMoveCreate({ mutation: { onSuccess: done("Order saved.", debtKey) } });
   const saveMetadata = useV1EntitiesAdminBorrowersDocumentsMetadataCreate({ mutation: { onSuccess: done("Document details saved.", documentsKey) } });
+  const uploadDocument = useV1EntitiesAdminBorrowersDocumentsUploadCreate({
+    mutation: { onSuccess: () => { setSuccess("Document uploaded. It waits for its check."); setUploadDraft(null); refresh(documentsKey); } }
+  });
+  const checkDocument = useV1EntitiesAdminBorrowersDocumentsCheckCreate({ mutation: { onSuccess: done("Check confirmed. The document can now be used.", documentsKey) } });
   const years: BorrowerFinancialYear[] = yearsQuery.data?.financial_years ?? [];
   const facilities: BorrowerDebtFacility[] = debtQuery.data?.debt_facilities ?? [];
   const documents: BorrowerDocument[] = documentsQuery.data ?? [];
-  const error = createYear.error ?? updateYear.error ?? removeYear.error ?? createDebt.error ?? updateDebt.error ?? removeDebt.error ?? moveDebt.error ?? saveMetadata.error;
-  const busy = createYear.isPending || updateYear.isPending || createDebt.isPending || updateDebt.isPending || saveMetadata.isPending;
+  const error = createYear.error ?? updateYear.error ?? removeYear.error ?? createDebt.error ?? updateDebt.error ?? removeDebt.error ?? moveDebt.error ?? saveMetadata.error ?? uploadDocument.error ?? checkDocument.error;
+  const busy = createYear.isPending || updateYear.isPending || createDebt.isPending || updateDebt.isPending || saveMetadata.isPending || uploadDocument.isPending || checkDocument.isPending;
+  const documentLabel = (id: string) => {
+    const document = documents.find((item) => item.id === id);
+    if (!document) return id;
+    return document.checked ? document.display_name : `${document.display_name} (waiting for check)`;
+  };
 
   const yearAmounts: Record<string, number | null> = {};
   if (yearEdit) for (const [field, value] of Object.entries(yearEdit.amounts)) yearAmounts[field] = unitsToMinor(value, yearEdit.currency);
@@ -7390,6 +7481,34 @@ function BorrowerCreditFileEditor({ borrower }: { borrower: BorrowerEntity }) {
     else createDebt.mutate({ borrowerId: borrower.id, data });
   }
 
+  function submitUpload() {
+    if (!uploadDraft?.file) return;
+    if (isFixturePreview) return setPreview(`"${uploadDraft.name.trim()}" would be uploaded to the credit file of ${borrower.legal_name}.`);
+    uploadDocument.mutate({
+      borrowerId: borrower.id,
+      data: {
+        // The schema types a binary upload as a string; the client sends it as form data.
+        file: uploadDraft.file as unknown as string,
+        display_name: uploadDraft.name.trim(),
+        document_type: uploadDraft.documentType,
+        investor_visible: uploadDraft.investorVisible,
+        category: uploadDraft.category.trim(),
+        document_date: uploadDraft.documentDate || null,
+        period_label: uploadDraft.periodLabel.trim(),
+        issuer: uploadDraft.issuer.trim(),
+        version: uploadDraft.version.trim(),
+        document_status: uploadDraft.status.trim(),
+        note: uploadDraft.note.trim()
+      }
+    });
+  }
+
+  function confirmCheck(document: BorrowerDocument) {
+    const data = { note: (checkNotes[document.id] ?? "").trim(), checksum_sha256: (checkSums[document.id] ?? "").trim() };
+    if (isFixturePreview) return setPreview(`The check of "${document.display_name}" would be confirmed.`);
+    checkDocument.mutate({ borrowerId: borrower.id, documentId: document.id, data });
+  }
+
   function saveDocument() {
     if (!documentEdit) return;
     const data = { category: documentEdit.category.trim(), document_date: documentEdit.documentDate || null, period_label: documentEdit.periodLabel.trim(), issuer: documentEdit.issuer.trim(), version: documentEdit.version.trim(), document_status: documentEdit.status.trim() };
@@ -7409,7 +7528,7 @@ function BorrowerCreditFileEditor({ borrower }: { borrower: BorrowerEntity }) {
       {years.length > 0 ? (
         <div className="table-wrap admin-table-wrap">
           <table className="admin-table">
-            <thead><tr><th>Year</th><th>Revenue</th><th>Net profit</th><th>Total assets</th><th>Equity</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
+            <thead><tr><th>Year</th><th>Revenue</th><th>Net profit</th><th>Total assets</th><th>Equity</th><th>Source</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
             <tbody>
               {years.map((row) => (
                 <tr key={row.id}>
@@ -7418,6 +7537,7 @@ function BorrowerCreditFileEditor({ borrower }: { borrower: BorrowerEntity }) {
                   <td>{row.net_profit_minor !== null ? <Money amountMinor={row.net_profit_minor} currency={row.currency} /> : "-"}</td>
                   <td>{row.total_assets_minor !== null ? <Money amountMinor={row.total_assets_minor} currency={row.currency} /> : "-"}</td>
                   <td>{row.equity_minor !== null ? <Money amountMinor={row.equity_minor} currency={row.currency} /> : "-"}</td>
+                  <td>{row.source_document?.display_name ?? "-"}</td>
                   <td>
                     <button className="link" onClick={() => setYearEdit(yearDraft(row))} type="button">Edit</button>{" · "}
                     <button className="link" onClick={() => (isFixturePreview ? setPreview(`Financial year ${row.year} would be removed.`) : removeYear.mutate({ borrowerId: borrower.id, financialYearId: row.id }))} type="button">Remove</button>
@@ -7434,7 +7554,7 @@ function BorrowerCreditFileEditor({ borrower }: { borrower: BorrowerEntity }) {
             <TextInput integer label="Financial year" onChange={(value) => setYearEdit({ ...yearEdit, year: value })} required value={yearEdit.year} />
             <TextInput label="Period end" onChange={(value) => setYearEdit({ ...yearEdit, periodEnd: value })} required type="date" value={yearEdit.periodEnd} />
             <SelectInput<string> label="Currency" onChange={(value) => setYearEdit({ ...yearEdit, currency: value })} optionLabel={(option) => option} options={["CHF", "EUR"]} value={yearEdit.currency} />
-            <SelectInput<string> label="Source document" onChange={(value) => setYearEdit({ ...yearEdit, sourceDocumentId: value })} optionLabel={(option) => (option ? documents.find((item) => item.id === option)?.display_name ?? option : "None")} options={["", ...documents.map((item) => item.id)]} value={yearEdit.sourceDocumentId} />
+            <SelectInput<string> label="Source document" onChange={(value) => setYearEdit({ ...yearEdit, sourceDocumentId: value })} hint={documents.length ? "A document of Documents (below)." : "Upload the document under Documents (below) first."} optionLabel={(option) => (option ? documentLabel(option) : "None")} options={["", ...documents.map((item) => item.id)]} value={yearEdit.sourceDocumentId} />
           </FieldGrid>
           {FINANCIAL_YEAR_GROUPS.map((group) => (
             <fieldset key={group.title}>
@@ -7475,7 +7595,7 @@ function BorrowerCreditFileEditor({ borrower }: { borrower: BorrowerEntity }) {
       {facilities.length > 0 ? (
         <div className="table-wrap admin-table-wrap">
           <table className="admin-table">
-            <thead><tr><th>Facility</th><th>Balance</th><th>Due within a year</th><th>Security</th><th>At</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
+            <thead><tr><th>Facility</th><th>Balance</th><th>Due within a year</th><th>Security</th><th>At</th><th>Source</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
             <tbody>
               {facilities.map((row, index) => (
                 <tr key={row.id}>
@@ -7484,6 +7604,7 @@ function BorrowerCreditFileEditor({ borrower }: { borrower: BorrowerEntity }) {
                   <td>{row.current_portion_minor !== null ? <Money amountMinor={row.current_portion_minor} currency={row.currency} /> : "-"}</td>
                   <td>{row.security_description || "-"}</td>
                   <td>{formatDate(row.as_at)}</td>
+                  <td>{row.source_document?.display_name ?? "-"}</td>
                   <td>
                     <button aria-label={`Move ${row.facility_type} up`} className="link" disabled={busy || moveDebt.isPending || index === 0} onClick={() => (isFixturePreview ? setPreview("The facility would move up.") : moveDebt.mutate({ borrowerId: borrower.id, facilityId: row.id, data: { direction: "up" } }))} type="button">↑</button>{" "}
                     <button aria-label={`Move ${row.facility_type} down`} className="link" disabled={busy || moveDebt.isPending || index === facilities.length - 1} onClick={() => (isFixturePreview ? setPreview("The facility would move down.") : moveDebt.mutate({ borrowerId: borrower.id, facilityId: row.id, data: { direction: "down" } }))} type="button">↓</button>{" · "}
@@ -7504,7 +7625,7 @@ function BorrowerCreditFileEditor({ borrower }: { borrower: BorrowerEntity }) {
             <MoneyUnitsInput currency={debtEdit.currency} label="Balance" onChange={(value) => setDebtEdit({ ...debtEdit, balance: value })} required value={debtEdit.balance} />
             <MoneyUnitsInput currency={debtEdit.currency} label="Due within a year" onChange={(value) => setDebtEdit({ ...debtEdit, current: value })} value={debtEdit.current} />
             <TextInput label="At date" onChange={(value) => setDebtEdit({ ...debtEdit, asAt: value })} required type="date" value={debtEdit.asAt} />
-            <SelectInput<string> label="Facility source document" onChange={(value) => setDebtEdit({ ...debtEdit, sourceDocumentId: value })} optionLabel={(option) => (option ? documents.find((item) => item.id === option)?.display_name ?? option : "None")} options={["", ...documents.map((item) => item.id)]} value={debtEdit.sourceDocumentId} />
+            <SelectInput<string> label="Facility source document" onChange={(value) => setDebtEdit({ ...debtEdit, sourceDocumentId: value })} hint={documents.length ? "A document of Documents (below)." : "Upload the document under Documents (below) first."} optionLabel={(option) => (option ? documentLabel(option) : "None")} options={["", ...documents.map((item) => item.id)]} value={debtEdit.sourceDocumentId} />
           </FieldGrid>
           <TextAreaInput label="Security of the facility" onChange={(value) => setDebtEdit({ ...debtEdit, security: value })} value={debtEdit.security} />
           <Button disabled={busy || !debtEdit.facilityType.trim() || unitsToMinor(debtEdit.balance, debtEdit.currency) === null || (debtEdit.current.trim() !== "" && unitsToMinor(debtEdit.current, debtEdit.currency) === null) || !debtEdit.asAt} onClick={saveDebt} variant="primary">Save facility</Button>{" "}
@@ -7513,10 +7634,16 @@ function BorrowerCreditFileEditor({ borrower }: { borrower: BorrowerEntity }) {
       ) : <Button onClick={() => setDebtEdit({ id: null, facilityType: "", currency: borrower.financials_currency || "CHF", balance: "", current: "", security: "", asAt: "", sourceDocumentId: "" })}>Add a facility</Button>}
 
       <h3>Documents</h3>
+      <p className="muted">
+        PDF, PNG or JPEG, up to 20 MB. A financial year or a facility can name a document as its source, and a security can
+        use it as proof. The platform does not open a file before its check: scan the original file on your computer with your
+        malware scanner, then enter its SHA-256 (on a Mac: <code>shasum -a 256 file.pdf</code>). The check is accepted only
+        when it matches the uploaded copy. Investors see a document only when "Show to investors" is on and the check is done.
+      </p>
       {documents.length > 0 ? (
         <div className="table-wrap admin-table-wrap">
           <table className="admin-table">
-            <thead><tr><th>Document</th><th>Category</th><th>Date or period</th><th>Issuer</th><th>Version</th><th>Status</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
+            <thead><tr><th>Document</th><th>Category</th><th>Date or period</th><th>Issuer</th><th>Version</th><th>Status</th><th>Check</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
             <tbody>
               {documents.map((row) => (
                 <tr key={row.id}>
@@ -7526,6 +7653,19 @@ function BorrowerCreditFileEditor({ borrower }: { borrower: BorrowerEntity }) {
                   <td>{row.issuer || "-"}</td>
                   <td>{row.version || "-"}</td>
                   <td>{row.document_status || "-"}</td>
+                  <td>
+                    {row.checked ? (
+                      <Chip tone="ok">Checked</Chip>
+                    ) : (
+                      <div className="col gap-4 admin-document-check">
+                        <Chip tone="warn">Waiting for check</Chip>
+                        <span className="muted small">Uploaded copy SHA-256: <code>{row.checksum_sha256}</code></span>
+                        <input aria-label={`SHA-256 of the scanned ${row.display_name}`} onChange={(event) => setCheckSums({ ...checkSums, [row.id]: event.target.value })} placeholder="SHA-256 of the scanned file" value={checkSums[row.id] ?? ""} />
+                        <input aria-label={`How ${row.display_name} was checked`} onChange={(event) => setCheckNotes({ ...checkNotes, [row.id]: event.target.value })} placeholder="How was it checked?" value={checkNotes[row.id] ?? ""} />
+                        <Button disabled={busy || (checkNotes[row.id] ?? "").trim().length < 5 || !(checkSums[row.id] ?? "").trim()} onClick={() => confirmCheck(row)} size="sm">Confirm check</Button>
+                      </div>
+                    )}
+                  </td>
                   <td><button className="link" onClick={() => setDocumentEdit({ id: row.id, category: row.category, documentDate: row.document_date ?? "", periodLabel: row.period_label, issuer: row.issuer, version: row.version, status: row.document_status })} type="button">Edit details</button></td>
                 </tr>
               ))}
@@ -7533,6 +7673,30 @@ function BorrowerCreditFileEditor({ borrower }: { borrower: BorrowerEntity }) {
           </table>
         </div>
       ) : <p className="muted">No document is uploaded for this borrower.</p>}
+      {uploadDraft ? (
+        <div aria-label="Upload a borrower document" className="admin-form-panel" role="form">
+          <FieldGrid>
+            <Field hint="PDF, PNG or JPEG, up to 20 MB." label="File">
+              <input accept="application/pdf,image/png,image/jpeg" aria-label="File" onChange={(event) => setUploadDraft({ ...uploadDraft, file: event.target.files?.[0] ?? null })} type="file" />
+            </Field>
+            <TextInput hint="The name that the credit file shows." label="Document name" onChange={(value) => setUploadDraft({ ...uploadDraft, name: value })} required value={uploadDraft.name} />
+            <SelectInput<BorrowerDocumentTypeEnum> label="Document type" onChange={(value) => setUploadDraft({ ...uploadDraft, documentType: value })} optionLabel={(option) => BORROWER_DOCUMENT_TYPE_LABELS[option] ?? option} options={Object.values(BorrowerDocumentTypeEnum)} value={uploadDraft.documentType} />
+            <TextInput hint="For example Financial statements, Company, Security, Contract." label="Category" onChange={(value) => setUploadDraft({ ...uploadDraft, category: value })} value={uploadDraft.category} />
+            <TextInput label="Document date" onChange={(value) => setUploadDraft({ ...uploadDraft, documentDate: value })} type="date" value={uploadDraft.documentDate} />
+            <TextInput hint="For example FY 2025." label="Period" onChange={(value) => setUploadDraft({ ...uploadDraft, periodLabel: value })} value={uploadDraft.periodLabel} />
+            <TextInput label="Issuer" onChange={(value) => setUploadDraft({ ...uploadDraft, issuer: value })} value={uploadDraft.issuer} />
+            <TextInput label="Version" onChange={(value) => setUploadDraft({ ...uploadDraft, version: value })} value={uploadDraft.version} />
+            <TextInput hint="For example Final, Signed, Registered." label="Document status" onChange={(value) => setUploadDraft({ ...uploadDraft, status: value })} value={uploadDraft.status} />
+          </FieldGrid>
+          <label className="check-row">
+            <input checked={uploadDraft.investorVisible} onChange={(event) => setUploadDraft({ ...uploadDraft, investorVisible: event.target.checked })} type="checkbox" />
+            Show to investors (after the check).
+          </label>
+          <TextAreaInput label="Admin note" onChange={(value) => setUploadDraft({ ...uploadDraft, note: value })} value={uploadDraft.note} />
+          <Button disabled={busy || !uploadDraft.file || !uploadDraft.name.trim()} onClick={submitUpload} variant="primary">Upload document</Button>{" "}
+          <Button onClick={() => setUploadDraft(null)}>Cancel</Button>
+        </div>
+      ) : <Button onClick={() => setUploadDraft(emptyBorrowerDocumentUpload())}>Upload document</Button>}
       {documentEdit ? (
         <div className="admin-form-panel">
           <FieldGrid>

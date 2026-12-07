@@ -24,6 +24,7 @@ from backend.apps.entities.models import (
     BorrowerFinancialYear,
 )
 from backend.apps.platform_core.domain.access import actor_ref_for_user, is_admin_actor
+from backend.apps.platform_core.models.files import FileScanStatus
 from backend.apps.platform_core.services.audit import AuditCommand, record_audit_event
 
 SUPPORTED_CURRENCIES = frozenset({"CHF", "EUR"})
@@ -456,7 +457,10 @@ def set_document_metadata(command: DocumentMetadataCommand) -> BorrowerDocument:
 
 
 def _visible_source(payload: dict[str, Any], row: Any) -> dict[str, Any]:
-    if row.source_document_id and not row.source_document.investor_visible:
+    if row.source_document_id and (
+        not row.source_document.investor_visible
+        or row.source_document.stored_file.scan_status != FileScanStatus.CLEAN
+    ):
         payload["source_document"] = None
     return payload
 
@@ -466,8 +470,8 @@ def investor_credit_file(borrower: BorrowerEntity) -> dict[str, Any]:
 
     A source document is named only when investors can see it.
     """
-    years = borrower.financial_years.select_related("source_document").order_by("year")
-    facilities = borrower.debt_facilities.select_related("source_document")
+    years = borrower.financial_years.select_related("source_document__stored_file").order_by("year")
+    facilities = borrower.debt_facilities.select_related("source_document__stored_file")
     return {
         "financial_years": [_visible_source(financial_year_payload(row), row) for row in years],
         "debt_facilities": [_visible_source(debt_facility_payload(row), row) for row in facilities],

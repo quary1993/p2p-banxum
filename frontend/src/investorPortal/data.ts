@@ -11,6 +11,7 @@ import {
   useV1InvestorPortalReportsSummaryRetrieve,
   useV1InvestorPortalFeaturesRetrieve,
   useV1InvestorPortalFxRetrieve,
+  useV1InvestorPortalNotificationsClearCreate,
   useV1InvestorPortalNotificationsReadAllCreate,
   useV1InvestorPortalNotificationsReadCreate,
   useV1InvestorPortalNotificationsRetrieve,
@@ -215,21 +216,24 @@ export function useReportSummaryData(year: string, enabled = true) {
 
 // Preview mode keeps "mark as read" per session in the query client, so lists opened later agree.
 const previewNotificationReadsKey = ["preview", "notification-reads"] as const;
-type PreviewNotificationReads = { all: boolean; ids: string[] };
+type PreviewNotificationReads = { all: boolean; ids: string[]; cleared?: boolean };
+const clearedNotifications: InvestorNotifications = { notifications: [], unread_count: 0 };
 
 /**
  * `refreshMs` (QA 2026-12-04): the header bell is always on the page, so it asks again at this
  * interval while the tab is visible. Without it a new notification showed only after the
  * window got the focus again or the page was loaded again.
  */
-export function useNotificationsData(limit = 50, enabled = true, refreshMs?: number) {
+export function useNotificationsData(limit = 50, enabled = true, refreshMs = 60_000) {
   const queryClient = useQueryClient();
   const previewReads = isFixturePreview
     ? queryClient.getQueryData<PreviewNotificationReads>(previewNotificationReadsKey)
     : undefined;
-  const fixture = previewReads
-    ? markNotificationsRead(notificationsFixture, previewReads.all ? "all" : previewReads.ids)
-    : notificationsFixture;
+  const fixture = previewReads?.cleared
+    ? clearedNotifications
+    : previewReads
+      ? markNotificationsRead(notificationsFixture, previewReads.all ? "all" : previewReads.ids)
+      : notificationsFixture;
   return useV1InvestorPortalNotificationsRetrieve(
     { limit },
     { query: { ...previewQuery(fixture, enabled), ...(refreshMs && !isFixturePreview ? { refetchInterval: refreshMs, refetchIntervalInBackground: false } : {}) } }
@@ -245,6 +249,7 @@ export function useNotificationReadActions() {
   // Background requests: an open dialog stays closable while they run (dialog.ts).
   const markOne = useV1InvestorPortalNotificationsReadCreate({ mutation: backgroundMutation });
   const markAll = useV1InvestorPortalNotificationsReadAllCreate({ mutation: backgroundMutation });
+  const clear = useV1InvestorPortalNotificationsClearCreate({ mutation: backgroundMutation });
   const notificationsKey = getV1InvestorPortalNotificationsRetrieveQueryKey().slice(0, 1);
   const applyLocally = (ids: string[] | "all") => {
     queryClient.setQueriesData<InvestorNotifications>({ queryKey: notificationsKey }, (current) =>
@@ -254,8 +259,17 @@ export function useNotificationReadActions() {
       queryClient.setQueryDefaults(previewNotificationReadsKey, { gcTime: Infinity });
       queryClient.setQueryData<PreviewNotificationReads>(previewNotificationReadsKey, (current) => ({
         all: ids === "all" || Boolean(current?.all),
-        ids: ids === "all" ? current?.ids ?? [] : [...(current?.ids ?? []), ...ids]
+        ids: ids === "all" ? current?.ids ?? [] : [...(current?.ids ?? []), ...ids],
+        cleared: current?.cleared
       }));
+    }
+  };
+  // QA 2026-12-07: "Clear" empties every open list and the counter at once.
+  const clearLocally = () => {
+    queryClient.setQueriesData<InvestorNotifications>({ queryKey: notificationsKey }, () => clearedNotifications);
+    if (isFixturePreview) {
+      queryClient.setQueryDefaults(previewNotificationReadsKey, { gcTime: Infinity });
+      queryClient.setQueryData<PreviewNotificationReads>(previewNotificationReadsKey, { all: true, ids: [], cleared: true });
     }
   };
   const sync = async (request: () => Promise<unknown>) => {
@@ -275,7 +289,15 @@ export function useNotificationReadActions() {
       applyLocally("all");
       return sync(() => markAll.mutateAsync());
     },
-    pending: markOne.isPending || markAll.isPending
+    clearAll: async () => {
+      if (!isFixturePreview) {
+        await clear.mutateAsync();
+        await queryClient.cancelQueries({ queryKey: notificationsKey });
+      }
+      clearLocally();
+      if (!isFixturePreview) await queryClient.invalidateQueries({ queryKey: notificationsKey });
+    },
+    pending: markOne.isPending || markAll.isPending || clear.isPending
   };
 }
 
