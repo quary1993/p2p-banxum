@@ -24382,6 +24382,8 @@ components:
           type: string
           format: date
           nullable: true
+        swiss_tax_residents_only:
+          type: boolean
         originator_id:
           type: string
           format: uuid

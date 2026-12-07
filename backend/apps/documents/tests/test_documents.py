@@ -1075,7 +1075,7 @@ def test_render_acceptance_pdf_is_template_driven_and_records_artifact(
     assert artifact.manifest["legal_content_status"] == (
         "template_content_must_be_approved_before_production_use"
     )
-    assert artifact.manifest["renderer_version"] == "document-artifact-renderer-v3"
+    assert artifact.manifest["renderer_version"] == "document-artifact-renderer-v4"
     assert b"Table of contents" in pdf_bytes
     assert b"BANXUM accepted-document artifact" in pdf_bytes
     assert (

@@ -451,6 +451,8 @@ export const siteLegal: SiteLegalDoc[] = [
           <li>Contracts, signed assignments and the evidence of their acceptance: at least 10 years after they end (CO art. 127).</li>
         </ul>
         <p>[To confirm: the detailed retention schedule per type of record, with the periods after which data is deleted or anonymised, and the exceptions for legal holds. It will replace this section before launch.]</p>
+        <h2>Cookies and browser storage</h2>
+        <p>Banxum uses necessary cookies for sign-in and security. No analytics or advertising cookies are active. Open <a href="/legal/privacy#cookie-settings">Cookie settings</a> for the names, purposes and lifetimes and to change your choice.</p>
         <h2>Your rights</h2>
         <p>You can ask for a copy of your data, its correction, its deletion (where no legal duty requires us to keep it), a copy in a common electronic format, and you can object to processing based on our legitimate interest. You can withdraw a consent at any time, without effect on processing done before. Write to <a href="mailto:${contactEmails.privacy}">${contactEmails.privacy}</a>; we check your identity before we answer.</p>
         <p>You can complain to the Federal Data Protection and Information Commissioner (FDPIC, www.edoeb.admin.ch) or, in the European Economic Area, to the data protection authority of your country.</p>

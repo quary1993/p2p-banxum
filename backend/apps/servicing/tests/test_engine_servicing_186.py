@@ -1030,6 +1030,59 @@ def test_a_replayed_fraction_release_creates_no_new_lots(
         assert lot_model.objects.count() == lots_before
 
 
+def test_consolidated_resale_carry_pays_every_whole_cent(
+    admin_user: Model, investors: list[Model]
+) -> None:
+    loan = _engine_loan(admin_user, investors)
+    holding = apps.get_model("holdings", "InvestorLoanHolding").objects.filter(loan=loan).first()
+    assert holding
+    InvestorDistributionFraction.objects.create(
+        loan=cast(Any, loan),
+        investor_user_id=holding.investor_user_id,
+        currency_id="CHF",
+        interest_fraction=Decimal("2.4"),
+        penalty_fraction=Decimal("1.6"),
+    )
+    distribution = engine._engine_distribution(
+        loan=loan,
+        holdings=[holding],
+        principal_minor=0,
+        interest_minor=0,
+        penalty_minor=0,
+        final_payment=False,
+    )
+    assert [(line.interest_minor, line.penalty_minor) for line in distribution.lines] == [(2, 1)]
+    assert distribution.released_minor == 3
+
+
+def test_subprecision_resale_preserves_total(admin_user: Model, investors: list[Model]) -> None:
+    loan = _engine_loan(admin_user, investors)
+    smallest = Decimal("0.000000000001")
+    InvestorDistributionFraction.objects.create(
+        loan=cast(Any, loan),
+        investor_user_id=investors[0].pk,
+        currency_id="CHF",
+        interest_fraction=smallest,
+        penalty_fraction=smallest,
+    )
+    moved = engine.transfer_fractions_on_resale(
+        loan=loan,
+        seller_user_id=str(investors[0].pk),
+        buyer_user_id=str(investors[1].pk),
+        sold_principal_minor=1,
+        seller_principal_before_minor=2,
+        actor=admin_user,
+        purchase_id="split-at-lower-precision",
+    )
+    rows = list(InvestorDistributionFraction.objects.filter(loan=cast(Any, loan)))
+    assert Decimal(moved["interest"]) == Decimal(moved["penalty"]) == smallest
+    assert (
+        sum(row.interest_fraction for row in rows)
+        == sum(row.penalty_fraction for row in rows)
+        == smallest
+    )
+
+
 def test_resale_hands_the_cent_fractions_of_the_position_to_the_buyer(
     admin_user: Model, investors: list[Model]
 ) -> None:
@@ -1086,12 +1139,15 @@ def test_resale_hands_the_cent_fractions_of_the_position_to_the_buyer(
     total = sum(Decimal(row.interest_fraction) for row in rows.values())
     assert total == Decimal("0.6")
     # Nothing to move: no change.
-    assert engine.transfer_fractions_on_resale(
-        loan=loan,
-        seller_user_id=seller,
-        buyer_user_id=buyer,
-        sold_principal_minor=1_000_00,
-        seller_principal_before_minor=1_000_00,
-        actor=admin_user,
-        purchase_id="purchase-none",
-    ) == {}
+    assert (
+        engine.transfer_fractions_on_resale(
+            loan=loan,
+            seller_user_id=seller,
+            buyer_user_id=buyer,
+            sold_principal_minor=1_000_00,
+            seller_principal_before_minor=1_000_00,
+            actor=admin_user,
+            purchase_id="purchase-none",
+        )
+        == {}
+    )

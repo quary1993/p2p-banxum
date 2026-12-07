@@ -159,6 +159,8 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
   const [residenceCountry, setResidenceCountry] = useState(initial.residenceCountry);
   const [terms, setTerms] = useState(initial.terms);
   const [registrationAcceptedLabels, setRegistrationAcceptedLabels] = useState(initial.registrationAcceptedLabels);
+  const [acceptedRegistrationVersionId, setAcceptedRegistrationVersionId] = useState(initial.acceptedRegistrationVersionId ?? "");
+  const [acceptedRiskVersionId, setAcceptedRiskVersionId] = useState(initial.acceptedRiskVersionId ?? "");
   const [acceptedTermsOfUseVersionId, setAcceptedTermsOfUseVersionId] = useState(initial.acceptedTermsOfUseVersionId ?? "");
   const [risk, setRisk] = useState(initial.risk);
   const [marketing, setMarketing] = useState(initial.marketing);
@@ -218,6 +220,10 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
   const phoneCooldownSeconds = useSecondsLeft(phoneCooldownUntil);
   const emailCooldownSeconds = useSecondsLeft(emailCooldownUntil);
   const registrationLabels = templateLabels(registrationTermsQuery.data);
+  const registrationVersionId = registrationTermsQuery.data?.id ?? "";
+  const selectedGtcLabels = registrationVersionId && registrationVersionId === acceptedRegistrationVersionId ? registrationAcceptedLabels : [];
+  const riskVersionId = riskDisclosureQuery.data?.id ?? "";
+  const currentRiskAccepted = isFixturePreview ? risk : Boolean(riskVersionId) && acceptedRiskVersionId === riskVersionId;
   const riskLabels = templateLabels(riskDisclosureQuery.data);
   const termsOfUseLabels = templateLabels(termsOfUseQuery.data);
   const termsOfUseVersionId = isFixturePreview ? "preview" : (termsOfUseQuery.data?.id ?? "");
@@ -227,7 +233,7 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
   const termsOfUseBlocked = !isFixturePreview && !termsOfUseQuery.data && !termsOfUseNotPublished;
   const allRegistrationTermsAccepted = isFixturePreview || registrationLabels.length === 0
     ? terms
-    : registrationLabels.every((label) => registrationAcceptedLabels.includes(label));
+    : registrationLabels.every((label) => selectedGtcLabels.includes(label));
 
   useEffect(() => {
     writeStoredObject(registerFlowStorageKey, {
@@ -240,6 +246,8 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
       residenceCountry,
       terms,
       registrationAcceptedLabels,
+      acceptedRegistrationVersionId,
+      acceptedRiskVersionId,
       acceptedTermsOfUseVersionId,
       risk,
       marketing,
@@ -248,7 +256,7 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
       phoneChallengeId,
       phoneCooldownUntil
     } satisfies RegisterFlowState);
-  }, [acceptedTermsOfUseVersionId, email, emailCooldownUntil, emailLoginSent, firstName, lastName, marketing, phoneChallengeId, phoneCooldownUntil, phoneCountryCode, phoneNationalNumber, registrationAcceptedLabels, residenceCountry, risk, step, terms]);
+  }, [acceptedRegistrationVersionId, acceptedRiskVersionId, acceptedTermsOfUseVersionId, email, emailCooldownUntil, emailLoginSent, firstName, lastName, marketing, phoneChallengeId, phoneCooldownUntil, phoneCountryCode, phoneNationalNumber, registrationAcceptedLabels, residenceCountry, risk, step, terms]);
 
   const sessionUser = authMeQuery.data?.user;
   const hasMatchingSession = isFixturePreview || (Boolean(sessionUser) && normalizedEmail(sessionUser?.email ?? "") === normalizedEmail(email));
@@ -312,7 +320,7 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
     if (!passwordRepeat) found.repeat = t("Type the password again.");
     else if (passwordRepeat !== password) found.repeat = t("The passwords do not match.");
     if (!phoneNumber || phoneNumber.replace(/\D/g, "").length < 6) found.phone = t("Enter a valid mobile number.");
-    if (!allRegistrationTermsAccepted || !risk || (showTermsOfUse && !termsOfUse)) found.agreements = t("Accept the required agreements.");
+    if (!allRegistrationTermsAccepted || !currentRiskAccepted || (showTermsOfUse && !termsOfUse)) found.agreements = t("Accept the required agreements.");
     return found;
   };
 
@@ -687,10 +695,11 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
                 <label className="ca-checkbox" key={label}>
                   <input
                     aria-describedby={fieldErrors.agreements ? "register-agreements-error" : undefined}
-                    checked={registrationAcceptedLabels.includes(label)}
+                    checked={selectedGtcLabels.includes(label)}
                     id={`register-agreement-${index}`}
                     onChange={(event) => {
-                      setRegistrationAcceptedLabels((current) => (event.target.checked ? Array.from(new Set([...current, label])) : current.filter((item) => item !== label)));
+                      setAcceptedRegistrationVersionId(registrationVersionId);
+                      setRegistrationAcceptedLabels(event.target.checked ? [...selectedGtcLabels, label] : selectedGtcLabels.filter((item) => item !== label));
                       clearFieldError("agreements");
                     }}
                     type="checkbox"
@@ -717,9 +726,9 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
             <label className="ca-checkbox">
               <input
                 aria-describedby={fieldErrors.agreements ? "register-agreements-error" : undefined}
-                checked={risk}
+                checked={currentRiskAccepted}
                 id="register-risk"
-                onChange={(event) => { setRisk(event.target.checked); clearFieldError("agreements"); }}
+                onChange={(event) => { setRisk(event.target.checked); setAcceptedRiskVersionId(event.target.checked ? riskVersionId : ""); clearFieldError("agreements"); }}
                 type="checkbox"
               />
               <span>

@@ -36,18 +36,20 @@ const TERMS_ID = "33333333-3333-4333-8333-333333333333";
 const TERMS_LABEL = "I have read and accept the Platform Terms of Use.";
 let termsPublished = true;
 let currentTermsId = TERMS_ID;
+let gtcId = "11111111-1111-4111-8111-111111111111";
 let registerBodies: Array<Record<string, unknown>> = [];
 
 beforeEach(() => {
   window.sessionStorage.clear();
   termsPublished = true;
   currentTermsId = TERMS_ID;
+  gtcId = "11111111-1111-4111-8111-111111111111";
   registerBodies = [];
   server.use(
     http.get("*/api/v1/documents/templates/current/", ({ request }) => {
       const category = new URL(request.url).searchParams.get("category");
       if (category === "registration") {
-        return HttpResponse.json(template("registration", "11111111-1111-4111-8111-111111111111", "General Terms & Conditions for Investors", "I accept the General Terms & Conditions for Investors."));
+        return HttpResponse.json(template("registration", gtcId, "General Terms & Conditions for Investors", "I accept the General Terms & Conditions for Investors."));
       }
       if (category === "risk_disclosure") {
         return HttpResponse.json(template("risk_disclosure", "22222222-2222-4222-8222-222222222222", "Risk disclosure", "I acknowledge possible capital loss."));
@@ -113,15 +115,20 @@ test("with no published Terms of Use there is no box and nothing is sent for the
   expect(registerBodies[0]).not.toHaveProperty("accepted_terms_of_use_checkbox_labels");
 }, 30_000);
 
-test("replacing the Terms with the same checkbox label requires a new acceptance", async () => {
+test("replacing either agreement with identical checkbox text clears its acceptance", async () => {
   const client = renderLiveApp(App, "/register");
   const box = await screen.findByRole("checkbox", { name: /I have read and accept the Platform Terms of Use\./ });
   fireEvent.click(box);
   expect(box).toBeChecked();
+  const generalBox = screen.getByRole("checkbox", { name: /I accept the General Terms/ });
+  fireEvent.click(generalBox);
+  expect(generalBox).toBeChecked();
+  gtcId = "55555555-5555-4555-8555-555555555555";
   currentTermsId = "44444444-4444-4444-8444-444444444444";
   await act(async () => {
     await client.invalidateQueries({ queryKey: getV1DocumentsTemplatesCurrentRetrieveQueryKey() });
   });
   await waitFor(() => expect(box).not.toBeChecked());
+  expect(generalBox).not.toBeChecked();
   expect(registerBodies).toHaveLength(0);
 });

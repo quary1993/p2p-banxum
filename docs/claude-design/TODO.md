@@ -1009,4 +1009,4 @@ Before launch, Claude Design should produce or implement:
 - Current first-version behavior: a last question "Country of tax residence" (a select with the registration countries and "Another country"). A Swiss-only project shows a short line under the amount ("Open only to investors whose tax residence is Switzerland (security on Swiss real estate)."), and Review & sign shows the server's text with a link to Declarations when the investor may not invest. The details of an Investment entry show "IAA reference" and "Assignment Effective Time". Add funds says "Transfer only from a bank account in your own name." The GTC page keeps the clause numbers of the document, and its unnumbered parts show no number.
 - Required design review: the place of the tax residence question; a designed badge for Swiss-only projects on the cards; the two new rows in the transaction details on a phone.
 - Priority: normal.
-
+- Follow-up (2026-12-08, important): verify the Swiss-only notice and disabled purchase button on phone and desktop for a resale buyer with no tax residence or a non-Swiss tax residence.

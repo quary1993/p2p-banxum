@@ -1905,6 +1905,12 @@ def test_a_swiss_only_loan_is_bought_on_resale_only_by_a_swiss_tax_resident(
     )
     # The flag is set while the loan is a draft; here it is set on the record directly.
     cast(Any, type(loan)).objects.filter(pk=loan.pk).update(swiss_tax_residents_only=True)
+    assert (
+        get_active_secondary_market_listing_detail(
+            actor=other_investor, listing_id=str(listing.id)
+        )["swiss_tax_residents_only"]
+        is True
+    )
     _declare_deposit(
         admin_user, other_investor, amount_minor=20_000_00, idempotency_key="swiss-only-deposit"
     )

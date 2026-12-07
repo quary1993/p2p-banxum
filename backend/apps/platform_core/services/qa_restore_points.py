@@ -77,8 +77,8 @@ def validate_snapshot_file(path: str | Path, *, migrations: list[str]) -> bytes:
     if manifest.get("sha256") != hashlib.sha256(content).hexdigest():
         raise ValueError("Snapshot checksum mismatch.")
     recorded = manifest.get("migrations")
-    # Older fixtures have no dismissal rows and no official-PDF link. The
-    # latter restores as NULL; no existing legal version or acceptance is rewritten.
+    # Only additive migrations whose missing fixture values are safe are listed.
+    # Never infer a tax residence or create a past acceptance on restore.
     compatible_pairs = (
         (
             "communications.0007_notification_clear_mark",
@@ -88,11 +88,26 @@ def validate_snapshot_file(path: str | Path, *, migrations: list[str]) -> bytes:
             "documents.0005_terms_of_use_fee_schedule_official_pdf",
             "documents.0004_alter_documentacceptanceevidence_category_and_more",
         ),
+        (
+            "documents.0006_contract_formation_record",
+            "documents.0005_terms_of_use_fee_schedule_official_pdf",
+        ),
+        ("documents.0007_privacy_notice_category", "documents.0006_contract_formation_record"),
+        (
+            "kyc_compliance.0011_swiss_tax_residence",
+            "kyc_compliance.0010_review_history_and_unique_rows",
+        ),
+        ("loans.0035_swiss_tax_residence", "loans.0034_loan_documents"),
     )
     if not isinstance(recorded, list) or not all(isinstance(item, str) for item in recorded):
         raise ValueError("Database schema changed since the snapshot was created.")
     missing = set(migrations).difference(recorded)
-    allowed = {addition for addition, parent in compatible_pairs if parent in recorded}
+    allowed = set(recorded)
+    for addition, parent in compatible_pairs:
+        if addition in recorded and parent not in recorded:
+            raise ValueError("Database schema changed since the snapshot was created.")
+        if addition in migrations and parent in allowed:
+            allowed.add(addition)
     if not missing <= allowed or recorded != [name for name in migrations if name not in missing]:
         raise ValueError("Database schema changed since the snapshot was created.")
     return content

@@ -180,7 +180,14 @@ def test_restores_legal_versions_from_before_official_pdfs(
     fixture_path.write_bytes(content)
     manifest = json.loads(manifest_path.read_bytes())
     manifest["sha256"] = hashlib.sha256(content).hexdigest()
-    manifest["migrations"].remove("documents.0005_terms_of_use_fee_schedule_official_pdf")
+    for migration in (
+        "documents.0005_terms_of_use_fee_schedule_official_pdf",
+        "documents.0006_contract_formation_record",
+        "documents.0007_privacy_notice_category",
+        "kyc_compliance.0011_swiss_tax_residence",
+        "loans.0035_swiss_tax_residence",
+    ):
+        manifest["migrations"].remove(migration)
     if before_clear_marks:
         manifest["migrations"].remove("communications.0007_notification_clear_mark")
     manifest_path.write_text(json.dumps(manifest))

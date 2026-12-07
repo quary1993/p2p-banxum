@@ -243,6 +243,7 @@ class SecondaryMarketLatestPublicNoteSerializer(serializers.Serializer[Any]):
 
 class SecondaryMarketBuyerListingDetailSerializer(SecondaryMarketBuyerListingSerializer):
     loan_title = serializers.CharField()
+    swiss_tax_residents_only = serializers.BooleanField(required=False)
     currency = serializers.CharField()
     product_type = serializers.CharField()
     originator_id = serializers.UUIDField(allow_null=True)

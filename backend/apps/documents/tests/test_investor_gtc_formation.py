@@ -9,6 +9,7 @@ reference are recorded, and the investor's copy in Documents is individualised w
 from __future__ import annotations
 
 import base64
+import hashlib
 import io
 from datetime import date
 from importlib import import_module
@@ -20,6 +21,7 @@ from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.db.models import Model
+from pypdf import PdfReader
 
 from backend.apps.documents import formation
 from backend.apps.documents.models import (
@@ -133,7 +135,11 @@ def test_admission_records_the_formation_and_the_copy_is_individualised(
     # Before admission: the Garanta events and the verified particulars are pending.
     pending = _copy_text(investor, acceptance)
     assert formation.PENDING_ADMISSION in pending
-    assert "Anna Muster" in pending
+    assert (
+        formation.formation_render_context(acceptance)["investor"]["full_name"]
+        == formation.PENDING_PARTY
+    )
+    assert "verified e-mail address and mobile number" not in pending
 
     case = KycVerificationCase.objects.create(
         user_id=investor.pk,
@@ -174,6 +180,23 @@ def test_admission_records_the_formation_and_the_copy_is_individualised(
         RenderDocumentAcceptanceArtifactCommand(actor=investor, acceptance_id=str(acceptance.id))
     )
     assert base64.b64decode(pdf.content).startswith(b"%PDF")
+    assert bytes(record.issued_pdf) == base64.b64decode(pdf.content)
+    assert hashlib.sha256(bytes(record.issued_pdf)).hexdigest() == record.issued_pdf_sha256
+    pages = PdfReader(io.BytesIO(bytes(record.issued_pdf))).pages
+    for number, page in enumerate(pages, start=1):
+        page_text = page.extract_text()
+        assert page_text.count("BANXUM accepted-document artifact") == 1
+        assert f"Page {number} of {len(pages)}" in page_text
+    investor.full_name = "Different profile name"  # type: ignore[attr-defined]
+    investor.save(update_fields=["full_name"])
+    assert (
+        render_document_acceptance_artifact(
+            RenderDocumentAcceptanceArtifactCommand(
+                actor=investor, acceptance_id=str(acceptance.id)
+            )
+        ).content
+        == pdf.content
+    )
     import os
 
     if os.environ.get("GTC_COPY_PATH"):
@@ -202,6 +225,25 @@ def test_an_account_without_a_gtc_acceptance_records_no_formation(
     investor.refresh_from_db()
     assert investor.status == "active"  # type: ignore[attr-defined]
     assert not ContractFormationRecord.objects.filter(user_id=investor.pk).exists()
+
+
+def test_missing_residence_or_legal_name_is_not_inferred(gtc: DocumentTemplateVersion) -> None:
+    investor = _investor()
+    acceptance = _accept(investor, gtc)
+    case = KycVerificationCase.objects.create(
+        user_id=investor.pk,
+        subject_reference=f"user:{investor.pk}",
+        workflow_id="wf",
+        vendor_data=f"user:{investor.pk}",
+        provider_environment="test",
+        status="approved",
+        verified_nationality="CH",
+        verified_address="12 High Street",
+    )
+    kyc_services._activate_user_after_kyc_approval(case, ActorRef.system())
+    context = formation.formation_render_context(acceptance)["investor"]
+    assert context["country"] == context["full_name"] == formation.MISSING_PARTY
+    assert context["address"] == "12 High Street"
 
 
 def test_the_zurich_time_has_the_record_format() -> None:

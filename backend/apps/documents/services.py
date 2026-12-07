@@ -31,6 +31,7 @@ from backend.apps.documents.markdown import (
 )
 from backend.apps.documents.models import (
     READ_ONLY_DOCUMENT_CATEGORIES,
+    ContractFormationRecord,
     DocumentAcceptanceEvidence,
     DocumentArtifactOutputFormat,
     DocumentArtifactPurpose,
@@ -109,7 +110,7 @@ CSV_CONTENT_TYPE = "text/csv; charset=utf-8"
 PDF_CONTENT_TYPE = "application/pdf"
 TEXT_CONTENT_ENCODING = "text"
 BASE64_CONTENT_ENCODING = "base64"
-DOCUMENT_ARTIFACT_RENDERER_VERSION = "document-artifact-renderer-v3"
+DOCUMENT_ARTIFACT_RENDERER_VERSION = "document-artifact-renderer-v4"
 CSV_FORMULA_PREFIXES = ("=", "+", "-", "@")
 CSV_FORMULA_LEADING_CHARS = ("\t", "\r", "\n")
 SYSTEM_SEED_ACTOR_ID = uuid.UUID("00000000-0000-0000-0000-000000000000")
@@ -1590,8 +1591,8 @@ def _pdf_color(color: tuple[int, int, int]) -> str:
 
 
 class _PdfDocumentCanvas:
-    def __init__(self) -> None:
-        self.pages: list[list[str]] = [[]]
+    def __init__(self, *, page: list[str] | None = None) -> None:
+        self.pages: list[list[str]] = [page if page is not None else []]
 
     @property
     def current(self) -> list[str]:
@@ -1763,6 +1764,7 @@ def _pdf_footer(
     acceptance_id: str = "",
     label: str = "",
 ) -> None:
+    canvas = _PdfDocumentCanvas(page=canvas.pages[page_number - 1])
     footer_y = 23.0
     canvas.line(
         x1=PDF_MARGIN_X,
@@ -2964,7 +2966,11 @@ def acceptance_disclosure_snapshot(acceptance: DocumentAcceptanceEvidence) -> di
     return snapshot
 
 
-def _acceptance_render_context(acceptance: DocumentAcceptanceEvidence) -> dict[str, Any]:
+def _acceptance_render_context(
+    acceptance: DocumentAcceptanceEvidence,
+    *,
+    formation_record: ContractFormationRecord | None = None,
+) -> dict[str, Any]:
     snapshot = dict(acceptance.data_snapshot or {})
     evidence = {
         "id": str(acceptance.id),
@@ -2988,9 +2994,19 @@ def _acceptance_render_context(acceptance: DocumentAcceptanceEvidence) -> dict[s
         # Investor GTC v3.37 clause 23.3: the individualised copy (party and formation record).
         merged = _deep_merge(
             merged,
-            import_module("backend.apps.documents.formation").formation_render_context(acceptance),
+            import_module("backend.apps.documents.formation").formation_render_context(
+                acceptance, formation_record
+            ),
         )
     return merged
+
+
+def render_formation_pdf(
+    acceptance: DocumentAcceptanceEvidence, formation: ContractFormationRecord
+) -> bytes:
+    context = _acceptance_render_context(acceptance, formation_record=formation)
+    body = _render_template_text(body=acceptance.template_version.body, context=context)
+    return _acceptance_pdf_bytes(acceptance=acceptance, rendered_body=body)
 
 
 def _acceptance_rows(
@@ -3753,7 +3769,19 @@ def render_document_acceptance_artifact(
         filename = f"{filename_base}.csv"
         encoded_content = content
     else:
-        pdf_bytes = _acceptance_pdf_bytes(acceptance=acceptance, rendered_body=rendered_body)
+        issued = (
+            ContractFormationRecord.objects.filter(acceptance_id=acceptance.pk)
+            .values_list("issued_pdf", "issued_pdf_sha256")
+            .first()
+            if acceptance.category == DocumentCategory.REGISTRATION
+            else None
+        )
+        if issued is not None:
+            pdf_bytes = bytes(issued[0])
+            if _content_sha256_bytes(pdf_bytes) != issued[1]:
+                raise DocumentValidationError("The archived agreement could not be verified.")
+        else:
+            pdf_bytes = _acceptance_pdf_bytes(acceptance=acceptance, rendered_body=rendered_body)
         content_bytes = pdf_bytes
         content_type = PDF_CONTENT_TYPE
         content_encoding = BASE64_CONTENT_ENCODING

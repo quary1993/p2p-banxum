@@ -18,6 +18,7 @@ import {
 } from "../../../api/generated/banxumApi";
 import { useT } from "../../../i18n";
 import { frozenActionReason, useFrozenAccount } from "../../../investorPortal/accountState";
+import { useComplianceBlock } from "../../../investorPortal/complianceBlock";
 import { isFixturePreview, useBalancesData, useLoanDetailData, useSecondaryListingDetailData } from "../../../investorPortal/data";
 import { formatDate, formatMoneyMinor, formatRateBps, useNumberFormat } from "../../../investorPortal/format";
 import { currentLoanPrincipalMinor, loanLtvBps } from "../../../investorPortal/portfolioCollateral";
@@ -84,6 +85,7 @@ function OfferPage({ detail, back, onMine, refetch, refreshing }: { detail: Seco
   const [helpOpen, setHelpOpen] = useState(false);
   const balances = useBalancesData().data;
   const frozenAccount = useFrozenAccount();
+  const compliance = useComplianceBlock(detail);
   // The loan's public detail adds what the listing does not carry: sector, project text, security
   // description and value (design: the offer page shows them like the opportunity page).
   const loanQuery = useLoanDetailData(detail.loan_id);
@@ -105,7 +107,7 @@ function OfferPage({ detail, back, onMine, refetch, refreshing }: { detail: Seco
     ? `${frozenActionReason(frozenAccount)} ${t("You can still review every offer.")}`
     : isReadonlyView()
       ? t("This is a read-only view. Offers can be reviewed, but purchases are disabled.")
-      : "";
+      : detail.swiss_tax_residents_only && compliance ? t(compliance.message) : "";
 
   return (
     <main className={PAGE_CLASS}>
@@ -142,6 +144,7 @@ function OfferPage({ detail, back, onMine, refetch, refreshing }: { detail: Seco
               </div>
             </div>
             <p className="l8-repayment">{repaymentText(detail.repayment_type, detail.payment_frequency)}</p>
+            {detail.swiss_tax_residents_only ? <p className="u33-invest-amount-hint">{t("Open only to investors whose tax residence is Switzerland (security on Swiss real estate).")}</p> : null}
             {story ? (
               <div className="l8-project-story">
                 <h2>{t("About this project")}</h2>
@@ -323,7 +326,7 @@ function OfferPage({ detail, back, onMine, refetch, refreshing }: { detail: Seco
         </div>
       </section>
       {helpOpen ? <ResaleHelpDialog onClose={() => setHelpOpen(false)} /> : null}
-      {buying ? <PurchaseDialog detail={detail} onClose={() => setBuying(false)} refetch={refetch} refreshing={refreshing} /> : null}
+      {buying && !blockedReason ? <PurchaseDialog detail={detail} onClose={() => setBuying(false)} refetch={refetch} refreshing={refreshing} /> : null}
     </main>
   );
 }

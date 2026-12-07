@@ -427,7 +427,13 @@ def _largest_remainder(total: int, exact: list[Decimal]) -> list[int]:
     floors = [int(value.to_integral_value(rounding=ROUND_FLOOR)) for value in exact]
     remainder = total - sum(floors)
     order = sorted(range(len(exact)), key=lambda index: (-(exact[index] - floors[index]), index))
-    for index in order[: max(0, remainder)]:
+    if not order:
+        return []
+    # Fractions acquired on resale can add several whole cents to one investor.
+    rounds, remainder = divmod(max(0, remainder), len(order))
+    if rounds:
+        floors = [value + rounds for value in floors]
+    for index in order[:remainder]:
         floors[index] += 1
     return floors
 
@@ -691,7 +697,10 @@ def transfer_fractions_on_resale(
         return {}
     if 0 < sold_principal_minor < seller_principal_before_minor:
         share = Decimal(sold_principal_minor) / Decimal(seller_principal_before_minor)
-        moved_interest, moved_penalty = interest * share, penalty * share
+        # Round the transferred quantity once at the precision of the two ledger rows.
+        quantum = Decimal("0.000000000001")
+        moved_interest = (interest * share).quantize(quantum, rounding=ROUND_HALF_UP)
+        moved_penalty = (penalty * share).quantize(quantum, rounding=ROUND_HALF_UP)
     else:
         moved_interest, moved_penalty = interest, penalty
     buyer_row, _ = InvestorDistributionFraction.objects.select_for_update().get_or_create(

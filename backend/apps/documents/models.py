@@ -290,6 +290,8 @@ class ContractFormationRecord(AppendOnlyModel):
     admission_actor_id = models.CharField(max_length=64)
     admission_reference = models.CharField(max_length=160)
     party_snapshot = models.JSONField(default=dict, blank=True)
+    issued_pdf = models.BinaryField()
+    issued_pdf_sha256 = models.CharField(max_length=64)
     created_at = PlatformDateTimeField(auto_now_add=True)
 
     class Meta:

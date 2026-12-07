@@ -3664,6 +3664,7 @@ def get_active_secondary_market_listing_detail(
         ),
         "purpose": str(loan.purpose),
         "collateral_type": str(loan.collateral_type),
+        "swiss_tax_residents_only": bool(loan.swiss_tax_residents_only),
         # QA 2026-12-04: "Annual interest rate" of the offer page. The rate of the loan as its
         # holder sees it: the loan rate, or the investor rate of a Loan Originator claim (the
         # borrower rate of a claim is underlying_interest_rate_bps). The buyer's return at

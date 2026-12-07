@@ -19,7 +19,6 @@ from django.db import IntegrityError, transaction
 from django.db.models import F, Model, Q
 from django.utils import timezone
 
-from backend.apps.kyc_compliance import declarations
 from backend.apps.kyc_compliance.models import (
     KycManualReviewDecision,
     KycManualReviewDecisionType,
@@ -1163,7 +1162,7 @@ def _activate_user_after_kyc_approval(case: KycVerificationCase, actor: ActorRef
     # contract formation; the Agreement takes effect at the later of it and the acceptance.
     import_module("backend.apps.documents.formation").record_contract_formation(
         user=user,
-        admitted_at=timezone.now(),
+        admitted_at=now_utc(),
         admission_actor=actor,
         admission_reference=f"KYC case {case.id}",
         party=_formation_party(case, user),
@@ -1175,8 +1174,8 @@ def _formation_party(case: KycVerificationCase, user: Any) -> dict[str, str]:
     company = str(getattr(user, "account_type", "")) == "legal_entity_lender_representative"
     address = str(case.verified_address or "").strip()
     last_part = address.replace("\n", ",").split(",")[-1] if address else ""
-    country = country_name(last_part) or country_name(case.verified_nationality)
-    person = str(case.verified_full_name or getattr(user, "full_name", "") or "").strip()
+    country = country_name(last_part)
+    person = str(case.verified_full_name or "").strip()
     party = {
         "category": "Legal entity" if company else "Natural person",
         "full_name": person,
@@ -1189,16 +1188,15 @@ def _formation_party(case: KycVerificationCase, user: Any) -> dict[str, str]:
         "accepting_person": "The investor personally",
     }
     if company:
-        declaration = declarations.latest_declaration(user.pk)
-        details = dict(getattr(declaration, "company_details", None) or {})
-        representative = str(details.get("representative_name") or person).strip()
-        authority = str(details.get("representative_authority") or "").strip()
+        # Corporate KYB is offline. The representative's identity is not company evidence.
         party.update(
             {
-                "full_name": str(details.get("company_name") or person).strip(),
-                "birth_date_or_registration": "Recorded in the KYB file",
-                "representative": ", ".join(part for part in (representative, authority) if part),
-                "accepting_person": f"{representative} (authorised representative)",
+                "full_name": "",
+                "birth_date_or_registration": "",
+                "address": "",
+                "country": "",
+                "representative": person,
+                "accepting_person": person,
             }
         )
     return {key: value for key, value in party.items() if value}

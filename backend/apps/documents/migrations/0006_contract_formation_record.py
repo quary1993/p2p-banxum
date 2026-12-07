@@ -57,7 +57,7 @@ def uninstall_append_only_guard(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('documents', '0005_legal_document_types_official_pdf'),
+        ('documents', '0005_terms_of_use_fee_schedule_official_pdf'),
     ]
 
     operations = [
@@ -74,6 +74,8 @@ class Migration(migrations.Migration):
                 ('admission_actor_id', models.CharField(max_length=64)),
                 ('admission_reference', models.CharField(max_length=160)),
                 ('party_snapshot', models.JSONField(blank=True, default=dict)),
+                ('issued_pdf', models.BinaryField()),
+                ('issued_pdf_sha256', models.CharField(max_length=64)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('acceptance', models.OneToOneField(on_delete=django.db.models.deletion.PROTECT, related_name='contract_formation', to='documents.documentacceptanceevidence')),
                 ('template_version', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='contract_formations', to='documents.documenttemplateversion')),

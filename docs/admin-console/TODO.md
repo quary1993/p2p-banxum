@@ -496,4 +496,4 @@ Each entry should include:
 - Required admin-console improvement: the contract formation record (reference, Contract Effective Time) in the investor's file; a filter of Swiss-only loans in the loan list.
 - Manual check (important): create a draft with the box ticked and publish it; an investor whose declaration says Germany sees the rule on the project page and cannot confirm the order (the server refuses it too); an investor with Switzerland can invest. Approve a new investor's KYC, then open Documents > the GTC: the PDF shows the verified name, the address, the times and the reference.
 - Priority: important.
-
+- Check (2026-12-08): after admission, repeated downloads must have the same SHA-256. Do not infer a verified address from nationality.

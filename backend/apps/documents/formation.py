@@ -12,6 +12,7 @@ The individualised PDF in the investor's Documents is the accepted version rende
 
 from __future__ import annotations
 
+import hashlib
 from datetime import datetime
 from typing import Any, cast
 from zoneinfo import ZoneInfo
@@ -33,9 +34,8 @@ REGISTRATION_CONTEXT_TYPE = "registration"
 LEGAL_ENTITY_ACCOUNT_TYPE = "legal_entity_lender_representative"
 PENDING_ADMISSION = "Pending: recorded when Garanta admits the account"
 PENDING_PARTY = "Pending: taken from the verified identity at admission"
-ACCEPTANCE_METHOD = (
-    "authenticated platform registration (verified e-mail address and mobile number)"
-)
+MISSING_PARTY = "Not recorded in the verified details"
+ACCEPTANCE_METHOD = "electronic checkbox acceptance during platform registration"
 
 
 def zurich_time(value: datetime | None) -> str:
@@ -89,28 +89,37 @@ def record_contract_formation(
     returns the first record). None when the account accepted no GTC at registration."""
     with transaction.atomic():
         acceptance = registration_acceptance(user.pk)
-        if acceptance is None:
+        if acceptance is None or "{{formation." not in acceptance.template_version.body:
             return None
-        existing = ContractFormationRecord.objects.filter(acceptance=acceptance).first()
+        # Serialize admission for this specific acceptance without locking a nullable join.
+        DocumentAcceptanceEvidence.objects.select_for_update().only("id").get(pk=acceptance.pk)
+        existing = (
+            ContractFormationRecord.objects.defer("issued_pdf")
+            .filter(acceptance=acceptance)
+            .first()
+        )
         if existing is not None:
             return cast(ContractFormationRecord, existing)
         effective_at = max(acceptance.accepted_at, admitted_at)
-        record = cast(
-            ContractFormationRecord,
-            ContractFormationRecord.objects.create(
-                user_id=user.pk,
-                acceptance=acceptance,
-                template_version=acceptance.template_version,
-                reference=_reference(user, acceptance),
-                accepted_at=acceptance.accepted_at,
-                admitted_at=admitted_at,
-                contract_effective_at=effective_at,
-                admission_actor_type=admission_actor.actor_type,
-                admission_actor_id=admission_actor.actor_id,
-                admission_reference=admission_reference,
-                party_snapshot=dict(party),
-            ),
+        record = ContractFormationRecord(
+            user_id=user.pk,
+            acceptance=acceptance,
+            template_version=acceptance.template_version,
+            reference=_reference(user, acceptance),
+            accepted_at=acceptance.accepted_at,
+            admitted_at=admitted_at,
+            contract_effective_at=effective_at,
+            admission_actor_type=admission_actor.actor_type,
+            admission_actor_id=admission_actor.actor_id,
+            admission_reference=admission_reference,
+            party_snapshot={**party, "account_id": account_id(user)},
         )
+        from backend.apps.documents.services import render_formation_pdf
+
+        issued = render_formation_pdf(acceptance, record)
+        record.issued_pdf = issued
+        record.issued_pdf_sha256 = hashlib.sha256(issued).hexdigest()
+        record.save(force_insert=True)
         record_audit_event(
             AuditCommand(
                 actor=admission_actor,
@@ -137,34 +146,43 @@ def _approval_authority(record: ContractFormationRecord) -> str:
     return f"{method} / {record.admission_reference}"
 
 
-def formation_render_context(acceptance: DocumentAcceptanceEvidence) -> dict[str, Any]:
+def formation_render_context(
+    acceptance: DocumentAcceptanceEvidence, record: ContractFormationRecord | None = None
+) -> dict[str, Any]:
     """The ``investor`` and ``formation`` variables of an accepted GTC version.
 
     Before admission the Garanta events say "pending"; the party particulars come from the
     verified identity, so they are pending too until admission.
     """
-    record = cast(
-        ContractFormationRecord | None,
-        ContractFormationRecord.objects.filter(acceptance_id=acceptance.pk).first(),
-    )
+    if record is None:
+        record = (
+            ContractFormationRecord.objects.defer("issued_pdf")
+            .filter(acceptance_id=acceptance.pk)
+            .first()
+        )
     user = get_user_model().objects.filter(pk=acceptance.user_id).first()
     party = dict(record.party_snapshot or {}) if record is not None else {}
-    company = str(getattr(user, "account_type", "")) == LEGAL_ENTITY_ACCOUNT_TYPE
-    account = account_id(user) if user is not None else str(acceptance.user_id)[:8].upper()
-    full_name = party.get("full_name") or str(getattr(user, "full_name", "") or "")
+    company = (
+        party.get("category") == "Legal entity"
+        if record
+        else str(getattr(user, "account_type", "")) == LEGAL_ENTITY_ACCOUNT_TYPE
+    )
+    missing = MISSING_PARTY if record else PENDING_PARTY
+    account = party.get("account_id") or (
+        account_id(user) if user is not None else str(acceptance.user_id)[:8].upper()
+    )
     version = version_label(acceptance)
     source = acceptance.template_version
     labels = [str(label) for label in acceptance.accepted_checkbox_labels or []]
     investor = {
         "category": party.get("category") or ("Legal entity" if company else "Natural person"),
-        "full_name": full_name,
-        "birth_date_or_registration": party.get("birth_date_or_registration") or PENDING_PARTY,
-        "address": party.get("address") or PENDING_PARTY,
-        "country": party.get("country") or PENDING_PARTY,
-        "representative": party.get("representative")
-        or (PENDING_PARTY if company else "Not applicable"),
+        "full_name": party.get("full_name") or missing,
+        "birth_date_or_registration": party.get("birth_date_or_registration") or missing,
+        "address": party.get("address") or missing,
+        "country": party.get("country") or missing,
+        "representative": party.get("representative") or (missing if company else "Not applicable"),
         "accepting_person": party.get("accepting_person")
-        or (PENDING_PARTY if company else "The investor personally"),
+        or (missing if company else "The investor personally"),
         "account_id": account,
     }
     formation = {
@@ -183,10 +201,11 @@ def formation_render_context(acceptance: DocumentAcceptanceEvidence) -> dict[str
         "approved_at": zurich_time(record.admitted_at) if record else PENDING_ADMISSION,
         "effective_at": zurich_time(record.contract_effective_at) if record else PENDING_ADMISSION,
         "reference": record.reference if record else PENDING_ADMISSION,
-        "pdf_generated_at": zurich_time(timezone.now()),
+        "pdf_generated_at": zurich_time(record.admitted_at if record else timezone.now()),
         "pdf_evidence": (
-            "The SHA-256 of this copy is kept in its archived download record, linked to "
-            f"source version {source.pk}"
+            f"Archive {record.pk}, source version {source.pk}. "
+            "The archive retains the PDF and its SHA-256."
+            if record else PENDING_ADMISSION
         ),
     }
     return {"investor": investor, "formation": formation}
