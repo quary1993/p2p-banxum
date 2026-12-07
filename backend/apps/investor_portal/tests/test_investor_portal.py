@@ -843,7 +843,7 @@ def test_investor_documents_and_acceptance_download_are_self_scoped(
     own_document = next(
         item for item in listing["documents"] if item["id"] == str(own_acceptance.pk)
     )
-    assert own_document["title"] == "Lender user agreement"
+    assert own_document["title"] == "Registration terms"
     assert own_document["generated_on_request"] is True
     assert own_document["output_formats"] == ["pdf", "csv"]
     assert str(other_acceptance.pk) not in {item["id"] for item in listing["documents"]}

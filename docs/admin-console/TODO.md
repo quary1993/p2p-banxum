@@ -480,3 +480,12 @@ Each entry should include:
 - Required admin-console improvement: none known. The server accepts 0% to 100% for the loan record (owner decision: no server limit); only the form and the disbursement check limit the fee to 10%.
 - Manual check: create a loan draft with 2.5%; Edit shows 2.5, and the payout panel shows a success fee of 2.5%. Enter 12: the form shows the message and "Create loan draft" or "Save loan changes" is disabled. Publish the loan: the field is read-only.
 - Priority: normal.
+
+## 2026-12-07: Official PDF of a document version, Terms of Use and Fee Schedule
+
+- Screen or component: Superadmin settings > Document templates (`AdminModulePanels.tsx`: `SettingsPanel`, `DocumentTemplateForm`).
+- Current first-version behavior: the category list has "platform_terms_of_use" and "fee_schedule". "Create version" has "Official PDF" (optional): the PDF is uploaded first, then the version names it. The list shows the PDF name and the start of its SHA-256 ("Made by the platform" when there is none). The publish confirmation shows the PDF and its full SHA-256. The Fee Schedule has no checkbox labels.
+- Required admin-console improvement: an import from the `docs/legal/<folder>` files (today the superadmin copies the title, the text and the labels, or runs `publish_legal_document` on the server); a preview of the PDF before publication; the category names in plain words in the list.
+- Manual check (important): publish the Terms of Use from `docs/legal/platform-terms-of-use` (Create version with the PDF and "Publish immediately"). Open `/legal/terms`: the page shows the title and the text with no version or date, and "Download PDF" gives the same file (compare the SHA-256). Register a new investor: the Terms of Use box is required and Documents lists the accepted Terms of Use by title.
+- Priority: important.
+

@@ -106,7 +106,7 @@ export function InvestmentDocuments({
                 <NiIcon className="me-2" name="file-pdf" />
                 {document.template_title || document.title}
                 <div className="sub-text">
-                  {t("Accepted by you on {date} · Version {version}", { date: formatDate(document.date), version: document.version.replace(/^v/i, "") })}
+                  {t("Accepted by you on {date}", { date: formatDate(document.date) })}
                 </div>
               </div>
               <div className="rid-document-actions">

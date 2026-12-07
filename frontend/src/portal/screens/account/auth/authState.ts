@@ -83,6 +83,8 @@ export type RegisterFlowState = {
   residenceCountry: string;
   terms: boolean;
   registrationAcceptedLabels: string[];
+  /** 2026-12-07: the Platform Terms of Use box (shown when a version is published). */
+  termsOfUse: boolean;
   risk: boolean;
   marketing: boolean;
   emailLoginSent: boolean;
@@ -105,6 +107,7 @@ export function defaultRegisterFlowState(preview?: RegisterPreviewDefaults): Reg
     residenceCountry: "Switzerland",
     terms: false,
     registrationAcceptedLabels: [],
+    termsOfUse: false,
     risk: false,
     marketing: false,
     emailLoginSent: false,

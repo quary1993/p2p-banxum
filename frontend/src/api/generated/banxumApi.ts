@@ -1759,6 +1759,8 @@ export interface BorrowerRepaymentRecordResponse {
  * * `secondary_market_purchase` - Secondary-market purchase
  * * `secondary_market_listing` - Secondary-market listing
  * * `risk_disclosure` - Risk disclosure
+ * * `platform_terms_of_use` - Platform terms of use
+ * * `fee_schedule` - Fee schedule
  */
 export type CategoryEnum = typeof CategoryEnum[keyof typeof CategoryEnum];
 
@@ -1769,6 +1771,8 @@ export const CategoryEnum = {
   secondary_market_purchase: 'secondary_market_purchase',
   secondary_market_listing: 'secondary_market_listing',
   risk_disclosure: 'risk_disclosure',
+  platform_terms_of_use: 'platform_terms_of_use',
+  fee_schedule: 'fee_schedule',
 } as const;
 
 /**
@@ -2336,6 +2340,18 @@ export interface DocumentTemplate {
   updated_at: string;
 }
 
+export interface DocumentTemplatePdf {
+  id: number;
+  original_filename: string;
+  size_bytes: number;
+  checksum_sha256: string;
+  scan_status: string;
+}
+
+export interface DocumentTemplatePdfUploadRequest {
+  file: string;
+}
+
 export interface DocumentTemplatePreviewArtifactResponse {
   template_version_id: string;
   category: string;
@@ -2365,6 +2381,7 @@ export interface DocumentTemplateVersion {
   published_at: string | null;
   legal_review_reference: string;
   metadata: unknown;
+  readonly document_pdf: DocumentTemplatePdf | null;
   created_at: string;
   updated_at: string;
 }
@@ -2387,6 +2404,8 @@ export interface DocumentTemplateVersionCreateRequest {
   legal_review_reference?: string;
   metadata?: unknown;
   note?: string;
+  /** @nullable */
+  document_pdf_file_id?: number | null;
 }
 
 export interface DocumentTemplateVersionPublishRequest {
@@ -5533,6 +5552,8 @@ export interface NaturalPersonRegistrationRequest {
   risk_document_template_version_id?: string;
   accepted_checkbox_labels?: string[];
   accepted_risk_checkbox_labels?: string[];
+  terms_of_use_document_template_version_id?: string;
+  accepted_terms_of_use_checkbox_labels?: string[];
   /** @maxLength 160 */
   document_idempotency_key?: string;
   /** @maxLength 160 */
@@ -6793,6 +6814,7 @@ export interface PublicDocumentTemplateVersion {
   content_hash: string;
   /** @nullable */
   published_at: string | null;
+  readonly has_official_pdf: boolean;
 }
 
 /**
@@ -9025,6 +9047,8 @@ export type V1DocumentsAdminTemplatesVersionsListParams = {
  * * `secondary_market_purchase` - Secondary-market purchase
  * * `secondary_market_listing` - Secondary-market listing
  * * `risk_disclosure` - Risk disclosure
+ * * `platform_terms_of_use` - Platform terms of use
+ * * `fee_schedule` - Fee schedule
  * @minLength 1
  */
 category: V1DocumentsAdminTemplatesVersionsListCategory;
@@ -9058,6 +9082,8 @@ export const V1DocumentsAdminTemplatesVersionsListCategory = {
   secondary_market_purchase: 'secondary_market_purchase',
   secondary_market_listing: 'secondary_market_listing',
   risk_disclosure: 'risk_disclosure',
+  platform_terms_of_use: 'platform_terms_of_use',
+  fee_schedule: 'fee_schedule',
 } as const;
 
 export type V1DocumentsTemplatesCurrentRetrieveParams = {
@@ -9067,6 +9093,8 @@ export type V1DocumentsTemplatesCurrentRetrieveParams = {
  * * `secondary_market_purchase` - Secondary-market purchase
  * * `secondary_market_listing` - Secondary-market listing
  * * `risk_disclosure` - Risk disclosure
+ * * `platform_terms_of_use` - Platform terms of use
+ * * `fee_schedule` - Fee schedule
  * @minLength 1
  */
 category: V1DocumentsTemplatesCurrentRetrieveCategory;
@@ -9091,6 +9119,8 @@ export const V1DocumentsTemplatesCurrentRetrieveCategory = {
   secondary_market_purchase: 'secondary_market_purchase',
   secondary_market_listing: 'secondary_market_listing',
   risk_disclosure: 'risk_disclosure',
+  platform_terms_of_use: 'platform_terms_of_use',
+  fee_schedule: 'fee_schedule',
 } as const;
 
 export type V1DocumentsTemplatesCurrentArtifactRetrieveParams = {
@@ -9100,6 +9130,8 @@ export type V1DocumentsTemplatesCurrentArtifactRetrieveParams = {
  * * `secondary_market_purchase` - Secondary-market purchase
  * * `secondary_market_listing` - Secondary-market listing
  * * `risk_disclosure` - Risk disclosure
+ * * `platform_terms_of_use` - Platform terms of use
+ * * `fee_schedule` - Fee schedule
  * @minLength 1
  */
 category: V1DocumentsTemplatesCurrentArtifactRetrieveCategory;
@@ -9124,6 +9156,8 @@ export const V1DocumentsTemplatesCurrentArtifactRetrieveCategory = {
   secondary_market_purchase: 'secondary_market_purchase',
   secondary_market_listing: 'secondary_market_listing',
   risk_disclosure: 'risk_disclosure',
+  platform_terms_of_use: 'platform_terms_of_use',
+  fee_schedule: 'fee_schedule',
 } as const;
 
 export type V1EntitiesAdminBorrowersListParams = {
@@ -16395,6 +16429,79 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getV1DocumentsAcceptancesArtifactCreateMutationOptions(options), queryClient);
+    }
+
+export const getV1DocumentsAdminTemplatesPdfCreateUrl = () => {
+
+
+
+
+  return `/api/v1/documents/admin/templates/pdf/`
+}
+
+/**
+ * 2026-12-07: the official PDF of a document version, uploaded before the version.
+ */
+export const v1DocumentsAdminTemplatesPdfCreate = async (documentTemplatePdfUploadRequest: DocumentTemplatePdfUploadRequest, options?: Parameters<typeof httpClient>[1]): Promise<DocumentTemplatePdf> => {
+    const formData = new FormData();
+formData.append(`file`, documentTemplatePdfUploadRequest.file);
+
+  return httpClient<DocumentTemplatePdf>(getV1DocumentsAdminTemplatesPdfCreateUrl(),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getV1DocumentsAdminTemplatesPdfCreateMutationKey = () => ['v1DocumentsAdminTemplatesPdfCreate'] as const;
+
+export const getV1DocumentsAdminTemplatesPdfCreateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof v1DocumentsAdminTemplatesPdfCreate>>, TError,V1DocumentsAdminTemplatesPdfCreateMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof v1DocumentsAdminTemplatesPdfCreate>>, TError,V1DocumentsAdminTemplatesPdfCreateMutationVariables, TContext> => {
+
+const mutationKey = getV1DocumentsAdminTemplatesPdfCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof v1DocumentsAdminTemplatesPdfCreate>>, V1DocumentsAdminTemplatesPdfCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  v1DocumentsAdminTemplatesPdfCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type V1DocumentsAdminTemplatesPdfCreateMutationResult = NonNullable<Awaited<ReturnType<typeof v1DocumentsAdminTemplatesPdfCreate>>>
+    export type V1DocumentsAdminTemplatesPdfCreateMutationBody = DocumentTemplatePdfUploadRequest
+    export type V1DocumentsAdminTemplatesPdfCreateMutationError = unknown
+    export type V1DocumentsAdminTemplatesPdfCreateMutationVariables = {data: DocumentTemplatePdfUploadRequest}
+
+    export const useV1DocumentsAdminTemplatesPdfCreate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof v1DocumentsAdminTemplatesPdfCreate>>, TError,V1DocumentsAdminTemplatesPdfCreateMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof v1DocumentsAdminTemplatesPdfCreate>>,
+        TError,
+        V1DocumentsAdminTemplatesPdfCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getV1DocumentsAdminTemplatesPdfCreateMutationOptions(options), queryClient);
     }
 
 export const getV1DocumentsAdminTemplatesVersionsListUrl = (params: V1DocumentsAdminTemplatesVersionsListParams,) => {
@@ -34542,13 +34649,15 @@ export const getV1DocumentsAcceptancesCreateResponseMock = (overrideResponse: Pa
 
 export const getV1DocumentsAcceptancesArtifactCreateResponseMock = (overrideResponse: Partial<Extract<DocumentArtifactResponse, object>> = {}): DocumentArtifactResponse => ({rendered_artifact_id: faker.string.uuid(), content_type: faker.string.alpha({length: {min: 10, max: 20}}), filename: faker.string.alpha({length: {min: 10, max: 20}}), content_encoding: faker.string.alpha({length: {min: 10, max: 20}}), content: faker.string.alpha({length: {min: 10, max: 20}}), content_sha256: faker.string.alpha({length: {min: 10, max: 20}}), manifest: {}, ...overrideResponse})
 
-export const getV1DocumentsAdminTemplatesVersionsListResponseMock = (): DocumentTemplateVersion[] => (Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), template: {id: faker.string.uuid(), category: faker.string.alpha({length: {min: 10, max: 20}}), template_key: faker.string.alpha({length: {min: 10, max: 20}}), language: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.string.alpha({length: {min: 10, max: 20}}), current_published_version_id: faker.helpers.arrayElement([faker.string.uuid(), null]), created_by_superadmin_id: faker.string.uuid(), updated_by_superadmin_id: faker.helpers.arrayElement([faker.string.uuid(), null]), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z'}, version_number: faker.number.int(), status: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), body: faker.string.alpha({length: {min: 10, max: 20}}), checkbox_labels: {}, variable_schema: {}, content_hash: faker.string.alpha({length: {min: 10, max: 20}}), created_by_superadmin_id: faker.string.uuid(), source_version_id: faker.helpers.arrayElement([faker.string.uuid(), null]), published_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), legal_review_reference: faker.string.alpha({length: {min: 10, max: 20}}), metadata: {}, created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z'})))
+export const getV1DocumentsAdminTemplatesPdfCreateResponseMock = (overrideResponse: Partial<Extract<DocumentTemplatePdf, object>> = {}): DocumentTemplatePdf => ({id: faker.number.int(), original_filename: faker.string.alpha({length: {min: 10, max: 20}}), size_bytes: faker.number.int(), checksum_sha256: faker.string.alpha({length: {min: 10, max: 20}}), scan_status: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
 
-export const getV1DocumentsAdminTemplatesVersionsCreateResponseMock = (overrideResponse: Partial<Extract<DocumentTemplateVersion, object>> = {}): DocumentTemplateVersion => ({id: faker.string.uuid(), template: {id: faker.string.uuid(), category: faker.string.alpha({length: {min: 10, max: 20}}), template_key: faker.string.alpha({length: {min: 10, max: 20}}), language: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.string.alpha({length: {min: 10, max: 20}}), current_published_version_id: faker.helpers.arrayElement([faker.string.uuid(), null]), created_by_superadmin_id: faker.string.uuid(), updated_by_superadmin_id: faker.helpers.arrayElement([faker.string.uuid(), null]), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z'}, version_number: faker.number.int(), status: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), body: faker.string.alpha({length: {min: 10, max: 20}}), checkbox_labels: {}, variable_schema: {}, content_hash: faker.string.alpha({length: {min: 10, max: 20}}), created_by_superadmin_id: faker.string.uuid(), source_version_id: faker.helpers.arrayElement([faker.string.uuid(), null]), published_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), legal_review_reference: faker.string.alpha({length: {min: 10, max: 20}}), metadata: {}, created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z', ...overrideResponse})
+export const getV1DocumentsAdminTemplatesVersionsListResponseMock = (): DocumentTemplateVersion[] => (Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), template: {id: faker.string.uuid(), category: faker.string.alpha({length: {min: 10, max: 20}}), template_key: faker.string.alpha({length: {min: 10, max: 20}}), language: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.string.alpha({length: {min: 10, max: 20}}), current_published_version_id: faker.helpers.arrayElement([faker.string.uuid(), null]), created_by_superadmin_id: faker.string.uuid(), updated_by_superadmin_id: faker.helpers.arrayElement([faker.string.uuid(), null]), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z'}, version_number: faker.number.int(), status: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), body: faker.string.alpha({length: {min: 10, max: 20}}), checkbox_labels: {}, variable_schema: {}, content_hash: faker.string.alpha({length: {min: 10, max: 20}}), created_by_superadmin_id: faker.string.uuid(), source_version_id: faker.helpers.arrayElement([faker.string.uuid(), null]), published_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), legal_review_reference: faker.string.alpha({length: {min: 10, max: 20}}), metadata: {}, document_pdf: faker.helpers.arrayElement([{id: faker.number.int(), original_filename: faker.string.alpha({length: {min: 10, max: 20}}), size_bytes: faker.number.int(), checksum_sha256: faker.string.alpha({length: {min: 10, max: 20}}), scan_status: faker.string.alpha({length: {min: 10, max: 20}})},null,]), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z'})))
 
-export const getV1DocumentsAdminTemplatesVersionsPublishCreateResponseMock = (overrideResponse: Partial<Extract<DocumentTemplateVersion, object>> = {}): DocumentTemplateVersion => ({id: faker.string.uuid(), template: {id: faker.string.uuid(), category: faker.string.alpha({length: {min: 10, max: 20}}), template_key: faker.string.alpha({length: {min: 10, max: 20}}), language: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.string.alpha({length: {min: 10, max: 20}}), current_published_version_id: faker.helpers.arrayElement([faker.string.uuid(), null]), created_by_superadmin_id: faker.string.uuid(), updated_by_superadmin_id: faker.helpers.arrayElement([faker.string.uuid(), null]), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z'}, version_number: faker.number.int(), status: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), body: faker.string.alpha({length: {min: 10, max: 20}}), checkbox_labels: {}, variable_schema: {}, content_hash: faker.string.alpha({length: {min: 10, max: 20}}), created_by_superadmin_id: faker.string.uuid(), source_version_id: faker.helpers.arrayElement([faker.string.uuid(), null]), published_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), legal_review_reference: faker.string.alpha({length: {min: 10, max: 20}}), metadata: {}, created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z', ...overrideResponse})
+export const getV1DocumentsAdminTemplatesVersionsCreateResponseMock = (overrideResponse: Partial<Extract<DocumentTemplateVersion, object>> = {}): DocumentTemplateVersion => ({id: faker.string.uuid(), template: {id: faker.string.uuid(), category: faker.string.alpha({length: {min: 10, max: 20}}), template_key: faker.string.alpha({length: {min: 10, max: 20}}), language: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.string.alpha({length: {min: 10, max: 20}}), current_published_version_id: faker.helpers.arrayElement([faker.string.uuid(), null]), created_by_superadmin_id: faker.string.uuid(), updated_by_superadmin_id: faker.helpers.arrayElement([faker.string.uuid(), null]), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z'}, version_number: faker.number.int(), status: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), body: faker.string.alpha({length: {min: 10, max: 20}}), checkbox_labels: {}, variable_schema: {}, content_hash: faker.string.alpha({length: {min: 10, max: 20}}), created_by_superadmin_id: faker.string.uuid(), source_version_id: faker.helpers.arrayElement([faker.string.uuid(), null]), published_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), legal_review_reference: faker.string.alpha({length: {min: 10, max: 20}}), metadata: {}, document_pdf: faker.helpers.arrayElement([{id: faker.number.int(), original_filename: faker.string.alpha({length: {min: 10, max: 20}}), size_bytes: faker.number.int(), checksum_sha256: faker.string.alpha({length: {min: 10, max: 20}}), scan_status: faker.string.alpha({length: {min: 10, max: 20}})},null,]), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z', ...overrideResponse})
 
-export const getV1DocumentsTemplatesCurrentRetrieveResponseMock = (overrideResponse: Partial<Extract<PublicDocumentTemplateVersion, object>> = {}): PublicDocumentTemplateVersion => ({id: faker.string.uuid(), category: faker.string.alpha({length: {min: 10, max: 20}}), template_key: faker.string.alpha({length: {min: 10, max: 20}}), language: faker.string.alpha({length: {min: 10, max: 20}}), version_number: faker.number.int(), title: faker.string.alpha({length: {min: 10, max: 20}}), body: faker.string.alpha({length: {min: 10, max: 20}}), checkbox_labels: {}, content_hash: faker.string.alpha({length: {min: 10, max: 20}}), published_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), ...overrideResponse})
+export const getV1DocumentsAdminTemplatesVersionsPublishCreateResponseMock = (overrideResponse: Partial<Extract<DocumentTemplateVersion, object>> = {}): DocumentTemplateVersion => ({id: faker.string.uuid(), template: {id: faker.string.uuid(), category: faker.string.alpha({length: {min: 10, max: 20}}), template_key: faker.string.alpha({length: {min: 10, max: 20}}), language: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.string.alpha({length: {min: 10, max: 20}}), current_published_version_id: faker.helpers.arrayElement([faker.string.uuid(), null]), created_by_superadmin_id: faker.string.uuid(), updated_by_superadmin_id: faker.helpers.arrayElement([faker.string.uuid(), null]), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z'}, version_number: faker.number.int(), status: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), body: faker.string.alpha({length: {min: 10, max: 20}}), checkbox_labels: {}, variable_schema: {}, content_hash: faker.string.alpha({length: {min: 10, max: 20}}), created_by_superadmin_id: faker.string.uuid(), source_version_id: faker.helpers.arrayElement([faker.string.uuid(), null]), published_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), legal_review_reference: faker.string.alpha({length: {min: 10, max: 20}}), metadata: {}, document_pdf: faker.helpers.arrayElement([{id: faker.number.int(), original_filename: faker.string.alpha({length: {min: 10, max: 20}}), size_bytes: faker.number.int(), checksum_sha256: faker.string.alpha({length: {min: 10, max: 20}}), scan_status: faker.string.alpha({length: {min: 10, max: 20}})},null,]), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z', ...overrideResponse})
+
+export const getV1DocumentsTemplatesCurrentRetrieveResponseMock = (overrideResponse: Partial<Extract<PublicDocumentTemplateVersion, object>> = {}): PublicDocumentTemplateVersion => ({id: faker.string.uuid(), category: faker.string.alpha({length: {min: 10, max: 20}}), template_key: faker.string.alpha({length: {min: 10, max: 20}}), language: faker.string.alpha({length: {min: 10, max: 20}}), version_number: faker.number.int(), title: faker.string.alpha({length: {min: 10, max: 20}}), body: faker.string.alpha({length: {min: 10, max: 20}}), checkbox_labels: {}, content_hash: faker.string.alpha({length: {min: 10, max: 20}}), published_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), has_official_pdf: faker.datatype.boolean(), ...overrideResponse})
 
 export const getV1DocumentsTemplatesCurrentArtifactRetrieveResponseMock = (overrideResponse: Partial<Extract<DocumentTemplatePreviewArtifactResponse, object>> = {}): DocumentTemplatePreviewArtifactResponse => ({template_version_id: faker.string.uuid(), category: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), version_number: faker.number.int(), content_hash: faker.string.alpha({length: {min: 10, max: 20}}), content_type: faker.string.alpha({length: {min: 10, max: 20}}), content_encoding: faker.string.alpha({length: {min: 10, max: 20}}), filename: faker.string.alpha({length: {min: 10, max: 20}}), content: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
 
@@ -35943,6 +36052,18 @@ export const getV1DocumentsAcceptancesArtifactCreateMockHandler = (overrideRespo
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getV1DocumentsAcceptancesArtifactCreateResponseMock(),
       { status: 200
+      })
+  }, options)
+}
+
+export const getV1DocumentsAdminTemplatesPdfCreateMockHandler = (overrideResponse?: DocumentTemplatePdf | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<DocumentTemplatePdf> | DocumentTemplatePdf), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/documents/admin/templates/pdf/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getV1DocumentsAdminTemplatesPdfCreateResponseMock(),
+      { status: 201
       })
   }, options)
 }
@@ -38578,6 +38699,7 @@ export const getBanxumApiMock = () => [
   getV1AuthSignInHistoryRetrieveMockHandler(),
   getV1DocumentsAcceptancesCreateMockHandler(),
   getV1DocumentsAcceptancesArtifactCreateMockHandler(),
+  getV1DocumentsAdminTemplatesPdfCreateMockHandler(),
   getV1DocumentsAdminTemplatesVersionsListMockHandler(),
   getV1DocumentsAdminTemplatesVersionsCreateMockHandler(),
   getV1DocumentsAdminTemplatesVersionsPublishCreateMockHandler(),

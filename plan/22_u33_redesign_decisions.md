@@ -1162,3 +1162,20 @@ Asked and answered in the session of 2026-12-07; details in `IMPLEMENTATION_PLAN
 | Borrower success fee in the console | Added. "Borrower success fee (%)" in "Create loan draft" (standard 2%) and in "Edit loan". The form accepts 0% to 10% with at most 2 decimals. It can change while the loan is a draft and is read-only after publication. |
 | Resale rate of a Loan Originator claim | Kept as it is. No change. |
 | Swiss UID change while a financing is open | Already settled on `main` (commit a210131, QA third list of 2026-12-04). No new change. |
+
+### Owner Decisions Of 2026-12-07 (Platform Terms Of Use v2.4)
+
+The lawyers' document set starts with the Platform Terms of Use v2.4 (4 December 2026). The review compared each rule with the platform; the owner decided on 7 December 2026. Details: `IMPLEMENTATION_PLAN.md` 18.11 ("Legal documents, 7 December 2026") and `docs/legal/README.md`.
+
+| Point | Decision |
+| --- | --- |
+| Terms of Use apart from the account agreement | Yes. New category `platform_terms_of_use` with the page `/legal/terms`; the `registration` category is the General Terms & Conditions for Investors (`/legal/investor-terms`). Registration has a separate box for the Terms of Use. No registered users exist, so nobody must accept again. |
+| Acceptance by visitors through a notice (clause 1.3) | No notice for now. Decided later. |
+| Version and date on the page | Not shown. Users see the title of the document only (legal pages, Documents, investment confirmation). |
+| "WW REVIEW" mark | The text is final; the mark is removed from the page footer of the PDF. A later version will be announced by the owner. |
+| PDF upload | The page keeps the text, and the version carries the official PDF made from the lawyers' document as the download. |
+| Integrated Privacy & Cookie Notice (clause 13.1) | Waits for the notice from the owner. The two pages stay until then. |
+| Public Fee Schedule (clause 9.1) | Yes: category `fee_schedule`, page `/legal/fees`, published for reading only. The text comes from the owner or a draft for a legal check. Fee waivers for one investor stay manual. |
+| "Segregated wallet" wording on the public site | Kept. No change. |
+| Contact address | hq@banxum.com for now: clause 17 of the document is changed from support@banxum.com. |
+

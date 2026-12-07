@@ -137,6 +137,14 @@ class NaturalPersonRegistrationView(APIView):
                     ),
                     accepted_checkbox_labels=data.get("accepted_checkbox_labels"),
                     accepted_risk_checkbox_labels=data.get("accepted_risk_checkbox_labels"),
+                    terms_of_use_document_template_version_id=(
+                        str(data["terms_of_use_document_template_version_id"])
+                        if data.get("terms_of_use_document_template_version_id")
+                        else None
+                    ),
+                    accepted_terms_of_use_checkbox_labels=data.get(
+                        "accepted_terms_of_use_checkbox_labels"
+                    ),
                     document_idempotency_key=data.get("document_idempotency_key") or None,
                     risk_document_idempotency_key=(
                         data.get("risk_document_idempotency_key") or None

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from backend.apps.documents.models import (
@@ -28,6 +29,14 @@ class DocumentTemplateSerializer(serializers.Serializer[Any]):
     updated_at = serializers.DateTimeField()
 
 
+class DocumentTemplatePdfSerializer(serializers.Serializer[Any]):
+    id = serializers.IntegerField()
+    original_filename = serializers.CharField()
+    size_bytes = serializers.IntegerField()
+    checksum_sha256 = serializers.CharField()
+    scan_status = serializers.CharField()
+
+
 class DocumentTemplateVersionSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     template = DocumentTemplateSerializer()
@@ -43,8 +52,17 @@ class DocumentTemplateVersionSerializer(serializers.Serializer[Any]):
     published_at = serializers.DateTimeField(allow_null=True)
     legal_review_reference = serializers.CharField()
     metadata = serializers.JSONField()
+    # 2026-12-07: the official PDF of the version (null when the platform makes the PDF).
+    document_pdf = serializers.SerializerMethodField()
     created_at = serializers.DateTimeField()
     updated_at = serializers.DateTimeField()
+
+    @extend_schema_field(DocumentTemplatePdfSerializer(allow_null=True))
+    def get_document_pdf(self, obj: DocumentTemplateVersion) -> dict[str, Any] | None:
+        stored = obj.document_file
+        if stored is None:
+            return None
+        return dict(DocumentTemplatePdfSerializer(stored).data)
 
 
 class PublicDocumentTemplateVersionSerializer(serializers.Serializer[Any]):
@@ -58,6 +76,10 @@ class PublicDocumentTemplateVersionSerializer(serializers.Serializer[Any]):
     checkbox_labels = serializers.JSONField()
     content_hash = serializers.CharField()
     published_at = serializers.DateTimeField(allow_null=True)
+    has_official_pdf = serializers.SerializerMethodField()
+
+    def get_has_official_pdf(self, obj: DocumentTemplateVersion) -> bool:
+        return obj.document_file_id is not None
 
 
 class DocumentAcceptanceEvidenceSerializer(serializers.Serializer[Any]):
@@ -116,12 +138,18 @@ class DocumentTemplateVersionCreateRequestSerializer(serializers.Serializer[Any]
     description = serializers.CharField(required=False, allow_blank=True)
     title = serializers.CharField(max_length=255)
     body = serializers.CharField()
-    checkbox_labels = serializers.ListField(child=serializers.CharField(), allow_empty=False)
+    # Empty only for a document published for reading (the Fee Schedule).
+    checkbox_labels = serializers.ListField(child=serializers.CharField(), allow_empty=True)
     variable_schema = serializers.JSONField(required=False)
     publish_now = serializers.BooleanField(required=False, default=False)
     legal_review_reference = serializers.CharField(required=False, allow_blank=True)
     metadata = serializers.JSONField(required=False)
     note = serializers.CharField(required=False, allow_blank=True)
+    document_pdf_file_id = serializers.IntegerField(required=False, allow_null=True)
+
+
+class DocumentTemplatePdfUploadRequestSerializer(serializers.Serializer[Any]):
+    file = serializers.FileField()
 
 
 class DocumentTemplateVersionPublishRequestSerializer(serializers.Serializer[Any]):

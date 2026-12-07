@@ -2774,6 +2774,17 @@ Owner decisions of 7 December 2026 (open QA questions; same branch; `plan/22_u33
 - Resale rate of a Loan Originator claim: kept as it is.
 - Swiss UID change while a financing is open: already settled on `main` (commit a210131).
 
+Legal documents, 7 December 2026 (the lawyers' set, one document at a time; branch `feat/legal-docs`, on `fix/qa-dec7`; owner decisions in `plan/22_u33_redesign_decisions.md`):
+
+- Platform Terms of Use v2.4: a document type of its own (`platform_terms_of_use`, page `/legal/terms`). The account agreement (`registration`) is the General Terms & Conditions for Investors (`/legal/investor-terms`, also `/legal/registration`). Registration shows a separate box for the Terms of Use when a version is published, and the server requires and records its acceptance (`terms_of_use_document_template_version_id`, `accepted_terms_of_use_checkbox_labels`; API schema changed). With no published version there is no box.
+- Fee Schedule: a document type for reading only (`fee_schedule`, page `/legal/fees`): no checkbox, and an acceptance is refused.
+- Official PDF of a version: `POST /documents/admin/templates/pdf/` (superadmin, PDF, at most 20 MB), then `document_pdf_file_id` in the new version. The content hash covers the PDF's SHA-256; publication marks the file checked; the public "Download PDF" returns the file after a SHA-256 check. Admin console: "Official PDF" in Create version, a PDF column in the version list and the PDF in the publish confirmation.
+- Users see the title of a document, never a version or a date: legal pages, the footer documents, Documents (platform documents), the holding's documents and the investment confirmation note. The download file name has no version.
+- Public footer: "Terms of use", "Investor terms" and "Fee schedule" (before: "Terms & conditions"). The registration and Documents titles of an accepted account document are the title of the accepted version (before: always "Lender user agreement").
+- `docs/legal/platform-terms-of-use`: the source (.docx, with hq@banxum.com in clause 17 and without the "WW REVIEW" footer mark), the official PDF, the page text and the manifest. `python backend/manage.py publish_legal_document docs/legal/platform-terms-of-use --superadmin-email <email>` publishes it (nothing changes when it is already current).
+- Tests: `documents/tests/test_official_pdf_and_new_categories.py`, `accounts_auth/tests/test_registration.py`, `RegistrationTermsOfUse.test.tsx`, `adminConsole/AdminDocumentPdf.test.tsx`, the legal page tests.
+- Open: the Privacy & Cookie Notice (one page, from the owner), the Fee Schedule text, and the next documents of the set.
+
 #### 18.11 States without an HTML reference and kept public pages (Q23, Q24)
 
 - The seven cases: funding closed / payout pending; funding failed or cancelled; written-off claim; restricted, locked or closed account; re-verification in progress; security for accounts (password + factor + PIN); company investor and representative (team-managed).

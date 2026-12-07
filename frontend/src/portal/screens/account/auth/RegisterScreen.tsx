@@ -22,6 +22,7 @@ import {
 import { ApiClientError } from "../../../../api/client/httpClient";
 import { useT } from "../../../../i18n";
 import { isFixturePreview } from "../../../../investorPortal/data";
+import { isNotFoundError } from "../../../../investorPortal/session";
 import { retryAfter, useCreatePinFlow, useSecondsLeft } from "../../../../investorPortal/pinFlows";
 import { pinApiError } from "../../../../investorPortal/pinRules";
 import { brandDisplayName, operatorName } from "../../../brand";
@@ -158,6 +159,7 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
   const [residenceCountry, setResidenceCountry] = useState(initial.residenceCountry);
   const [terms, setTerms] = useState(initial.terms);
   const [registrationAcceptedLabels, setRegistrationAcceptedLabels] = useState(initial.registrationAcceptedLabels);
+  const [termsOfUse, setTermsOfUse] = useState(initial.termsOfUse ?? false);
   const [risk, setRisk] = useState(initial.risk);
   const [marketing, setMarketing] = useState(initial.marketing);
   const [emailLoginSent, setEmailLoginSent] = useState(initial.emailLoginSent);
@@ -206,11 +208,21 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
     { category: CategoryEnum.risk_disclosure, template_key: "default", language: "en" },
     { query: templateQuery }
   );
+  // 2026-12-07 (owner decision): the Platform Terms of Use are accepted apart from the general
+  // terms, when a version is published (no version published: no box).
+  const termsOfUseQuery = useV1DocumentsTemplatesCurrentRetrieve(
+    { category: CategoryEnum.platform_terms_of_use, template_key: "default", language: "en" },
+    { query: templateQuery }
+  );
   const phoneNumber = e164PhoneNumber(phoneCountryCode, phoneNationalNumber);
   const phoneCooldownSeconds = useSecondsLeft(phoneCooldownUntil);
   const emailCooldownSeconds = useSecondsLeft(emailCooldownUntil);
   const registrationLabels = templateLabels(registrationTermsQuery.data);
   const riskLabels = templateLabels(riskDisclosureQuery.data);
+  const termsOfUseLabels = templateLabels(termsOfUseQuery.data);
+  const termsOfUseNotPublished = !isFixturePreview && isNotFoundError(termsOfUseQuery.error);
+  const showTermsOfUse = isFixturePreview || termsOfUseLabels.length > 0;
+  const termsOfUseBlocked = !isFixturePreview && !termsOfUseQuery.data && !termsOfUseNotPublished;
   const allRegistrationTermsAccepted = isFixturePreview || registrationLabels.length === 0
     ? terms
     : registrationLabels.every((label) => registrationAcceptedLabels.includes(label));
@@ -226,6 +238,7 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
       residenceCountry,
       terms,
       registrationAcceptedLabels,
+      termsOfUse,
       risk,
       marketing,
       emailLoginSent,
@@ -233,7 +246,7 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
       phoneChallengeId,
       phoneCooldownUntil
     } satisfies RegisterFlowState);
-  }, [email, emailCooldownUntil, emailLoginSent, firstName, lastName, marketing, phoneChallengeId, phoneCooldownUntil, phoneCountryCode, phoneNationalNumber, registrationAcceptedLabels, residenceCountry, risk, step, terms]);
+  }, [email, emailCooldownUntil, emailLoginSent, firstName, lastName, marketing, phoneChallengeId, phoneCooldownUntil, phoneCountryCode, phoneNationalNumber, registrationAcceptedLabels, residenceCountry, risk, step, terms, termsOfUse]);
 
   const sessionUser = authMeQuery.data?.user;
   const hasMatchingSession = isFixturePreview || (Boolean(sessionUser) && normalizedEmail(sessionUser?.email ?? "") === normalizedEmail(email));
@@ -297,7 +310,7 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
     if (!passwordRepeat) found.repeat = t("Type the password again.");
     else if (passwordRepeat !== password) found.repeat = t("The passwords do not match.");
     if (!phoneNumber || phoneNumber.replace(/\D/g, "").length < 6) found.phone = t("Enter a valid mobile number.");
-    if (!allRegistrationTermsAccepted || !risk) found.agreements = t("Accept the required agreements.");
+    if (!allRegistrationTermsAccepted || !risk || (showTermsOfUse && !termsOfUse)) found.agreements = t("Accept the required agreements.");
     return found;
   };
 
@@ -323,6 +336,10 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
       setError(t("The current lender risk disclosure is not available. Retry once it loads."));
       return;
     }
+    if (termsOfUseBlocked) {
+      setError(t("The current Platform Terms of Use are not available. Retry once they load."));
+      return;
+    }
     registerMutation.mutate(
       {
         data: {
@@ -338,6 +355,12 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
           risk_document_template_version_id: riskDisclosureQuery.data.id,
           accepted_risk_checkbox_labels: riskLabels,
           risk_document_idempotency_key: idempotencyKey("registration-risk-disclosure"),
+          ...(termsOfUseQuery.data && termsOfUseLabels.length > 0
+            ? {
+                terms_of_use_document_template_version_id: termsOfUseQuery.data.id,
+                accepted_terms_of_use_checkbox_labels: termsOfUseLabels
+              }
+            : {}),
           marketing_consent: marketing
         }
       },
@@ -653,7 +676,7 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
                   type="checkbox"
                 />
                 <span>
-                  {t("I have read, understood and accept the")} <DocumentLink category="registration">{t("General Terms and Conditions / User Agreement")}</DocumentLink>
+                  {t("I have read, understood and accept the")} <DocumentLink category="registration">{t("General Terms & Conditions for Investors")}</DocumentLink>
                   {t(", including its integral annexes.")}
                 </span>
               </label>
@@ -674,6 +697,21 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
                 </label>
               ))
             )}
+            {showTermsOfUse ? (
+              <label className="ca-checkbox">
+                <input
+                  aria-describedby={fieldErrors.agreements ? "register-agreements-error" : undefined}
+                  checked={termsOfUse}
+                  id="register-terms-of-use"
+                  onChange={(event) => { setTermsOfUse(event.target.checked); clearFieldError("agreements"); }}
+                  type="checkbox"
+                />
+                <span>
+                  {termsOfUseLabels.length === 1 ? termsOfUseLabels[0] : t("I have read and accept the Platform Terms of Use.")}{" "}
+                  <DocumentLink category="terms">{t("Read the Terms of Use")}</DocumentLink>
+                </span>
+              </label>
+            ) : null}
             <label className="ca-checkbox">
               <input
                 aria-describedby={fieldErrors.agreements ? "register-agreements-error" : undefined}
@@ -696,6 +734,7 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
           </div>
           {!isFixturePreview && registrationTermsQuery.isError ? <CaError>{t("The current lender user agreement could not be loaded. Retry before registering.")}</CaError> : null}
           {!isFixturePreview && riskDisclosureQuery.isError ? <CaError>{t("The current lender risk disclosure could not be loaded. Retry before registering.")}</CaError> : null}
+          {!isFixturePreview && termsOfUseQuery.isError && !termsOfUseNotPublished ? <CaError>{t("The current Platform Terms of Use could not be loaded. Retry before registering.")}</CaError> : null}
           <CaError id="register-details-summary">
             {Object.keys(fieldErrors).length > 0 ? (
               <>
@@ -712,7 +751,7 @@ export function RegisterScreen({ previewDefaults }: { previewDefaults?: Register
           </CaError>
           <button
             className="ca-primary"
-            disabled={registerMutation.isPending || (!isFixturePreview && (!registrationTermsQuery.data || !riskDisclosureQuery.data))}
+            disabled={registerMutation.isPending || (!isFixturePreview && (!registrationTermsQuery.data || !riskDisclosureQuery.data || termsOfUseBlocked))}
             type="submit"
           >
             {registerMutation.isPending ? t("Creating account...") : t("Continue")}

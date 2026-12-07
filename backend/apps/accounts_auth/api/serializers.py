@@ -123,6 +123,13 @@ class NaturalPersonRegistrationRequestSerializer(serializers.Serializer[Any]):
         required=False,
         allow_empty=False,
     )
+    # 2026-12-07: the Platform Terms of Use, when a version is published.
+    terms_of_use_document_template_version_id = serializers.UUIDField(required=False)
+    accepted_terms_of_use_checkbox_labels = serializers.ListField(
+        child=serializers.CharField(),
+        required=False,
+        allow_empty=False,
+    )
     document_idempotency_key = serializers.CharField(
         required=False,
         allow_blank=True,

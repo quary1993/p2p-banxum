@@ -1,0 +1,13 @@
+{
+  "category": "platform_terms_of_use",
+  "name": "Platform Terms of Use",
+  "title": "BANXUM Platform — Terms of Use",
+  "description": "The terms of the website and the registered user interfaces (Garanta Finanzgruppe AG).",
+  "checkbox_labels": ["I have read and accept the Platform Terms of Use."],
+  "body_file": "body.md",
+  "pdf_file": "Platform_Terms_of_Use_v2.4.pdf",
+  "source_file": "Platform_Terms_of_Use_v2.4.docx",
+  "version_label": "2.4",
+  "document_date": "2026-12-04",
+  "legal_review_reference": "Platform Terms of Use v2.4 (4 December 2026), final"
+}

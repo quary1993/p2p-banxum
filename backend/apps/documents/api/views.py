@@ -6,6 +6,7 @@ from django.db.models import CharField, Model, Q
 from django.db.models.functions import Cast
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -18,6 +19,8 @@ from backend.apps.documents.api.serializers import (
     DocumentAcceptanceEvidenceSerializer,
     DocumentArtifactResponseSerializer,
     DocumentCurrentTemplateQuerySerializer,
+    DocumentTemplatePdfSerializer,
+    DocumentTemplatePdfUploadRequestSerializer,
     DocumentTemplatePreviewArtifactResponseSerializer,
     DocumentTemplateVersionCreateRequestSerializer,
     DocumentTemplateVersionPublishRequestSerializer,
@@ -43,6 +46,7 @@ from backend.apps.documents.services import (
     publish_document_template_version,
     render_current_template_preview,
     render_document_acceptance_artifact,
+    upload_document_template_pdf,
 )
 from backend.apps.platform_core.api.request_meta import client_ip, user_agent
 from backend.apps.platform_core.domain.access import is_superadmin_actor
@@ -168,6 +172,11 @@ class AdminDocumentTemplateVersionListCreateView(APIView):
                     legal_review_reference=data.get("legal_review_reference", ""),
                     metadata=data.get("metadata"),
                     note=data.get("note", ""),
+                    document_pdf_file_id=(
+                        str(data["document_pdf_file_id"])
+                        if data.get("document_pdf_file_id") is not None
+                        else None
+                    ),
                 )
             )
         except DocumentAuthorizationError as exc:
@@ -175,6 +184,37 @@ class AdminDocumentTemplateVersionListCreateView(APIView):
         except DocumentValidationError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         return Response(serialize_template_version(version), status=status.HTTP_201_CREATED)
+
+
+class AdminDocumentTemplatePdfUploadView(APIView):
+    """2026-12-07: the official PDF of a document version, uploaded before the version."""
+
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+
+    @extend_schema(
+        request={"multipart/form-data": DocumentTemplatePdfUploadRequestSerializer},
+        responses={201: DocumentTemplatePdfSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        if not is_superadmin_actor(request.user):
+            return _superadmin_forbidden_response()
+        serializer = DocumentTemplatePdfUploadRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        upload = serializer.validated_data["file"]
+        try:
+            stored = upload_document_template_pdf(
+                actor=cast(Model, request.user),
+                filename=str(upload.name or "document.pdf"),
+                content=upload.read(),
+            )
+        except DocumentAuthorizationError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_403_FORBIDDEN)
+        except DocumentValidationError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            DocumentTemplatePdfSerializer(stored).data, status=status.HTTP_201_CREATED
+        )
 
 
 class AdminDocumentTemplateVersionPublishView(APIView):

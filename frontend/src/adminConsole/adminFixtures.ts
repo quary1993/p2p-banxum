@@ -1035,6 +1035,7 @@ export const documentVersionsFixture: DocumentTemplateVersion[] = [
     published_at: "2026-06-01T10:00:00+02:00",
     legal_review_reference: "preview-legal-ref",
     metadata: { preview: true },
+    document_pdf: null,
     created_at: "2026-06-01T09:30:00+02:00",
     updated_at: "2026-06-01T10:00:00+02:00"
   },
@@ -1065,6 +1066,7 @@ export const documentVersionsFixture: DocumentTemplateVersion[] = [
     published_at: null,
     legal_review_reference: "",
     metadata: { preview: true },
+    document_pdf: null,
     created_at: "2026-06-05T10:30:00+02:00",
     updated_at: "2026-06-05T10:30:00+02:00"
   }

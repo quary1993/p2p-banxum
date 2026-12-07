@@ -534,7 +534,8 @@ test("Documents sort the investor's documents into tabs and download them on req
   fireEvent.click(within(tabs).getByRole("button", { name: "Platform documents" }));
   const platform = within(main).getByRole("table");
   expect(within(platform).getByRole("button", { name: "Lender user agreement" })).toBeInTheDocument();
-  expect(within(platform).getByText("Version 4")).toBeInTheDocument();
+  // Owner decision 2026-12-07: documents show their title, never a version.
+  expect(within(platform).queryByText("Version 4")).not.toBeInTheDocument();
   expect(within(platform).getByRole("columnheader", { name: "Accepted" })).toBeInTheDocument();
 }, 30_000);
 

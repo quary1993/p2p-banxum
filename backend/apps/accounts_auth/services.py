@@ -404,6 +404,67 @@ def _accept_registration_risk_disclosure(
     )
 
 
+def _current_terms_of_use_template() -> Any | None:
+    documents = _documents_services_module()
+    try:
+        return documents.get_current_document_template(category="platform_terms_of_use")
+    except documents.DocumentValidationError:
+        return None
+
+
+def _validate_registration_terms_of_use(command: RegisterNaturalPersonCommand) -> Any | None:
+    """2026-12-07 (owner decision): the Platform Terms of Use are accepted apart from the
+    account agreement, when a version is published."""
+    current_template = _current_terms_of_use_template()
+    if current_template is None:
+        return None
+    if not command.terms_of_use_document_template_version_id:
+        raise InvalidTermsAcceptanceError("Platform terms of use are required.")
+    if str(current_template.id) != str(command.terms_of_use_document_template_version_id):
+        raise InvalidTermsAcceptanceError("Platform terms of use are not current.")
+    accepted_labels = command.accepted_terms_of_use_checkbox_labels or []
+    required_labels = list(cast(list[str], current_template.checkbox_labels))
+    if any(label not in accepted_labels for label in required_labels):
+        raise InvalidTermsAcceptanceError("Platform terms of use checkbox is required.")
+    return current_template
+
+
+def _accept_registration_terms_of_use(
+    *,
+    user: User,
+    command: RegisterNaturalPersonCommand,
+    terms_acceptance: RegistrationTermsAcceptance,
+    current_template: Any | None,
+) -> None:
+    if current_template is None:
+        return
+    documents = _documents_services_module()
+    documents.accept_document_terms(
+        documents.AcceptDocumentTermsCommand(
+            actor=user,
+            category="platform_terms_of_use",
+            template_key=str(current_template.template.template_key),
+            language=str(current_template.template.language),
+            expected_template_version_id=str(current_template.id),
+            accepted_checkbox_labels=list(command.accepted_terms_of_use_checkbox_labels or []),
+            context_type="registration",
+            context_id=str(user.id),
+            data_snapshot={
+                "registration": {
+                    "terms_acceptance_id": str(terms_acceptance.id),
+                }
+            },
+            ip_address=command.ip_address,
+            user_agent=command.user_agent,
+            idempotency_key=f"registration-terms-of-use:{user.id}:{terms_acceptance.id}",
+            metadata={
+                "source": "natural_person_registration",
+                "registration_terms_acceptance_id": str(terms_acceptance.id),
+            },
+        )
+    )
+
+
 def _user_has_started_kyc(user: User) -> bool:
     try:
         kyc_case = user.kyc_verification_case
@@ -433,6 +494,8 @@ class RegisterNaturalPersonCommand:
     risk_document_template_version_id: str | None = None
     accepted_checkbox_labels: list[str] | None = None
     accepted_risk_checkbox_labels: list[str] | None = None
+    terms_of_use_document_template_version_id: str | None = None
+    accepted_terms_of_use_checkbox_labels: list[str] | None = None
     document_idempotency_key: str | None = None
     risk_document_idempotency_key: str | None = None
     ip_address: str | None = None
@@ -624,6 +687,7 @@ def register_natural_person_lender(command: RegisterNaturalPersonCommand) -> Reg
         raise InvalidRegistrationDataError(str(exc), field="phone_number") from exc
     terms_version, terms_hash = _registration_terms_evidence_values(command)
     current_risk_template = _validate_registration_risk_disclosure(command)
+    current_terms_of_use_template = _validate_registration_terms_of_use(command)
     # Checked for every request (also for an existing address), so the answer does not
     # reveal which addresses have an account.
     try:
@@ -663,6 +727,12 @@ def register_natural_person_lender(command: RegisterNaturalPersonCommand) -> Reg
         user=user,
         command=command,
         terms_acceptance=terms_acceptance,
+    )
+    _accept_registration_terms_of_use(
+        user=user,
+        command=command,
+        terms_acceptance=terms_acceptance,
+        current_template=current_terms_of_use_template,
     )
     _accept_registration_risk_disclosure(
         user=user,
