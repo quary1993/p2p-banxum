@@ -552,8 +552,12 @@ this exact seed and keeps QA enabled, so repeated resets use the SAME baseline a
 It does not capture a later test state or reseed with new dates/IDs. Sessions may be
 invalidated. Seed clock/ledger/calendar comparisons must match after two consecutive
 mutate/revert cycles. Files, sent emails, external providers and real transfers are not
-rewound. A schema change requires an isolated, verified baseline migration or a NEW
-approved reset and matching dated CSV pack. A pre-QA entry snapshot exits QA on restore;
+rewound. A schema change requires an isolated, verified baseline migration or a new
+approved reset and matching dated CSV pack. There is one tested exception: if only
+`communications.0007_notification_clear_mark` was added, the previous restore point
+still fits. **Restore seed** starts the regression investors with empty inboxes.
+**Restore snapshot** keeps the inbox as saved. Neither action removes email evidence.
+A pre-QA entry snapshot exits QA on restore;
 manual checkpoints captured while QA is enabled keep their captured clock enabled.
 Snapshots preserve full timestamp precision. Restore batch-inserts the preserved audit,
 domain-event and scheduled-job history, without changing timestamps or running model

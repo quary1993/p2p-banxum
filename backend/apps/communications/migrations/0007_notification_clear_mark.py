@@ -71,7 +71,7 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ("investor_user_id", models.UUIDField()),
-                ("cleared_through_outbox_id", models.BigIntegerField()),
+                ("outbox_message_id", models.BigIntegerField()),
                 (
                     "reason",
                     models.CharField(
@@ -87,10 +87,10 @@ class Migration(migrations.Migration):
             ],
             options={
                 "ordering": ["-cleared_at", "-id"],
-                "indexes": [
-                    models.Index(
-                        fields=["investor_user_id", "cleared_through_outbox_id"],
-                        name="communicati_investo_c42f1e_idx",
+                "constraints": [
+                    models.UniqueConstraint(
+                        fields=["investor_user_id", "outbox_message_id"],
+                        name="unique_notification_clear_mark",
                     )
                 ],
             },

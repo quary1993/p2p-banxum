@@ -981,7 +981,6 @@ SELF_TRIGGERED_EMAIL_TOPICS = frozenset(
         "email.password_reset",
     }
 )
-NOTIFICATION_UNREAD_WINDOW = 250
 
 # Where a notification leads in the portal. Only these kinds and UUID identifiers taken from the
 # investor's own message are exposed; the portal still authorizes every page it opens.
@@ -1192,11 +1191,28 @@ def _notification_target(*, actor: Model, topic: str, payload: Any) -> dict[str,
     return target(NOTIFICATION_TARGET_NONE)
 
 
-def _notifications_cleared_through(investor_user_id: str) -> int:
-    """QA 2026-12-07: the list leaves out the messages that the investor cleared ("Clear")."""
-    return int(
-        _communications_services().notifications_cleared_through(investor_user_id=investor_user_id)
+def _addressed_deliveries(actor: Model) -> Any:
+    email = str(getattr(actor, "email", "")).strip().lower()
+    return (
+        _model("communications", "EmailDeliveryRecord")
+        .objects.filter(recipient_email=email, topic__startswith="email.")
+        .exclude(topic__in=SELF_TRIGGERED_EMAIL_TOPICS)
+        .exclude(_IN_APP_OFF_DELIVERY)
     )
+
+
+def _visible_inbox(actor: Model) -> Any:
+    email = str(getattr(actor, "email", "")).strip().lower()
+    outbox = _model("platform_core", "OutboxMessage")
+    addressed = _investor_outbox_queryset(outbox, investor_user_id=str(actor.pk), email=email)
+    delivered = _addressed_deliveries(actor)
+    cleared = _model("communications", "NotificationClearMark").objects.filter(
+        investor_user_id=actor.pk
+    )
+    return outbox.objects.filter(
+        Q(pk__in=addressed.order_by().values("pk"))
+        | Q(pk__in=delivered.order_by().values("outbox_message_id"))
+    ).exclude(pk__in=cleared.order_by().values("outbox_message_id"))
 
 
 def _investor_notification_entries(actor: Model, *, window: int) -> list[dict[str, Any]]:
@@ -1204,31 +1220,17 @@ def _investor_notification_entries(actor: Model, *, window: int) -> list[dict[st
 
     Each entry carries its ``outbox_message_id``; read receipts are keyed by it.
     """
-    investor_user_id = str(actor.pk)
-    email = str(getattr(actor, "email", "")).strip().lower()
-    delivery_model = _model("communications", "EmailDeliveryRecord")
-    outbox_model = _model("platform_core", "OutboxMessage")
-    cleared_through = _notifications_cleared_through(investor_user_id)
-    latest_records: dict[str, Any] = {}
+    messages = list(_visible_inbox(actor).order_by("-created_at", "-id")[:window])
+    ids = [row.pk for row in messages]
+    latest_records: dict[int, Any] = {}
     for record in (
-        delivery_model.objects.filter(
-            recipient_email=email,
-            topic__startswith="email.",
-            outbox_message_id__gt=cleared_through,
-        )
-        .exclude(topic__in=SELF_TRIGGERED_EMAIL_TOPICS)
-        .exclude(_IN_APP_OFF_DELIVERY)
+        _addressed_deliveries(actor)
+        .filter(outbox_message_id__in=ids)
         .select_related("outbox_message")
         .defer("body_html")
-        .order_by("-outbox_message__created_at", "-outbox_message_id", "-created_at", "-id")[
-            : window * 3
-        ]
+        .order_by("outbox_message_id", "-created_at", "-id")
     ):
-        key = str(record.outbox_message_id)
-        if key not in latest_records:
-            latest_records[key] = record
-        if len(latest_records) >= window:
-            break
+        latest_records.setdefault(record.outbox_message_id, record)
 
     entries: list[dict[str, Any]] = []
     for record in latest_records.values():
@@ -1258,14 +1260,9 @@ def _investor_notification_entries(actor: Model, *, window: int) -> list[dict[st
             }
         )
 
-    known_outbox_ids = {str(record.outbox_message_id) for record in latest_records.values()}
-    pending_outboxes = (
-        _investor_outbox_queryset(outbox_model, investor_user_id=investor_user_id, email=email)
-        .filter(id__gt=cleared_through)
-        .exclude(id__in=known_outbox_ids)
-        .order_by("-created_at", "-id")[:window]
-    )
-    for outbox in pending_outboxes:
+    for outbox in messages:
+        if outbox.pk in latest_records:
+            continue
         topic = str(outbox.topic)
         payload = outbox.payload if isinstance(outbox.payload, dict) else {}
         entries.append(
@@ -1321,41 +1318,6 @@ def _investor_outbox_queryset(outbox_model: Any, *, investor_user_id: str, email
     )
 
 
-def _investor_notification_index(actor: Model, *, window: int) -> list[tuple[int, str]]:
-    """Lightweight (outbox message id, topic) list of the investor's newest notifications."""
-    email = str(getattr(actor, "email", "")).strip().lower()
-    delivery_model = _model("communications", "EmailDeliveryRecord")
-    outbox_model = _model("platform_core", "OutboxMessage")
-    cleared_through = _notifications_cleared_through(str(actor.pk))
-    rows: dict[int, tuple[Any, str]] = {}
-    for outbox_message_id, topic, created_at in (
-        delivery_model.objects.filter(
-            recipient_email=email,
-            topic__startswith="email.",
-            outbox_message_id__gt=cleared_through,
-        )
-        .exclude(topic__in=SELF_TRIGGERED_EMAIL_TOPICS)
-        .exclude(_IN_APP_OFF_DELIVERY)
-        .order_by("-outbox_message__created_at", "-outbox_message_id", "-created_at", "-id")
-        .values_list("outbox_message_id", "topic", "outbox_message__created_at")[: window * 3]
-    ):
-        if outbox_message_id not in rows:
-            rows[int(outbox_message_id)] = (created_at, str(topic))
-        if len(rows) >= window:
-            break
-    for outbox_id, topic, created_at in (
-        _investor_outbox_queryset(outbox_model, investor_user_id=str(actor.pk), email=email)
-        .filter(id__gt=cleared_through)
-        .exclude(id__in=list(rows))
-        .order_by("-created_at", "-id")
-        .values_list("id", "topic", "created_at")[:window]
-    ):
-        rows[int(outbox_id)] = (created_at, str(topic))
-    # The same order as the list (newest first, then the outbox number).
-    ordered = sorted(rows.items(), key=lambda item: (item[1][0], item[0]), reverse=True)[:window]
-    return [(message_id, topic) for message_id, (_created_at, topic) in ordered]
-
-
 def _unread_message_ids(*, investor_user_id: str, index: list[tuple[int, str]]) -> set[int]:
     read_ids = _communications_services().read_notification_message_ids(
         investor_user_id=investor_user_id,
@@ -1369,8 +1331,11 @@ def _unread_message_ids(*, investor_user_id: str, index: list[tuple[int, str]]) 
 
 
 def _unread_notification_count(actor: Model, *, investor_user_id: str) -> int:
-    index = _investor_notification_index(actor, window=NOTIFICATION_UNREAD_WINDOW)
-    return len(_unread_message_ids(investor_user_id=investor_user_id, index=index))
+    return int(
+        _visible_inbox(actor)
+        .exclude(notification_read_receipts__investor_user_id=investor_user_id)
+        .count()
+    )
 
 
 def get_investor_notifications(*, actor: Model, limit: int | None = None) -> dict[str, Any]:
@@ -1394,7 +1359,7 @@ def get_investor_notifications(*, actor: Model, limit: int | None = None) -> dic
     ]
     return {
         "notifications": notifications,
-        # Counted over a fixed window, so the header list and the Notifications page agree.
+        # Count the complete inbox, independent of the page size.
         "unread_count": _unread_notification_count(actor, investor_user_id=investor_user_id),
     }
 
@@ -1446,10 +1411,9 @@ def mark_investor_notification_read(*, actor: Model, notification_id: str) -> di
 def mark_all_investor_notifications_read(*, actor: Model) -> dict[str, Any]:
     """Mark every notification currently listed for the investor as read."""
     investor_user_id = _require_financial_access(actor)
-    index = _investor_notification_index(actor, window=NOTIFICATION_UNREAD_WINDOW)
     marked = _communications_services().mark_notifications_read(
         investor_user_id=investor_user_id,
-        outbox_message_ids=[message_id for message_id, _topic in index],
+        outbox_message_ids=list(_visible_inbox(actor).order_by().values_list("pk", flat=True)),
     )
     return {
         "marked_count": int(marked),
@@ -1464,16 +1428,21 @@ def clear_investor_notifications(*, actor: Model) -> dict[str, Any]:
     notification that exists now. A notification that comes later is listed (and unread).
     """
     investor_user_id = _require_financial_access(actor)
-    index = _investor_notification_index(actor, window=NOTIFICATION_UNREAD_WINDOW)
-    if index:
-        _communications_services().clear_notifications(
-            investor_user_id=investor_user_id,
-            through_outbox_id=max(message_id for message_id, _topic in index),
-        )
+    count = dismiss_current_inbox(actor=actor, reason="investor")
     return {
-        "cleared_count": len(index),
+        "cleared_count": count,
         "unread_count": _unread_notification_count(actor, investor_user_id=investor_user_id),
     }
+
+
+def dismiss_current_inbox(*, actor: Model, reason: str) -> int:
+    return int(
+        _communications_services().clear_notifications(
+            investor_user_id=str(actor.pk),
+            reason=reason,
+            message_ids=_visible_inbox(actor).order_by().values_list("pk", flat=True),
+        )
+    )
 
 
 def _loan_days_past_due(loan: Any, *, as_of: datetime) -> int:

@@ -183,13 +183,17 @@ def confirm_borrower_document_check(
     note = note.strip()[:500]
     if len(note) < 5:
         raise BorrowerValidationError("Say how the file was checked (at least 5 characters).")
-    if is_checked(document):
-        return document
     given = "".join(str(checksum_sha256 or "").split()).lower()
     if not given or given != str(document.stored_file.checksum_sha256).lower():
         raise BorrowerValidationError(
             "The SHA-256 does not match the uploaded file. Scan the file that you uploaded and "
             "enter its SHA-256."
+        )
+    if is_checked(document):
+        return document
+    if document.stored_file.scan_status == FileScanStatus.INFECTED:
+        raise BorrowerValidationError(
+            "This file was flagged as infected. Upload a clean replacement."
         )
     mark_file_scan_clean(document.stored_file)
     record_audit_event(

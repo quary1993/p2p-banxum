@@ -224,7 +224,7 @@ const clearedNotifications: InvestorNotifications = { notifications: [], unread_
  * interval while the tab is visible. Without it a new notification showed only after the
  * window got the focus again or the page was loaded again.
  */
-export function useNotificationsData(limit = 50, enabled = true, refreshMs?: number) {
+export function useNotificationsData(limit = 50, enabled = true, refreshMs = 60_000) {
   const queryClient = useQueryClient();
   const previewReads = isFixturePreview
     ? queryClient.getQueryData<PreviewNotificationReads>(previewNotificationReadsKey)
@@ -289,9 +289,13 @@ export function useNotificationReadActions() {
       applyLocally("all");
       return sync(() => markAll.mutateAsync());
     },
-    clearAll: () => {
+    clearAll: async () => {
+      if (!isFixturePreview) {
+        await clear.mutateAsync();
+        await queryClient.cancelQueries({ queryKey: notificationsKey });
+      }
       clearLocally();
-      return sync(() => clear.mutateAsync());
+      if (!isFixturePreview) await queryClient.invalidateQueries({ queryKey: notificationsKey });
     },
     pending: markOne.isPending || markAll.isPending || clear.isPending
   };

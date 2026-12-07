@@ -1162,4 +1162,3 @@ Asked and answered in the session of 2026-12-07; details in `IMPLEMENTATION_PLAN
 | Borrower success fee in the console | Added. "Borrower success fee (%)" in "Create loan draft" (standard 2%) and in "Edit loan". The form accepts 0% to 10% with at most 2 decimals. It can change while the loan is a draft and is read-only after publication. |
 | Resale rate of a Loan Originator claim | Kept as it is. No change. |
 | Swiss UID change while a financing is open | Already settled on `main` (commit a210131, QA third list of 2026-12-04). No new change. |
-

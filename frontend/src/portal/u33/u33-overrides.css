@@ -337,6 +337,25 @@ html.bxu .u33-pdf-reader .u33-pdf-page {
 html.bxu .u33-pdf-reader .u33-pdf-pages > .bxm-empty {
   align-self: stretch;
 }
+@media (max-height: 36rem) {
+  html.bxu .u33-pdf-reader .modal-content {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 24px);
+  }
+  html.bxu .u33-pdf-reader .modal-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  html.bxu .u33-pdf-reader .modal-footer,
+  html.bxu .u33-pdf-reader .u33-pdf-toolbar { flex: none; }
+  html.bxu .u33-pdf-reader .u33-pdf-pages {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 65dvh;
+  }
+}
 html.bxu[data-theme="dark"] .u33-pdf-reader .u33-pdf-pages {
   background: #111316;
 }
@@ -551,6 +570,8 @@ html.bxu .notification-dropdown .icon-status.is-unread::after {
   background: var(--bxm-success, #1e7a46);
   border-color: #fff;
 }
+html.bxu .nd-row .nd-unread-dot { background: #1e7a46; }
+html.bxu .nd-row .nd-read-check { color: #53615b; line-height: 1; }
 html.bxu .notification-dropdown .icon-status.is-read::after {
   /* Filled with the header colour, so the ring does not mix with the lines of the bell. */
   background: #fff;
@@ -560,6 +581,12 @@ html.bxu .notification-dropdown .icon-status.is-read::after {
   top: 2px;
 }
 @layer bxm-dark {
+  html.bxu[data-edition][data-theme="dark"] body.bxm-app .nd-row .nd-unread-dot {
+    background-color: #75dba4 !important;
+  }
+  html.bxu[data-edition][data-theme="dark"] body.bxm-app .nd-row .nd-read-check {
+    color: #c4d2cb !important;
+  }
   html.bxu[data-edition][data-theme="dark"] body.bxm-app .notification-dropdown .icon-status.is-unread::after {
     background-color: #75dba4 !important;
     border-color: #14171a !important;

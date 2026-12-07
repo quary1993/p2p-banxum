@@ -2,7 +2,7 @@
 // Real-API checks of the U33 wallet screens (Phase 17.1, slice S4; 18.3): Transactions server
 // filters, pages, available balance, detail, summary and CSV export; Reports downloads and Create report with the outputs the platform
 // generates; Documents tabs and downloads; Add funds when the deposit account is not set up.
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import type { ComponentType } from "react";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
@@ -461,6 +461,46 @@ test("Reports list kept and offered reports by year and type, open PDFs in the r
   expect(await screen.findByText("Document ready: Tax report")).toBeInTheDocument();
   expect(screen.queryByRole("dialog", { name: "Create report" })).not.toBeInTheDocument();
 }, 30_000);
+
+test("the bell and open Notifications page poll for new notices and keep them if Clear fails", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  let visible = false;
+  let fail = true;
+  const notice = { id: "501", title: "Regression report ready", body: "Your report is ready.",
+    topic: "notice.document_ready", topic_label: "Document ready", unread: true,
+    category: "neutral", navigation_target: "reports", created_at: "2026-12-10T10:00:00Z" };
+  try {
+    server.use(...shellHandlers());
+    server.use(
+      http.get("*/api/v1/investor/portal/notifications/", () => HttpResponse.json({
+        notifications: visible ? [notice] : [], unread_count: visible ? 1 : 0 })),
+      http.post("*/api/v1/investor/portal/notifications/clear/", () => {
+        if (fail) return HttpResponse.json({ detail: "Not available" }, { status: 503 });
+        visible = false;
+        return HttpResponse.json({ cleared_count: 1, unread_count: 0 });
+      })
+    );
+    renderLiveApp(App, "/notifications");
+    await screen.findByRole("button", { name: "Unread 0" }, { timeout: 5000 });
+    const main = within(screen.getByRole("main"));
+    const header = within(screen.getByRole("banner", { name: "Investor account header" }));
+    fireEvent.click(header.getByRole("button", { name: "Notifications" }));
+    await header.findByText("No notifications yet.");
+    visible = true;
+    act(() => vi.advanceTimersByTime(60_000));
+    await header.findByText(notice.title);
+    await main.findByText(notice.title);
+    expect(main.getByRole("button", { name: "Unread 1" })).toBeInTheDocument();
+    fireEvent.click(header.getByRole("button", { name: "Clear all notifications" }));
+    expect(await header.findByRole("alert")).toHaveTextContent("Could not clear notifications");
+    expect(main.getByText(notice.title)).toBeInTheDocument();
+    fail = false;
+    fireEvent.click(header.getByRole("button", { name: "Clear all notifications" }));
+    await header.findByText("No notifications yet.");
+    await main.findByRole("button", { name: "Unread 0" });
+    expect(main.queryByText(notice.title)).not.toBeInTheDocument();
+  } finally { vi.useRealTimers(); }
+});
 
 test("Documents sort the investor's documents into tabs and download them on request", async () => {
   const downloads: Array<Record<string, unknown>> = [];

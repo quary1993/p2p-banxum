@@ -1582,6 +1582,40 @@ def test_clear_removes_the_listed_notifications_and_a_later_one_is_listed(
 
 
 @pytest.mark.django_db
+def test_clear_covers_history_beyond_the_bell_and_only_existing_messages(investor: Model) -> None:
+    _approve_financial_access(investor)
+    outbox = apps.get_model("platform_core", "OutboxMessage")
+    notices = [
+        outbox(
+            topic="notice.document_ready",
+            payload={"user_id": str(investor.pk)},
+            idempotency_key=f"clear-history-{i}",
+        )
+        for i in range(252)
+    ]
+    outbox.objects.bulk_create(notices)
+    # A higher ID can have an earlier business time, outside the visible page.
+    outbox.objects.filter(pk=notices[-1].pk).update(created_at=now_utc() - timedelta(days=7))
+    client = Client()
+    client.force_login(cast(Any, investor))
+    assert get_investor_notifications(actor=investor, limit=1)["unread_count"] == 252
+    assert client.post("/api/v1/investor/portal/notifications/clear/").json() == {
+        "cleared_count": 252,
+        "unread_count": 0,
+    }
+    # IDs are allocated before commit. A later visible message with a lower ID must survive.
+    outbox.objects.create(
+        pk=0,
+        topic="notice.document_ready",
+        payload={"user_id": str(investor.pk)},
+        idempotency_key="clear-late-commit",
+    )
+    result = get_investor_notifications(actor=investor, limit=1)
+    assert result["unread_count"] == 1
+    assert result["notifications"][0]["id"] == "0"
+
+
+@pytest.mark.django_db
 def test_notifications_expose_a_typed_navigation_target(investor: Model) -> None:
     _approve_financial_access(investor)
     loan_id = "11111111-1111-4111-8111-111111111111"

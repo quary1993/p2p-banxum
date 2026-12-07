@@ -174,9 +174,12 @@ def test_released_subscription_shows_the_same_price_as_the_reservation(
 def test_available_after_follows_the_posting_order_when_the_clock_is_pinned(
     admin_user: Model, investor: Model, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # A pinned QA clock: every record of the day has the same instant.
-    pinned = datetime(2026, 12, 4, 9, 0, tzinfo=UTC)
-    monkeypatch.setattr("backend.apps.platform_core.models.base.now_utc", lambda: pinned)
+    # A bank value date starts at Zurich midnight. Pin the whole business clock there,
+    # not just model timestamps, so the deposit and reservation really have the same instant.
+    pinned = datetime(2026, 12, 3, 23, 0, tzinfo=UTC)
+    monkeypatch.setattr(
+        "backend.apps.platform_core.domain.time._qa_dev_mode_time_override", lambda: pinned
+    )
     today = business_date(now_utc())
     result = _create(admin_user, today=today, suffix="Q11")
     profile = OriginatorLoanProfile.objects.get(pk=result.profile.pk)
@@ -195,11 +198,9 @@ def test_available_after_follows_the_posting_order_when_the_clock_is_pinned(
     assert stamps == {pinned}
 
     def money_rows() -> list[tuple[str, int]]:
-        return [
-            (row["group"], row["available_after_minor"])
-            for row in _rows(investor)
-            if row["group"] in {"deposit", "reservation"}
-        ]
+        rows = [row for row in _rows(investor) if row["group"] in {"deposit", "reservation"}]
+        assert {row["occurred_at"] for row in rows} == {pinned}
+        return [(row["group"], row["available_after_minor"]) for row in rows]
 
     # Newest first: the reservation, then the deposit that paid for it.
     assert money_rows() == [("reservation", 250_000 - price), ("deposit", 250_000)]

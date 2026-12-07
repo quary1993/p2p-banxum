@@ -43,7 +43,7 @@ export type PortalShellProps = {
   notifications: InvestorNotifications | undefined;
   onMarkRead: (id: string) => void;
   onMarkAllRead: () => void;
-  onClearAll?: () => void;
+  onClearAll?: () => Promise<void>;
   addFundsDisabled: boolean;
   onAddFunds: () => void;
   onSignOut: () => void;

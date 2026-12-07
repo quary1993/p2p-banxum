@@ -1543,37 +1543,25 @@ def read_notification_message_ids(
     )
 
 
-def notifications_cleared_through(*, investor_user_id: str) -> int:
-    """The highest outbox number that the investor's notification list leaves out (0: none)."""
-    mark = (
-        NotificationClearMark.objects.filter(investor_user_id=investor_user_id)
-        .order_by("-cleared_through_outbox_id")
-        .values_list("cleared_through_outbox_id", flat=True)
-        .first()
-    )
-    return int(mark or 0)
-
-
 @transaction.atomic
 def clear_notifications(
-    *,
-    investor_user_id: str,
-    through_outbox_id: int,
-    reason: str = NotificationClearReason.INVESTOR,
-) -> bool:
-    """Leave every notification up to ``through_outbox_id`` out of the investor's list.
-
-    The messages and their read receipts stay. Returns False when nothing new is cleared (the
-    list was already cleared that far), so repeating a call is a no-op.
-    """
-    if through_outbox_id <= notifications_cleared_through(investor_user_id=investor_user_id):
-        return False
-    NotificationClearMark.objects.create(
-        investor_user_id=investor_user_id,
-        cleared_through_outbox_id=int(through_outbox_id),
-        reason=NotificationClearReason(reason),
+    *, investor_user_id: str, message_ids: Any, reason: str = NotificationClearReason.INVESTOR
+) -> int:
+    """Dismiss the caller's visible messages, never a future or still uncommitted message."""
+    # Serialize repeated clicks for this investor. Evaluate the scoped queryset after locking.
+    get_user_model().objects.select_for_update().only("pk").get(pk=investor_user_id)
+    subject = NotificationClearReason(reason)
+    ids = list(message_ids)
+    NotificationClearMark.objects.bulk_create(
+        [
+            NotificationClearMark(
+                investor_user_id=investor_user_id, outbox_message_id=pk, reason=subject
+            )
+            for pk in ids
+        ],
+        batch_size=500,
     )
-    return True
+    return len(ids)
 
 
 @transaction.atomic

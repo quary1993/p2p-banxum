@@ -62,7 +62,7 @@ function NotificationRow({ item, onOpen }: { item: InvestorNotification; onOpen:
       <span className="nd-content">
         <span className="nd-title">
           {item.title}
-          {item.unread ? <span aria-label={t("Unread")} className="nd-unread-dot" role="img" /> : null}
+          {item.unread ? <span aria-label={t("Unread")} className="nd-unread-dot" role="img" /> : <span aria-label={t("Read")} className="nd-read-check" role="img"><NiIcon name="check" /></span>}
         </span>
         {item.body ? <span className="nd-description">{item.body}</span> : null}
         {/* A failed email is a state the design does not have (U33-DEC-29). */}

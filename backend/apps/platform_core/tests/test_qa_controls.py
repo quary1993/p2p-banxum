@@ -1,5 +1,6 @@
 """IP of Webby-Soft SRL. QA-only permissions, independent restore points and sessions."""
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -94,6 +95,55 @@ def test_restore_point_check_detects_missing_seed_file(
     call_command("check_qa_restore_points", require_seed=True)
     Path(read_restore_points()["seed"]["path"]).unlink()
     with pytest.raises(CommandError, match="snapshot file is missing"):
+        call_command("check_qa_restore_points", require_seed=True)
+
+
+@pytest.mark.django_db
+def test_previous_schema_seed_clears_inbox_but_manual_snapshot_keeps_it(
+    django_capture_on_commit_callbacks: Any,
+) -> None:
+    from django.apps import apps
+
+    actor = admin()
+    user = get_user_model().objects.create_user(
+        email="seed-inbox@example.test", account_type="natural_person_lender"
+    )
+    notices = apps.get_model("platform_core", "OutboxMessage")
+    marks = apps.get_model("communications", "NotificationClearMark")
+    notice = notices.objects.create(
+        topic="notice.document_ready",
+        payload={"user_id": str(user.pk)},
+        idempotency_key="saved-notice",
+    )
+    with django_capture_on_commit_callbacks(execute=True):
+        enable_qa_dev_mode(
+            EnableQaDevModeCommand(
+                actor=actor,
+                repeatable_seed_snapshot=True,
+                note="Manual regression seed baseline QA",
+            )
+        )
+    with django_capture_on_commit_callbacks(execute=True):
+        create_qa_snapshot(CreateQaSnapshotCommand(actor=actor))
+    for point in read_restore_points().values():
+        path = Path(point["path"]).with_suffix(".manifest.json")
+        manifest = json.loads(path.read_bytes())
+        manifest["migrations"].remove("communications.0007_notification_clear_mark")
+        path.write_text(json.dumps(manifest))
+    call_command("check_qa_restore_points", require_seed=True)
+    for target, expected in (("seed", True), ("snapshot", False), ("seed", True)):
+        revert_qa_dev_mode(
+            RevertQaDevModeCommand(actor=actor, confirmation="REVERT QA DB", target=target)
+        )
+        assert notices.objects.filter(pk=notice.pk).exists()
+        assert (
+            marks.objects.filter(investor_user_id=user.pk, outbox_message_id=notice.pk).exists()
+            is expected
+        )
+    # No other missing migration is allowed.
+    manifest["migrations"].remove("communications.0006_support_request_key_per_investor")
+    path.write_text(json.dumps(manifest))
+    with pytest.raises(CommandError, match="schema changed"):
         call_command("check_qa_restore_points", require_seed=True)
 
 

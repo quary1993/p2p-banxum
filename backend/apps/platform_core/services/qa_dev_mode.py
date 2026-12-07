@@ -258,6 +258,18 @@ def _restore_database_snapshot(snapshot_path: str, *, seed: bool = False) -> Non
             validated.flush()
             call_command("loaddata", validated.name, verbosity=0)
         restore_snapshot_history(history)
+        if (
+            seed
+            and QaDevModeState.objects.filter(
+                is_enabled=True, note__startswith="Manual regression seed baseline "
+            ).exists()
+        ):
+            # Older seeds predate the inbox table. Never change a tester's manual snapshot.
+            from backend.apps.platform_core.services.qa_reset import (
+                clear_investor_notification_lists,
+            )
+
+            clear_investor_notification_lists()
         try:
             qa_seed_access.apply(access)
         except (ValueError, KeyError) as exc:

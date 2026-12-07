@@ -16,6 +16,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db.models import Model
 from django.test import Client
 
+from backend.apps.entities.credit_file import investor_credit_file
 from backend.apps.entities.models import BorrowerDocument, BorrowerEntity
 from backend.apps.entities.services import (
     CreateBorrowerEntityCommand,
@@ -175,6 +176,32 @@ def test_a_financial_year_and_a_facility_name_the_uploaded_document(admin_user: 
     assert year.json()["source_document"]["id"] == document_id
     assert facility.status_code == 201, facility.content
     assert facility.json()["source_document"]["id"] == document_id
+    document = BorrowerDocument.objects.select_related("stored_file").get(pk=document_id)
+    check_url = f"/api/v1/entities/admin/borrowers/{borrower.pk}/documents/{document_id}/check/"
+    check = {"note": "Original file scanned.", "checksum_sha256": hashlib.sha256(PDF).hexdigest()}
+
+    def sources() -> list[Any]:
+        data = investor_credit_file(borrower)
+        return [data[name][0]["source_document"] for name in ("financial_years", "debt_facilities")]
+
+    assert sources() == [None, None]
+    assert client.post(check_url, check, content_type="application/json").status_code == 200
+    assert [row["id"] for row in sources()] == [document_id, document_id]
+    assert (
+        client.post(
+            check_url, {**check, "checksum_sha256": "0" * 64}, content_type="application/json"
+        ).status_code
+        == 400
+    )
+    document.investor_visible = False
+    document.save(update_fields=["investor_visible"])
+    assert sources() == [None, None]
+    document.investor_visible = True
+    document.save(update_fields=["investor_visible"])
+    document.stored_file.scan_status = "infected"
+    document.stored_file.save(update_fields=["scan_status"])
+    assert client.post(check_url, check, content_type="application/json").status_code == 400
+    assert sources() == [None, None]
 
 
 @pytest.mark.parametrize(
