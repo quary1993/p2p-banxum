@@ -22,11 +22,15 @@ export const legalSupportEmail = contactEmails.support;
 
 /** Backend categories and the names shown before the published title is known. */
 export const legalTemplateTitles: Record<CategoryEnum, string> = {
-  registration: "Lender user agreement",
+  // 2026-12-07: the account agreement (registration) is the investors' general terms; the
+  // website terms and the Fee Schedule are their own documents.
+  registration: "General Terms & Conditions for Investors",
   primary_market_investment: "Investment terms and loan claim assignment",
   secondary_market_listing: "Secondary-market seller/listing terms",
   secondary_market_purchase: "Secondary-market buyer terms",
-  risk_disclosure: "Generic P2P lending risk disclosure"
+  risk_disclosure: "Generic P2P lending risk disclosure",
+  platform_terms_of_use: "Platform Terms of Use",
+  fee_schedule: "Fee Schedule"
 };
 
 /** "/legal/<slug>" of a backend category (risk_disclosure -> risk-disclosure). */

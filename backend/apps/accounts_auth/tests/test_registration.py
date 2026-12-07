@@ -183,6 +183,75 @@ def test_registration_records_separate_server_versioned_risk_disclosure(settings
     assert risk_evidence.accepted_checkbox_labels == list(risk.checkbox_labels)
 
 
+def _published_terms_of_use(superadmin: User) -> Any:
+    documents = import_module("backend.apps.documents.services")
+    return documents.create_document_template_version(
+        documents.CreateDocumentTemplateVersionCommand(
+            actor=superadmin,
+            category="platform_terms_of_use",
+            name="Platform Terms of Use",
+            title="BANXUM Platform - Terms of Use",
+            body="# 1. Operator and purpose\n\nTerms of use of {{platform.name}}.",
+            checkbox_labels=["I have read and accept the Platform Terms of Use."],
+            publish_now=True,
+        )
+    )
+
+
+# 2026-12-07 (owner decision): the Platform Terms of Use are a document apart from the
+# account agreement; registration records an acceptance of each.
+@pytest.mark.django_db
+def test_registration_records_the_terms_of_use_apart_from_the_account_agreement(
+    settings: Any,
+) -> None:
+    agreement = _published_registration_document()
+    superadmin = User.objects.get(email="registration-docs-superadmin@example.test")
+    terms = _published_terms_of_use(superadmin)
+    command = {
+        "email": "terms-of-use@example.test",
+        "password": REGISTRATION_TEST_PASSWORD,
+        "full_name": "Terms Of Use Investor",
+        "phone_number": "+41790000013",
+        "terms_version": settings.REGISTRATION_TERMS_VERSION,
+        "terms_hash": settings.REGISTRATION_TERMS_HASH,
+        "registration_document_template_version_id": str(agreement.id),
+        "accepted_checkbox_labels": list(agreement.checkbox_labels),
+    }
+
+    with pytest.raises(InvalidTermsAcceptanceError, match="terms of use are required"):
+        register_natural_person_lender(RegisterNaturalPersonCommand(**command))
+    with pytest.raises(InvalidTermsAcceptanceError, match="checkbox"):
+        register_natural_person_lender(
+            RegisterNaturalPersonCommand(
+                **command, terms_of_use_document_template_version_id=str(terms.id)
+            )
+        )
+    assert not User.objects.filter(email="terms-of-use@example.test").exists()
+
+    user = register_natural_person_lender(
+        RegisterNaturalPersonCommand(
+            **command,
+            terms_of_use_document_template_version_id=str(terms.id),
+            accepted_terms_of_use_checkbox_labels=list(terms.checkbox_labels),
+        )
+    ).user
+
+    evidence_model = apps.get_model("documents", "DocumentAcceptanceEvidence")
+    evidence = evidence_model.objects.filter(user_id=user.id)
+    assert sorted(evidence.values_list("category", flat=True)) == [
+        "platform_terms_of_use",
+        "registration",
+    ]
+    terms_evidence = evidence.get(category="platform_terms_of_use")
+    assert terms_evidence.template_version_id == terms.id
+    assert terms_evidence.context_type == "registration"
+    history = import_module("backend.apps.documents.services").acceptance_history_item(
+        terms_evidence
+    )
+    assert history["title"] == "BANXUM Platform - Terms of Use"
+    assert history["context_label"] == "Registration"
+
+
 @pytest.mark.django_db
 def test_registration_requires_risk_disclosure_when_published(settings: Any) -> None:
     agreement = _published_registration_document()

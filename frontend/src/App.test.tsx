@@ -132,7 +132,9 @@ test("one footer on every public page: the design's columns, the kept pages and 
       "For borrowers",
       "For loan originators",
       "Risk information",
-      "Terms & conditions",
+      "Terms of use",
+      "Investor terms",
+      "Fee schedule",
       "Privacy policy",
       "Imprint",
       "Cookie settings"
@@ -277,16 +279,18 @@ test("the old FAQ address opens Help for logged-out visitors", () => {
 
 test("site routing: U33 pages, backend legal templates, unknown addresses", () => {
   const legal = renderApp("/legal/terms");
-  expect(screen.getByRole("heading", { level: 1, name: "Terms & conditions" })).toBeInTheDocument();
-  expect(document.title).toBe("Terms & conditions · Banxum");
+  expect(screen.getByRole("heading", { level: 1, name: "Terms of use" })).toBeInTheDocument();
+  expect(document.title).toBe("Terms of use · Banxum");
   legal.unmount();
 
-  // The investor flows link to the published templates: the same address is the site's terms
-  // page (the published "registration" template live, the content outline in preview).
+  // The investor flows link to the published templates: /legal/registration is the investors'
+  // general terms page (2026-12-07; the published "registration" template live, the content
+  // outline in preview).
   const template = renderApp("/legal/registration");
-  expect(screen.getByRole("heading", { level: 1, name: "Terms & conditions" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1, name: "General Terms & Conditions for Investors" })).toBeInTheDocument();
   const others = within(screen.getByRole("list", { name: "Legal pages" }));
-  expect(others.queryByRole("link", { name: "Terms & conditions" })).not.toBeInTheDocument();
+  expect(others.queryByRole("link", { name: "General Terms & Conditions for Investors" })).not.toBeInTheDocument();
+  expect(others.getByRole("link", { name: "Terms of use" })).toHaveAttribute("href", "/legal/terms");
   expect(others.getByRole("link", { name: "Privacy policy" })).toHaveAttribute("href", "/legal/privacy");
   expect(window.location.pathname).toBe("/legal/registration");
   template.unmount();
@@ -2336,8 +2340,10 @@ test("registration KYC handoff reflects Didit plus Garanta evidence retention", 
   expect(within(screen.getByRole("list", { name: "Registration steps" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["1Your details", "2Email", "3Security", "4Identity"]);
   // Checkbox labels embed new-tab document links, so the text spans elements.
   fireEvent.click(
-    screen.getByLabelText((label) => label.includes("I have read, understood and accept the") && label.includes("General Terms and Conditions"))
+    screen.getByLabelText((label) => label.includes("I have read, understood and accept the") && label.includes("General Terms & Conditions for Investors"))
   );
+  // 2026-12-07: the Platform Terms of Use have their own box.
+  fireEvent.click(screen.getByLabelText((label) => label.includes("I have read and accept the Platform Terms of Use.")));
   fireEvent.click(
     screen.getByLabelText(
       (label) => label.includes("I acknowledge the") && label.includes("risk disclosure")
@@ -2404,8 +2410,10 @@ test("registration KYC handoff reflects Didit plus Garanta evidence retention", 
 test("an investor who chooses the authenticator app at registration sets no PIN (D-1)", () => {
   renderApp("/register");
   fireEvent.click(
-    screen.getByLabelText((label) => label.includes("I have read, understood and accept the") && label.includes("General Terms and Conditions"))
+    screen.getByLabelText((label) => label.includes("I have read, understood and accept the") && label.includes("General Terms & Conditions for Investors"))
   );
+  // 2026-12-07: the Platform Terms of Use have their own box.
+  fireEvent.click(screen.getByLabelText((label) => label.includes("I have read and accept the Platform Terms of Use.")));
   fireEvent.click(screen.getByLabelText((label) => label.includes("I acknowledge the") && label.includes("risk disclosure")));
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "quiet-harbour-lantern-47" } });
   fireEvent.change(screen.getByLabelText("Repeat password"), { target: { value: "quiet-harbour-lantern-47" } });
@@ -2847,9 +2855,9 @@ function loginDemo() {
 }
 
 test("public and portal footers link the platform Terms and Conditions", () => {
-  // The public site's footer links the design's terms page; the portal links the published template.
+  // The public site's footer links the Terms of Use page; the portal links the published template.
   const site = renderApp("/projects");
-  const siteLink = within(screen.getByRole("contentinfo")).getByRole("link", { name: "Terms & conditions" });
+  const siteLink = within(screen.getByRole("contentinfo")).getByRole("link", { name: "Terms of use" });
   expect(siteLink).toHaveAttribute("href", "/legal/terms");
   site.unmount();
 

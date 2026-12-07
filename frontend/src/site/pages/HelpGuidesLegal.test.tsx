@@ -148,8 +148,10 @@ test("legal pages: the real documents in the U33 layout and the backend template
   expect(screen.getByRole("heading", { level: 1, name: /Understand the risks/ })).toBeInTheDocument();
   expect(document.title).toBe("Risk information · Banxum");
   expect(others().queryByRole("link", { name: "Risk information" })).not.toBeInTheDocument();
-  expect(screen.getByText("Version 1.0")).toBeInTheDocument();
-  expect(screen.getByText("Valid from 1 Sep 2026")).toBeInTheDocument();
+  // Owner decision 2026-12-07: a legal page shows the title of the document, not a version or a date.
+  expect(screen.queryByText(/^Version /)).not.toBeInTheDocument();
+  expect(screen.queryByText(/^Valid from/)).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Print" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { level: 2, name: "No deposit protection" })).toBeInTheDocument();
   expect(contents().getByRole("link", { name: "07 No deposit protection" })).toHaveAttribute("href", "#risk-section-7");
   expect(screen.queryByRole("heading", { name: "The borrower" })).not.toBeInTheDocument();
@@ -175,11 +177,31 @@ test("legal pages: the real documents in the U33 layout and the backend template
   expect(within(screen.getByRole("contentinfo")).getByText(/^Banxum is a brand of Garanta Finanzgruppe AG/)).toBeInTheDocument();
   imprint.unmount();
 
-  // The investor flows' addresses: registration is the terms page, risk-disclosure the risk page.
-  const registration = renderSite("/legal/registration");
-  expect(screen.getByRole("heading", { level: 1, name: "Terms & conditions" })).toBeInTheDocument();
-  expect(screen.getByRole("heading", { level: 2, name: "Scope and parties" })).toBeInTheDocument();
-  registration.unmount();
+  // 2026-12-07 (owner decision): /legal/terms is the Platform Terms of Use; the account agreement
+  // accepted at registration is the General Terms & Conditions for Investors; the Fee Schedule
+  // has its page. The investor flows' addresses open the same pages.
+  const terms = renderSite("/legal/terms");
+  expect(screen.getByRole("heading", { level: 1, name: "Terms of use" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 2, name: "Relationship with investment documents" })).toBeInTheDocument();
+  terms.unmount();
+  for (const path of ["/legal/registration", "/legal/investor-terms"]) {
+    const registration = renderSite(path);
+    expect(screen.getByRole("heading", { level: 1, name: "General Terms & Conditions for Investors" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Scope and parties" })).toBeInTheDocument();
+    registration.unmount();
+  }
+  for (const path of ["/legal/fees", "/legal/fee-schedule"]) {
+    const fees = renderSite(path);
+    expect(screen.getByRole("heading", { level: 1, name: "Fee schedule" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Selling an investment on the resale market" })).toBeInTheDocument();
+    fees.unmount();
+  }
+  const footerLinks = renderSite("/");
+  const footer = within(screen.getByRole("navigation", { name: "Legal information" }));
+  expect(footer.getByRole("link", { name: "Terms of use" })).toHaveAttribute("href", "/legal/terms");
+  expect(footer.getByRole("link", { name: "Investor terms" })).toHaveAttribute("href", "/legal/investor-terms");
+  expect(footer.getByRole("link", { name: "Fee schedule" })).toHaveAttribute("href", "/legal/fees");
+  footerLinks.unmount();
 
   const riskDisclosure = renderSite("/legal/risk-disclosure");
   expect(screen.getByRole("heading", { level: 1, name: /Understand the risks/ })).toBeInTheDocument();

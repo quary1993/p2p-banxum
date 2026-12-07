@@ -3,13 +3,18 @@
  * U33 legal pages (design terms.html, privacy.html, risks.html): the page hero, "On this page"
  * with the numbered sections, the document card and the links below. The texts are the real
  * ones, never the design's placeholders:
- * - /legal/terms and /legal/registration: the published "registration" template (the Terms and
- *   Conditions users accept); the outline of content.ts while none is published.
+ * - /legal/terms and /legal/platform-terms-of-use: the published "platform_terms_of_use"
+ *   template (2026-12-07); /legal/investor-terms and /legal/registration: the published
+ *   "registration" template (the General Terms & Conditions for Investors); /legal/fees and
+ *   /legal/fee-schedule: the published "fee_schedule" template. The outline of content.ts
+ *   while none is published.
  * - /legal/risk and /legal/risk-disclosure: the published "risk_disclosure" template; the risk
  *   text of content.ts while none is published. The risk page keeps the design's risk hero.
  * - /legal/privacy, /legal/cookies, /legal/imprint, /legal/complaints: content.ts.
  * - /legal/primary-market-investment, /legal/secondary-market-listing,
  *   /legal/secondary-market-purchase: the published template.
+ * The page shows the title of the document, never a version or a date (owner decision
+ * 2026-12-07); the PDF has its own details.
  * Preview mode (fixtures) never asks the backend and shows the content.ts texts. Any other
  * /legal/<x> is the 404 (SitePages checks isPublicLegalDocument).
  */
@@ -21,7 +26,6 @@ import { SiteHtml } from "../../components";
 import { siteCompany, type SiteLegalDoc } from "../../content";
 import { useSiteTitle, useSiteToast } from "../../context";
 import { errorDetail, isNotFound } from "../../data";
-import { date, dateKey } from "../../format";
 import {
   downloadLegalTemplatePdf,
   legalDocumentSections,
@@ -37,7 +41,9 @@ import { HomeSectionLink, Ni, PublicLink } from "../ui";
 
 /** The U33 names of the documents (design footer and legal pages). */
 const U33_TITLES: Record<string, string> = {
-  terms: "Terms & conditions",
+  terms: "Terms of use",
+  "investor-terms": "General Terms & Conditions for Investors",
+  fees: "Fee schedule",
   privacy: "Privacy policy",
   risk: "Risk information",
   cookies: "Cookie policy",
@@ -47,6 +53,8 @@ const U33_TITLES: Record<string, string> = {
 
 const LEADS: Record<string, string> = {
   terms: "The framework for using Banxum.",
+  "investor-terms": "Your contract with Garanta as an investor.",
+  fees: "What Banxum charges, and when.",
   privacy: "Clarity about your personal information.",
   cookies: "How the site uses cookies, and your choice.",
   imprint: "The company that operates Banxum.",
@@ -54,7 +62,7 @@ const LEADS: Record<string, string> = {
 };
 
 /** The document order of "Other documents". */
-const DOCUMENT_ORDER = ["terms", "privacy", "risk", "cookies", "complaints", "imprint"];
+const DOCUMENT_ORDER = ["terms", "investor-terms", "fees", "privacy", "risk", "cookies", "complaints", "imprint"];
 
 type Section = { heading: string; body: ReactNode };
 type DocumentView = {
@@ -73,10 +81,10 @@ export function Legal({ params }: SitePageProps) {
   const [downloading, setDownloading] = useState(false);
   const published = route?.category && legalTemplatesLive ? template.data : undefined;
   const designId = route?.design?.id ?? null;
+  // The title of the published document when there is one (2026-12-07), else the page name.
   const title = route
-    ? designId
-      ? t(U33_TITLES[designId] ?? route.design?.title ?? "")
-      : (published?.title ?? t(legalTemplateTitles[route.category as CategoryEnum]))
+    ? (published?.title ??
+      (designId ? t(U33_TITLES[designId] ?? route.design?.title ?? "") : t(legalTemplateTitles[route.category as CategoryEnum])))
     : "";
   useSiteTitle(title || null);
   if (!route) return null;
@@ -148,11 +156,9 @@ export function Legal({ params }: SitePageProps) {
   const prefix = designId ?? category ?? "legal";
   const sectionId = (index: number) => `${prefix}-section-${index + 1}`;
   const related =
-    designId === "terms"
-      ? { href: "/legal/risk", label: t("Read risk information") }
-      : designId === "risk" || designId === "privacy"
-        ? { href: "/legal/terms", label: t("Terms & conditions") }
-        : { href: "/legal/risk", label: t("Read risk information") };
+    designId === "risk" || designId === "privacy"
+      ? { href: "/legal/terms", label: t("Terms of use") }
+      : { href: "/legal/risk", label: t("Read risk information") };
   const others = DOCUMENT_ORDER.filter((id) => id !== designId);
 
   return (
@@ -264,7 +270,7 @@ export function Legal({ params }: SitePageProps) {
         ) : (
           <>
             <PublicLink className="text-link" href={designId === "privacy" ? "/legal/cookies" : designId === "terms" ? "/legal/privacy" : "/legal/terms"}>
-              {designId === "privacy" ? t("Cookie policy") : designId === "terms" ? t("Privacy policy") : t("Terms & conditions")} <Ni glyph="arrow" />
+              {designId === "privacy" ? t("Cookie policy") : designId === "terms" ? t("Privacy policy") : t("Terms of use")} <Ni glyph="arrow" />
             </PublicLink>
             <PublicLink className="text-link" href="/contact">
               {t("Contact Banxum")} <Ni glyph="arrow" />
@@ -314,7 +320,7 @@ function onPrint(event: MouseEvent<HTMLAnchorElement>) {
   window.print();
 }
 
-/** A published backend template: version, publication date, Print, Download PDF and its sections. */
+/** A published backend template: Print, Download PDF and its sections (no version or date). */
 function templateView(doc: PublicDocumentTemplateVersion, downloading: boolean, onDownload: (event: MouseEvent<HTMLAnchorElement>) => void): DocumentView {
   const { intro, sections } = legalDocumentSections(doc.body);
   const labels = Array.isArray(doc.checkbox_labels) ? (doc.checkbox_labels as unknown[]).map(String) : [];
@@ -334,9 +340,7 @@ function templateView(doc: PublicDocumentTemplateVersion, downloading: boolean, 
   return {
     status: (
       <>
-        <span className="legal-status">{tr("Version {version}", { version: doc.version_number })}</span>
         <p className="bxp-legal-meta">
-          {doc.published_at ? <span>{tr("Valid from {date}", { date: date(dateKey(doc.published_at)) })}</span> : null}
           <a href="#" onClick={onPrint}>
             {tr("Print")}
           </a>
@@ -353,18 +357,13 @@ function templateView(doc: PublicDocumentTemplateVersion, downloading: boolean, 
 
 /** A content.ts document: its text (split at its headings), its outline or the imprint. */
 function designView(doc: SiteLegalDoc): DocumentView {
-  const meta =
-    doc.version && doc.date ? (
-      <>
-        <span className="legal-status">{tr("Version {version}", { version: doc.version })}</span>
-        <p className="bxp-legal-meta">
-          <span>{tr("Valid from {date}", { date: date(doc.date) })}</span>
-          <a href="#" onClick={onPrint}>
-            {tr("Print")}
-          </a>
-        </p>
-      </>
-    ) : null;
+  const meta = doc.body ? (
+    <p className="bxp-legal-meta">
+      <a href="#" onClick={onPrint}>
+        {tr("Print")}
+      </a>
+    </p>
+  ) : null;
   if (doc.imprint) return { status: null, intro: null, sections: imprintSections() };
   if (doc.body) {
     const parts = doc.body.split(/<h2>(.*?)<\/h2>/);

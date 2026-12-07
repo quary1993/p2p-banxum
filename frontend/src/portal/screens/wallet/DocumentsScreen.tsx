@@ -20,12 +20,6 @@ import { DESIGN_TYPES, documentGroup, documentTab, documentTitle, documentYears,
 import { documentDownloadRequest, useDocumentDownload, type OutputFormat } from "./parts/downloads";
 import "./wallet.css";
 
-function versionLabel(version: string) {
-  if (/^v?\d+(\.\d+)*$/.test(version)) return version.replace(/^v/, "");
-  const suffix = version.match(/-v(\d+)$/);
-  return suffix ? suffix[1] : "";
-}
-
 function DownloadButtons({
   document,
   title,
@@ -176,7 +170,6 @@ export function DocumentsScreen({ initialTab = "investment" }: { initialTab?: Do
               </thead>
               <tbody>
                 {rows.map((document) => {
-                  const version = versionLabel(document.version);
                   const accepted = formatDate(document.date);
                   return (
                     <tr key={document.id}>
@@ -196,7 +189,8 @@ export function DocumentsScreen({ initialTab = "investment" }: { initialTab?: Do
                                 {document.context_label ? <small className="dp-reference">{document.context_label}</small> : null}
                               </>
                             ) : (
-                              <small>{version ? t("Version {version}", { version }) : t(document.document_type)}</small>
+                              // Owner decision 2026-12-07: documents show their title, not a version.
+                              <small>{t(document.document_type)}</small>
                             )}
                           </div>
                         </div>

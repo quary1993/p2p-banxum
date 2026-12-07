@@ -18,6 +18,8 @@ from typing import Any, cast
 
 from django.apps import apps
 from django.conf import settings
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from django.db import IntegrityError, transaction
 from django.db.models import Max, Model
 from django.utils import timezone
@@ -28,6 +30,7 @@ from backend.apps.documents.markdown import (
     parse_markdown_blocks,
 )
 from backend.apps.documents.models import (
+    READ_ONLY_DOCUMENT_CATEGORIES,
     DocumentAcceptanceEvidence,
     DocumentArtifactOutputFormat,
     DocumentArtifactPurpose,
@@ -53,11 +56,18 @@ from backend.apps.platform_core.domain.pdf_text import (
     pdf_text_width,
 )
 from backend.apps.platform_core.domain.time import business_timezone
+from backend.apps.platform_core.models import StoredFile
+from backend.apps.platform_core.models.files import FileAccessScope, FileScanStatus
 from backend.apps.platform_core.selectors.settings import get_platform_setting_value
 from backend.apps.platform_core.services.audit import AuditCommand, record_audit_event
 from backend.apps.platform_core.services.events import (
     DomainEventCommand,
     record_domain_event,
+)
+from backend.apps.platform_core.services.files import (
+    RegisterStoredFileCommand,
+    mark_file_scan_clean,
+    register_stored_file,
 )
 
 
@@ -103,6 +113,17 @@ DOCUMENT_ARTIFACT_RENDERER_VERSION = "document-artifact-renderer-v3"
 CSV_FORMULA_PREFIXES = ("=", "+", "-", "@")
 CSV_FORMULA_LEADING_CHARS = ("\t", "\r", "\n")
 SYSTEM_SEED_ACTOR_ID = uuid.UUID("00000000-0000-0000-0000-000000000000")
+# The official PDF of a template version (2026-12-07): stored under this prefix, at most 20 MB.
+TEMPLATE_PDF_STORAGE_PREFIX = "documents/templates/"
+MAX_TEMPLATE_PDF_BYTES = 20 * 1024 * 1024
+# Documents accepted at registration (the account agreement, the website terms, the risks).
+REGISTRATION_CONTEXT_CATEGORIES = frozenset(
+    {
+        DocumentCategory.REGISTRATION,
+        DocumentCategory.PLATFORM_TERMS_OF_USE,
+        DocumentCategory.RISK_DISCLOSURE,
+    }
+)
 
 
 DEFAULT_VARIABLE_SCOPES: dict[str, dict[str, Any]] = {
@@ -152,6 +173,14 @@ DEFAULT_VARIABLE_SCOPES: dict[str, dict[str, Any]] = {
         "risk": {"description": "Non-standard listing disclosure fields."},
     },
     DocumentCategory.RISK_DISCLOSURE: {
+        "platform": {"description": "Platform brand fields."},
+        "operator": {"description": "Legal operator fields."},
+    },
+    DocumentCategory.PLATFORM_TERMS_OF_USE: {
+        "platform": {"description": "Platform brand fields."},
+        "operator": {"description": "Legal operator fields."},
+    },
+    DocumentCategory.FEE_SCHEDULE: {
         "platform": {"description": "Platform brand fields."},
         "operator": {"description": "Legal operator fields."},
     },
@@ -277,6 +306,8 @@ class CreateDocumentTemplateVersionCommand:
     legal_review_reference: str = ""
     metadata: dict[str, Any] | None = None
     note: str = ""
+    # The official PDF uploaded with upload_document_template_pdf (optional).
+    document_pdf_file_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -340,8 +371,10 @@ def _require_lender_acceptance_actor(
     *,
     context_type: str,
 ) -> None:
+    if category in READ_ONLY_DOCUMENT_CATEGORIES:
+        raise DocumentValidationError("This document is published for reading only.")
     if category == DocumentCategory.REGISTRATION or (
-        category == DocumentCategory.RISK_DISCLOSURE and context_type == "registration"
+        category in REGISTRATION_CONTEXT_CATEGORIES and context_type == "registration"
     ):
         if not is_lender_actor(actor):
             raise DocumentAuthorizationError("Only an active lender can accept this document.")
@@ -392,7 +425,9 @@ def _clean_context(value: str, label: str) -> str:
     return cleaned
 
 
-def _clean_checkbox_labels(labels: list[str]) -> list[str]:
+def _clean_checkbox_labels(labels: list[str], *, allow_empty: bool = False) -> list[str]:
+    if allow_empty and isinstance(labels, list) and not labels:
+        return []
     if not isinstance(labels, list) or not labels:
         raise DocumentValidationError("At least one checkbox label is required.")
     if len(labels) > MAX_CHECKBOX_LABELS:
@@ -585,8 +620,10 @@ def _secondary_purchase_label(acceptance: DocumentAcceptanceEvidence) -> tuple[s
 
 def acceptance_history_item(acceptance: DocumentAcceptanceEvidence) -> dict[str, Any]:
     category = str(acceptance.category)
-    if category == DocumentCategory.REGISTRATION:
-        title = "Lender user agreement"
+    if category in REGISTRATION_CONTEXT_CATEGORIES and acceptance.context_type == "registration":
+        # The title of the accepted version (2026-12-07: the account agreement, the website
+        # terms and the risk disclosure each keep their own name).
+        title = str(acceptance.template_version.title)
         context_label = "Registration"
     elif category == DocumentCategory.PRIMARY_MARKET_INVESTMENT:
         title, context_label = _primary_acceptance_label(acceptance)
@@ -1142,18 +1179,112 @@ def _content_hash(
     body: str,
     checkbox_labels: list[str],
     variable_schema: dict[str, Any],
+    document_pdf_sha256: str = "",
 ) -> str:
-    return _stable_json_fingerprint(
-        {
-            "category": category,
-            "template_key": template_key,
-            "language": language,
-            "title": title,
-            "body": body,
-            "checkbox_labels": checkbox_labels,
-            "variable_schema": variable_schema,
-        }
+    payload: dict[str, Any] = {
+        "category": category,
+        "template_key": template_key,
+        "language": language,
+        "title": title,
+        "body": body,
+        "checkbox_labels": checkbox_labels,
+        "variable_schema": variable_schema,
+    }
+    # Only versions with an official PDF add the key, so older hashes stay the same.
+    if document_pdf_sha256:
+        payload["document_pdf_sha256"] = document_pdf_sha256
+    return _stable_json_fingerprint(payload)
+
+
+@transaction.atomic
+def upload_document_template_pdf(*, actor: Model, filename: str, content: bytes) -> StoredFile:
+    """Store the official PDF of a document version before the version is created.
+
+    The file stays internal and unchecked until a superadmin publishes a version with it
+    (publication, after the confirmation that shows its SHA-256, is the check).
+    """
+    _require_superadmin_actor(actor)
+    if not content:
+        raise DocumentValidationError("The file is empty.")
+    if len(content) > MAX_TEMPLATE_PDF_BYTES:
+        raise DocumentValidationError("The PDF can have at most 20 MB.")
+    if not content.startswith(b"%PDF-"):
+        raise DocumentValidationError("The file must be a PDF.")
+    original = re.sub(r"[^A-Za-z0-9._-]+", "-", filename).strip("-")[:120] or "document.pdf"
+    if not original.lower().endswith(".pdf"):
+        original = f"{original}.pdf"
+    key = default_storage.save(
+        f"{TEMPLATE_PDF_STORAGE_PREFIX}{uuid.uuid4().hex}.pdf", ContentFile(content)
     )
+    actor_ref = actor_ref_for_user(actor)
+    return register_stored_file(
+        RegisterStoredFileCommand(
+            storage_key=key,
+            original_filename=original,
+            content_type=PDF_CONTENT_TYPE,
+            size_bytes=len(content),
+            checksum_sha256=hashlib.sha256(content).hexdigest(),
+            created_by=actor_ref,
+            owner=actor_ref,
+            access_scope=FileAccessScope.INTERNAL,
+        )
+    )
+
+
+def _template_pdf_file(
+    file_id: str | None, *, template: DocumentTemplate | None
+) -> StoredFile | None:
+    """The uploaded PDF for a new version, or None. It must be a template PDF that no other
+    document uses."""
+    if not file_id:
+        return None
+    if not str(file_id).isdigit():
+        raise DocumentValidationError("The PDF was not found. Upload it again.")
+    stored = StoredFile.objects.select_for_update().filter(id=int(file_id)).first()
+    if (
+        stored is None
+        or not str(stored.storage_key).startswith(TEMPLATE_PDF_STORAGE_PREFIX)
+        or stored.content_type != PDF_CONTENT_TYPE
+    ):
+        raise DocumentValidationError("The PDF was not found. Upload it again.")
+    used_elsewhere = DocumentTemplateVersion.objects.filter(document_file=stored)
+    if template is not None:
+        used_elsewhere = used_elsewhere.exclude(template=template)
+    if used_elsewhere.exists():
+        raise DocumentValidationError("This PDF belongs to another document.")
+    return stored
+
+
+def _verified_pdf_bytes(stored: StoredFile) -> bytes:
+    try:
+        with default_storage.open(str(stored.storage_key), "rb") as handle:
+            content = cast(bytes, handle.read(MAX_TEMPLATE_PDF_BYTES + 1))
+    except OSError as exc:
+        raise DocumentValidationError(
+            "The PDF of this document cannot be read. Contact support."
+        ) from exc
+    if hashlib.sha256(content).hexdigest() != stored.checksum_sha256:
+        raise DocumentValidationError("The PDF of this document cannot be read. Contact support.")
+    return content
+
+
+def _approve_template_pdf(stored: StoredFile) -> None:
+    if stored.scan_status != FileScanStatus.CLEAN:
+        previously_published = DocumentTemplateVersion.objects.filter(
+            document_file=stored, status=DocumentTemplateVersionStatus.PUBLISHED
+        ).exists()
+        if previously_published or stored.scan_status != FileScanStatus.QUARANTINED:
+            raise DocumentValidationError("This PDF is not cleared for publication.")
+    _verified_pdf_bytes(stored)
+    if stored.scan_status == FileScanStatus.QUARANTINED:
+        mark_file_scan_clean(stored)
+
+
+def template_pdf_bytes(version: DocumentTemplateVersion) -> bytes:
+    stored = cast(StoredFile, version.document_file)
+    if stored.scan_status != FileScanStatus.CLEAN:
+        raise DocumentValidationError("This PDF is not available for download.")
+    return _verified_pdf_bytes(stored)
 
 
 def _next_version_number(template: DocumentTemplate) -> int:
@@ -2895,7 +3026,11 @@ def create_document_template_version(
     name = _clean_required(command.name, "Name")
     title = _clean_required(command.title, "Title")
     body = _clean_required(command.body, "Body")
-    checkbox_labels = _clean_checkbox_labels(command.checkbox_labels)
+    checkbox_labels = _clean_checkbox_labels(
+        command.checkbox_labels, allow_empty=category in READ_ONLY_DOCUMENT_CATEGORIES
+    )
+    if category in READ_ONLY_DOCUMENT_CATEGORIES and checkbox_labels:
+        raise DocumentValidationError("This document is published for reading only: no checkbox.")
     variable_schema = _variable_schema(category, command.variable_schema)
     _validate_template_placeholders(body, variable_schema)
     if command.publish_now:
@@ -2919,6 +3054,9 @@ def create_document_template_version(
         template.save(
             update_fields=["name", "description", "updated_by_superadmin_id", "updated_at"]
         )
+    document_file = _template_pdf_file(command.document_pdf_file_id, template=template)
+    if command.publish_now and document_file is not None:
+        _approve_template_pdf(document_file)
     version_number = _next_version_number(template)
     status = (
         DocumentTemplateVersionStatus.PUBLISHED
@@ -2934,6 +3072,7 @@ def create_document_template_version(
         body=body,
         checkbox_labels=checkbox_labels,
         variable_schema=variable_schema,
+        document_pdf_sha256=str(document_file.checksum_sha256) if document_file else "",
     )
     version = cast(
         DocumentTemplateVersion,
@@ -2950,6 +3089,7 @@ def create_document_template_version(
             published_at=published_at,
             legal_review_reference=command.legal_review_reference.strip(),
             metadata=command.metadata or {},
+            document_file=document_file,
         ),
     )
     if command.publish_now:
@@ -2974,6 +3114,7 @@ def create_document_template_version(
         "status": version.status,
         "content_hash": version.content_hash,
         "created_template": created,
+        "document_pdf_sha256": str(document_file.checksum_sha256) if document_file else "",
     }
     event_type = (
         DocumentEventType.TEMPLATE_CREATED if created else DocumentEventType.VERSION_CREATED
@@ -3053,6 +3194,9 @@ def publish_document_template_version(
     template = source_version.template
     template = DocumentTemplate.objects.select_for_update().get(id=template.id)
     _validate_publishable_legal_body(source_version.body)
+    if source_version.document_file_id is not None:
+        stored = StoredFile.objects.select_for_update().get(id=source_version.document_file_id)
+        _approve_template_pdf(stored)
 
     if (
         source_version.status == DocumentTemplateVersionStatus.PUBLISHED
@@ -3097,6 +3241,7 @@ def publish_document_template_version(
                     command.legal_review_reference.strip() or source_version.legal_review_reference
                 ),
                 metadata={**source_version.metadata, **(command.metadata or {})},
+                document_file=source_version.document_file,
             ),
         )
 
@@ -3479,6 +3624,20 @@ def render_current_template_preview(
         template_key=template_key,
         language=language,
     )
+    if version.document_file_id is not None:
+        # 2026-12-07: the official PDF of the version is the download (the lawyers' layout).
+        pdf_content = template_pdf_bytes(version)
+        return {
+            "template_version_id": str(version.id),
+            "category": str(version.template.category),
+            "title": version.title,
+            "version_number": version.version_number,
+            "content_hash": version.content_hash,
+            "content_type": PDF_CONTENT_TYPE,
+            "content_encoding": BASE64_CONTENT_ENCODING,
+            "filename": f"{_safe_filename(version.title)}.pdf",
+            "content": base64.b64encode(pdf_content).decode("ascii"),
+        }
     support_email = ""
     try:
         support_email = str(get_platform_setting_value("platform.support_email") or "")
@@ -3493,7 +3652,7 @@ def render_current_template_preview(
     }
     rendered_body = _render_template_preview_text(body=version.body, context=context)
     pdf_bytes = _template_preview_pdf_bytes(version=version, rendered_body=rendered_body)
-    filename = f"{_safe_filename(version.title)}-v{version.version_number}.pdf"
+    filename = f"{_safe_filename(version.title)}.pdf"
     return {
         "template_version_id": str(version.id),
         "category": str(version.template.category),

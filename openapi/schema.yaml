@@ -3014,6 +3014,28 @@ paths:
               schema:
                 $ref: '#/components/schemas/DocumentArtifactResponse'
           description: ''
+  /api/v1/documents/admin/templates/pdf/:
+    post:
+      operationId: v1_documents_admin_templates_pdf_create
+      description: '2026-12-07: the official PDF of a document version, uploaded before
+        the version.'
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DocumentTemplatePdfUploadRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentTemplatePdf'
+          description: ''
   /api/v1/documents/admin/templates/versions/:
     get:
       operationId: v1_documents_admin_templates_versions_list
@@ -3027,6 +3049,8 @@ paths:
           - secondary_market_purchase
           - secondary_market_listing
           - risk_disclosure
+          - platform_terms_of_use
+          - fee_schedule
           type: string
           minLength: 1
         description: |-
@@ -3035,6 +3059,8 @@ paths:
           * `secondary_market_purchase` - Secondary-market purchase
           * `secondary_market_listing` - Secondary-market listing
           * `risk_disclosure` - Risk disclosure
+          * `platform_terms_of_use` - Platform terms of use
+          * `fee_schedule` - Fee schedule
         required: true
       - in: query
         name: language
@@ -3145,6 +3171,8 @@ paths:
           - secondary_market_purchase
           - secondary_market_listing
           - risk_disclosure
+          - platform_terms_of_use
+          - fee_schedule
           type: string
           minLength: 1
         description: |-
@@ -3153,6 +3181,8 @@ paths:
           * `secondary_market_purchase` - Secondary-market purchase
           * `secondary_market_listing` - Secondary-market listing
           * `risk_disclosure` - Risk disclosure
+          * `platform_terms_of_use` - Platform terms of use
+          * `fee_schedule` - Fee schedule
         required: true
       - in: query
         name: language
@@ -3192,6 +3222,8 @@ paths:
           - secondary_market_purchase
           - secondary_market_listing
           - risk_disclosure
+          - platform_terms_of_use
+          - fee_schedule
           type: string
           minLength: 1
         description: |-
@@ -3200,6 +3232,8 @@ paths:
           * `secondary_market_purchase` - Secondary-market purchase
           * `secondary_market_listing` - Secondary-market listing
           * `risk_disclosure` - Risk disclosure
+          * `platform_terms_of_use` - Platform terms of use
+          * `fee_schedule` - Fee schedule
         required: true
       - in: query
         name: language
@@ -12532,6 +12566,8 @@ components:
       - secondary_market_purchase
       - secondary_market_listing
       - risk_disclosure
+      - platform_terms_of_use
+      - fee_schedule
       type: string
       description: |-
         * `registration` - Registration terms
@@ -12539,6 +12575,8 @@ components:
         * `secondary_market_purchase` - Secondary-market purchase
         * `secondary_market_listing` - Secondary-market listing
         * `risk_disclosure` - Risk disclosure
+        * `platform_terms_of_use` - Platform terms of use
+        * `fee_schedule` - Fee schedule
     CauseEnum:
       enum:
       - payment
@@ -13284,6 +13322,33 @@ components:
       - template_key
       - updated_at
       - updated_by_superadmin_id
+    DocumentTemplatePdf:
+      type: object
+      properties:
+        id:
+          type: integer
+        original_filename:
+          type: string
+        size_bytes:
+          type: integer
+        checksum_sha256:
+          type: string
+        scan_status:
+          type: string
+      required:
+      - checksum_sha256
+      - id
+      - original_filename
+      - scan_status
+      - size_bytes
+    DocumentTemplatePdfUploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: uri
+      required:
+      - file
     DocumentTemplatePreviewArtifactResponse:
       type: object
       properties:
@@ -13350,6 +13415,11 @@ components:
         legal_review_reference:
           type: string
         metadata: {}
+        document_pdf:
+          allOf:
+          - $ref: '#/components/schemas/DocumentTemplatePdf'
+          nullable: true
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -13362,6 +13432,7 @@ components:
       - content_hash
       - created_at
       - created_by_superadmin_id
+      - document_pdf
       - id
       - legal_review_reference
       - metadata
@@ -13409,6 +13480,9 @@ components:
         metadata: {}
         note:
           type: string
+        document_pdf_file_id:
+          type: integer
+          nullable: true
       required:
       - body
       - category
@@ -19609,6 +19683,13 @@ components:
           type: array
           items:
             type: string
+        terms_of_use_document_template_version_id:
+          type: string
+          format: uuid
+        accepted_terms_of_use_checkbox_labels:
+          type: array
+          items:
+            type: string
         document_idempotency_key:
           type: string
           maxLength: 160
@@ -22590,11 +22671,15 @@ components:
           type: string
           format: date-time
           nullable: true
+        has_official_pdf:
+          type: boolean
+          readOnly: true
       required:
       - body
       - category
       - checkbox_labels
       - content_hash
+      - has_official_pdf
       - id
       - language
       - published_at

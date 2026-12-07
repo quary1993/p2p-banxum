@@ -31,6 +31,7 @@ import {
   useV1AdminOpsUsersDocumentsRetrieve,
   useV1AdminOpsUsersReadonlyImpersonationCreate,
   useV1DocumentsAdminTemplatesVersionsCreate,
+  v1DocumentsAdminTemplatesPdfCreate,
   useV1DocumentsAdminTemplatesVersionsPublishCreate,
   useV1EntitiesAdminBorrowersCreate,
   useV1EntitiesAdminBorrowersPartialUpdate,
@@ -163,6 +164,7 @@ import {
   type CategoryEnum as DocumentCategory,
   type CollateralTypeEnum as LoanCollateralType,
   type DecisionEnum as KycDecision,
+  type DocumentTemplateVersion,
   type DocumentTemplateVersionCreateRequest,
   type FxExternalSettlementDeclareRequest,
   type InvestorWithdrawalCancelRequest,
@@ -9872,6 +9874,7 @@ export function SettingsPanel() {
                     <th>Status</th>
                     <th>Version</th>
                     <th>Published</th>
+                    <th>PDF</th>
                     <th>Hash</th>
                     <th>Actions</th>
                   </tr>
@@ -9887,6 +9890,16 @@ export function SettingsPanel() {
                       </td>
                       <td>v{version.version_number}</td>
                       <td>{formatDateTime(version.published_at)}</td>
+                      <td>
+                        {version.document_pdf ? (
+                          <>
+                            <strong>{version.document_pdf.original_filename}</strong>
+                            <span className="mono muted">SHA-256 {version.document_pdf.checksum_sha256.slice(0, 12)}…</span>
+                          </>
+                        ) : (
+                          <span className="muted">Made by the platform</span>
+                        )}
+                      </td>
                       <td className="mono">{version.content_hash}</td>
                       <td>
                         <div className="row gap-8 wrap">
@@ -9930,6 +9943,7 @@ export function SettingsPanel() {
           <DocumentTemplateForm
             category={category}
             defaultVersionId={defaultTemplateVersionId || versions[0]?.id || ""}
+            versions={versions}
             onDone={() => {
               setShowTemplateForm(false);
               refetchLive(versionsQuery.refetch);
@@ -10300,19 +10314,30 @@ export function QaDevModePanel({
   );
 }
 
+// 2026-12-07 (owner decision): the Fee Schedule is published for reading only (no checkbox).
+const READ_ONLY_TEMPLATE_CATEGORIES: readonly string[] = [CategoryEnum.fee_schedule];
+
 function DocumentTemplateForm({
   category,
   defaultVersionId,
+  versions = [],
   onDone
 }: {
   category: DocumentCategory;
   defaultVersionId: string;
+  versions?: DocumentTemplateVersion[];
   onDone?: () => void;
 }) {
+  const readOnlyCategory = READ_ONLY_TEMPLATE_CATEGORIES.includes(category);
   const [name, setName] = useState("BANXUM Terms Template");
   const [title, setTitle] = useState("BANXUM Terms");
   const [body, setBody] = useState("Advisor-approved body will be inserted here.");
-  const [checkboxes, setCheckboxes] = useState("I accept these terms.\nI understand the platform risks.");
+  const [checkboxes, setCheckboxes] = useState(readOnlyCategory ? "" : "I accept these terms.\nI understand the platform risks.");
+  // 2026-12-07 (owner decision): the official PDF of the version (made from the lawyers'
+  // document). The public download is then this file.
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [uploadingPdf, setUploadingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
   const [publishNow, setPublishNow] = useState(false);
   const [versionId, setVersionId] = useState(defaultVersionId);
   const [versionQuery, setVersionQuery] = useState(defaultVersionId);
@@ -10330,7 +10355,7 @@ function DocumentTemplateForm({
     setVersionQuery(defaultVersionId);
   }, [defaultVersionId]);
 
-  function createVersion(event: FormEvent) {
+  async function createVersion(event: FormEvent) {
     event.preventDefault();
     const data: DocumentTemplateVersionCreateRequest = {
       category,
@@ -10342,11 +10367,27 @@ function DocumentTemplateForm({
       legal_review_reference: legalRef || undefined
     };
     if (isFixturePreview) {
-      setPreview(`${name} version would be created for ${labelize(category)}.`);
+      setPreview(`${name} version would be created for ${labelize(category)}${pdfFile ? ` with the PDF ${pdfFile.name}` : ""}.`);
       return;
+    }
+    setPdfError(null);
+    if (pdfFile) {
+      setUploadingPdf(true);
+      try {
+        // The generated type names the multipart file a string; the request sends the File.
+        const uploaded = await v1DocumentsAdminTemplatesPdfCreate({ file: pdfFile as unknown as string });
+        data.document_pdf_file_id = uploaded.id;
+      } catch (error) {
+        setPdfError(errorMessage(error));
+        return;
+      } finally {
+        setUploadingPdf(false);
+      }
     }
     create.mutate({ data });
   }
+
+  const selectedVersion = versions.find((item) => item.id === (versionId || defaultVersionId));
 
   function publishVersion() {
     if (isFixturePreview) {
@@ -10366,14 +10407,22 @@ function DocumentTemplateForm({
           <TextInput label="Legal review reference" onChange={setLegalRef} value={legalRef} />
         </FieldGrid>
         <TextAreaInput label="Body" onChange={setBody} required rows={5} value={body} />
-        <TextAreaInput hint="One checkbox label per line." label="Checkbox labels" onChange={setCheckboxes} rows={3} value={checkboxes} />
+        {readOnlyCategory ? (
+          <p className="muted">This document is published for reading only. It has no checkbox.</p>
+        ) : (
+          <TextAreaInput hint="One checkbox label per line." label="Checkbox labels" onChange={setCheckboxes} rows={3} value={checkboxes} />
+        )}
+        <Field hint="Optional. When you add a PDF (made from the lawyers' document), the page's Download PDF gives this file. The page text stays the Body above, so both must have the same content." label="Official PDF">
+          <input accept="application/pdf" aria-label="Official PDF" onChange={(event) => setPdfFile(event.target.files?.[0] ?? null)} type="file" />
+        </Field>
         <label className="check-row">
           <input checked={publishNow} onChange={(event) => setPublishNow(event.target.checked)} type="checkbox" />
           Publish immediately after creation.
         </label>
         {create.error || publish.error ? <Banner tone="bad" title="Template action failed">{errorMessage(create.error || publish.error)}</Banner> : null}
+        {pdfError ? <Banner tone="bad" title="The PDF was not uploaded">{pdfError}</Banner> : null}
         {preview ? <Banner tone="info" title="Preview action recorded">{preview}</Banner> : null}
-        <Button disabled={create.isPending} type="submit" variant="primary">Create version</Button>
+        <Button disabled={create.isPending || uploadingPdf} type="submit" variant="primary">{uploadingPdf ? "Uploading the PDF…" : "Create version"}</Button>
       </form>
       <div className="admin-action-form">
         <TemplateVersionLookupInput
@@ -10389,6 +10438,12 @@ function DocumentTemplateForm({
           details={[
             { label: "Category", value: labelize(category) },
             { label: "Template version", value: versionId || defaultVersionId || "-" },
+            {
+              label: "Official PDF",
+              value: selectedVersion?.document_pdf
+                ? `${selectedVersion.document_pdf.original_filename} (SHA-256 ${selectedVersion.document_pdf.checksum_sha256})`
+                : "None: the platform makes the PDF"
+            },
             { label: "Legal review reference", value: legalRef || "Not provided" }
           ]}
           disabled={publish.isPending || !(versionId || defaultVersionId)}

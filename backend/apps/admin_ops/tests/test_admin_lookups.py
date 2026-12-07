@@ -326,7 +326,7 @@ def test_admin_user_documents_list_and_artifact_download_are_admin_attributed(
     list_payload = list_response.json()
     assert list_payload["user"]["id"] == str(investor.pk)
     assert list_payload["documents"][0]["id"] == str(acceptance.pk)
-    assert list_payload["documents"][0]["title"] == "Lender user agreement"
+    assert list_payload["documents"][0]["title"] == str(version.title)
     assert list_payload["documents"][0]["template_title"] == str(version.title)
     assert AuditEvent.objects.filter(
         action="admin_user_documents.listed",

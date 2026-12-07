@@ -1,5 +1,6 @@
 """IP of Webby-Soft SRL. QA-only permissions, independent restore points and sessions."""
 
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -145,6 +146,54 @@ def test_previous_schema_seed_clears_inbox_but_manual_snapshot_keeps_it(
     path.write_text(json.dumps(manifest))
     with pytest.raises(CommandError, match="schema changed"):
         call_command("check_qa_restore_points", require_seed=True)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("before_clear_marks", [False, True])
+def test_restores_legal_versions_from_before_official_pdfs(
+    django_capture_on_commit_callbacks: Any, before_clear_marks: bool
+) -> None:
+    from django.apps import apps
+
+    actor = admin()
+    template = apps.get_model("documents", "DocumentTemplate").objects.create(
+        name="Existing terms", category="registration", created_by_superadmin_id=actor.pk
+    )
+    versions = apps.get_model("documents", "DocumentTemplateVersion").objects
+    original = versions.create(
+        template=template,
+        version_number=1,
+        title="Existing terms",
+        body="Existing legal text.",
+        content_hash="a" * 64,
+        created_by_superadmin_id=actor.pk,
+    )
+    with django_capture_on_commit_callbacks(execute=True):
+        enable_qa_dev_mode(EnableQaDevModeCommand(actor=actor, repeatable_seed_snapshot=True))
+    fixture_path = Path(read_restore_points()["seed"]["path"])
+    manifest_path = fixture_path.with_suffix(".manifest.json")
+    rows = json.loads(fixture_path.read_bytes())
+    for row in rows:
+        if row["model"] == "documents.documenttemplateversion":
+            del row["fields"]["document_file"]
+    content = json.dumps(rows).encode("utf-8")
+    fixture_path.write_bytes(content)
+    manifest = json.loads(manifest_path.read_bytes())
+    manifest["sha256"] = hashlib.sha256(content).hexdigest()
+    manifest["migrations"].remove("documents.0005_terms_of_use_fee_schedule_official_pdf")
+    if before_clear_marks:
+        manifest["migrations"].remove("communications.0007_notification_clear_mark")
+    manifest_path.write_text(json.dumps(manifest))
+    call_command("check_qa_restore_points", require_seed=True)
+    revert_qa_dev_mode(
+        RevertQaDevModeCommand(actor=actor, confirmation="REVERT QA DB", target="seed")
+    )
+    restored = versions.get(pk=original.pk)
+    assert (restored.body, restored.content_hash, restored.document_file_id) == (
+        original.body,
+        original.content_hash,
+        None,
+    )
 
 
 @pytest.mark.django_db

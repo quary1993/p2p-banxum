@@ -43,6 +43,19 @@ const published = {
     // 2 October in Zurich.
     published_at: "2026-10-01T22:30:00Z"
   },
+  platform_terms_of_use: {
+    id: "33333333-3333-4333-8333-333333333333",
+    category: "platform_terms_of_use",
+    template_key: "default",
+    language: "en",
+    version_number: 1,
+    title: "BANXUM Platform - Terms of Use",
+    body: "# 1. Operator and purpose\n\n1.1 These Terms of Use govern the Platform.\n\n# 2. Relationship with investment documents\n\n2.1 The Terms are separate from the Investor GTC.",
+    checkbox_labels: ["I have read and accept the Platform Terms of Use."],
+    content_hash: "ghi",
+    published_at: "2026-12-07T10:00:00Z",
+    has_official_pdf: true
+  },
   primary_market_investment: {
     id: "22222222-2222-4222-8222-222222222222",
     category: "primary_market_investment",
@@ -68,6 +81,7 @@ beforeEach(() => {
       const category = new URL(request.url).searchParams.get("category") ?? "";
       templateRequests.push(category);
       if (category === "registration") return HttpResponse.json(published.registration);
+      if (category === "platform_terms_of_use") return HttpResponse.json(published.platform_terms_of_use);
       if (category === "primary_market_investment") return HttpResponse.json(published.primary_market_investment);
       if (category === "secondary_market_purchase") return HttpResponse.json({ detail: "Server error." }, { status: 500 });
       return HttpResponse.json({ detail: "No published template." }, { status: 404 });
@@ -111,13 +125,27 @@ function otherDocuments() {
     .map((link) => link.textContent);
 }
 
-test("terms and /legal/registration show the published Terms and Conditions template", async () => {
+// 2026-12-07 (owner decision): /legal/terms is the published Platform Terms of Use;
+// /legal/registration (and /legal/investor-terms) the general terms accepted at registration.
+// The pages show the document's title, never a version or a date.
+test("terms shows the Platform Terms of Use and /legal/registration the investors' general terms", async () => {
   const terms = renderSite("/legal/terms");
+  expect(await screen.findByRole("heading", { level: 2, name: "1. Operator and purpose" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1, name: "BANXUM Platform - Terms of Use" })).toBeInTheDocument();
+  expect(document.title).toBe("BANXUM Platform - Terms of Use · Banxum");
+  expect(otherDocuments()).not.toContain("Terms of use");
+  expect(otherDocuments()).toContain("General Terms & Conditions for Investors");
+  expect(screen.queryByText(/^Version /)).not.toBeInTheDocument();
+  expect(screen.queryByText(/^Valid from/)).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Download PDF" })).toBeInTheDocument();
+  expect(screen.getByText("I have read and accept the Platform Terms of Use.")).toBeInTheDocument();
+  expect(templateRequests).toContain("platform_terms_of_use");
+  terms.unmount();
+
+  const registration = renderSite("/legal/registration");
   expect(await screen.findByRole("heading", { level: 2, name: "Scope" })).toBeInTheDocument();
-  expect(screen.getByRole("heading", { level: 1, name: "Terms & conditions" })).toBeInTheDocument();
-  expect(otherDocuments()).not.toContain("Terms & conditions");
-  expect(screen.getByText("Version 3")).toBeInTheDocument();
-  expect(screen.getByText("Valid from 2 Oct 2026")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1, name: "Lender user agreement" })).toBeInTheDocument();
+  expect(screen.queryByText(/^Version /)).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Print" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Download PDF" })).toBeInTheDocument();
   // Variables: the known ones filled in, the others in brackets; text, lists and tables.
@@ -128,17 +156,19 @@ test("terms and /legal/registration show the published Terms and Conditions temp
   expect(screen.getByRole("heading", { level: 2, name: "You will be asked to confirm" })).toBeInTheDocument();
   expect(screen.getByText("I accept the Lender user agreement.")).toBeInTheDocument();
   // The sections are numbered in "On this page".
-  const contents = within(screen.getByRole("navigation", { name: "Terms & conditions contents" }));
+  const contents = within(screen.getByRole("navigation", { name: "Lender user agreement contents" }));
   expect(contents.getAllByRole("link").map((link) => link.textContent)).toEqual(["01Scope", "02You will be asked to confirm"]);
   // The content outline is not shown once a version is published.
   expect(screen.queryByText(/The full text follows from the lawyers/)).not.toBeInTheDocument();
-  terms.unmount();
-
-  renderSite("/legal/registration");
-  expect(await screen.findByRole("heading", { level: 2, name: "Scope" })).toBeInTheDocument();
-  expect(screen.getByRole("heading", { level: 1, name: "Terms & conditions" })).toBeInTheDocument();
-  expect(document.title).toBe("Terms & conditions · Banxum");
+  expect(document.title).toBe("Lender user agreement · Banxum");
   expect(templateRequests).toContain("registration");
+  registration.unmount();
+
+  // No Fee Schedule published yet: the page shows the outline of the document.
+  renderSite("/legal/fees");
+  expect(await screen.findByText("Outline. The full text follows from the lawyers.")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1, name: "Fee schedule" })).toBeInTheDocument();
+  expect(templateRequests).toContain("fee_schedule");
 });
 
 test("the PDF of a published template downloads from the meta line", async () => {
@@ -171,7 +201,7 @@ test("risk information keeps the content text while no risk disclosure is publis
   expect(await screen.findByRole("heading", { level: 2, name: "No deposit protection" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { level: 1, name: /Understand the risks/ })).toBeInTheDocument();
   expect(otherDocuments()).not.toContain("Risk information");
-  expect(screen.getByText("Version 1.0")).toBeInTheDocument();
+  expect(screen.queryByText(/^Version /)).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Download PDF" })).not.toBeInTheDocument();
   expect(templateRequests).toContain("risk_disclosure");
 });
@@ -181,8 +211,8 @@ test("the other templates show their own document", async () => {
   expect(await screen.findByRole("heading", { level: 1, name: "Investment terms and loan claim assignment" })).toBeInTheDocument();
   expect(await screen.findByText("Garanta assigns a share of the claim to you.")).toBeInTheDocument();
   expect(screen.getByRole("heading", { level: 2, name: "Assignment" })).toBeInTheDocument();
-  expect(screen.getByText("Version 5")).toBeInTheDocument();
-  expect(otherDocuments()).toContain("Terms & conditions");
+  expect(screen.queryByText("Version 5")).not.toBeInTheDocument();
+  expect(otherDocuments()).toContain("Terms of use");
   expect(screen.queryByRole("heading", { name: "You will be asked to confirm" })).not.toBeInTheDocument();
   investment.unmount();
 

@@ -17,6 +17,15 @@ class DocumentCategory(models.TextChoices):
     SECONDARY_MARKET_PURCHASE = "secondary_market_purchase", "Secondary-market purchase"
     SECONDARY_MARKET_LISTING = "secondary_market_listing", "Secondary-market listing"
     RISK_DISCLOSURE = "risk_disclosure", "Risk disclosure"
+    # 2026-12-07 (owner decision): the website terms are a document apart from the account
+    # agreement (registration = General Terms & Conditions for Investors); the Fee Schedule is
+    # published and never accepted.
+    PLATFORM_TERMS_OF_USE = "platform_terms_of_use", "Platform terms of use"
+    FEE_SCHEDULE = "fee_schedule", "Fee schedule"
+
+
+# Categories that are published for reading only: no checkbox and no acceptance.
+READ_ONLY_DOCUMENT_CATEGORIES = frozenset({DocumentCategory.FEE_SCHEDULE})
 
 
 class DocumentTemplateVersionStatus(models.TextChoices):
@@ -99,6 +108,16 @@ class DocumentTemplateVersion(AppendOnlyModel, TimestampedModel):
     published_at = models.DateTimeField(null=True, blank=True)
     legal_review_reference = models.CharField(max_length=255, blank=True)
     metadata = models.JSONField(default=dict, blank=True)
+    # 2026-12-07 (owner decision): the official PDF of the version (made from the lawyers'
+    # document). When it is set, the public download is this file and the content hash covers
+    # its SHA-256.
+    document_file = models.ForeignKey(
+        "platform_core.StoredFile",
+        on_delete=models.PROTECT,
+        related_name="+",
+        null=True,
+        blank=True,
+    )
 
     class Meta:
         ordering = ["template", "version_number", "id"]

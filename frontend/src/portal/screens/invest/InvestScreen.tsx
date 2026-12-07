@@ -363,7 +363,7 @@ function OrderReview({ loan, initialAmount, kit, onAddFunds }: { loan: Marketpla
               onTerms={setTerms}
               risks={risks}
               templateNote={!isFixturePreview && termsQuery.data
-                ? t("Documents open in a new tab. Your acceptance is recorded against {title} v{version}, the time, the amount and the loan.", { title: termsQuery.data.title, version: termsQuery.data.version_number })
+                ? t("Documents open in a new tab. Your acceptance is recorded against {title}, the time, the amount and the loan.", { title: termsQuery.data.title })
                 : undefined}
               terms={terms}
               termsLabel={t("I accept the investment terms and the assignment of my share of the loan claim.")}

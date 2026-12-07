@@ -450,7 +450,8 @@ function LanguageSwitcher({ onOpen }: { onOpen: () => void }) {
 // Footer: one footer for every public page. The design's closing footer (Invest, Banxum, Business;
 // risk, terms, privacy; "Capital is at risk."), plus what the platform needs: the operator line
 // (U33-DEC-34), the kept pages (U33-DEC-39, D-10: Statistics, Help, Guides), the imprint and the
-// cookie settings. All projects is hidden for now (siteFlags.ts). Add future links here, in the
+// cookie settings; since 2026-12-07 also the investors' general terms and the Fee Schedule. All
+// projects is hidden for now (siteFlags.ts). Add future links here, in the
 // column they belong to, so every page keeps the same footer.
 
 function PublicFooter({ inert, onCookieSettings }: { inert: boolean; onCookieSettings: () => void }) {
@@ -499,7 +500,9 @@ function PublicFooter({ inert, onCookieSettings }: { inert: boolean; onCookieSet
         <span>{t("© {year} Banxum", { year: new Date().getFullYear() })}</span>
         <nav aria-label={t("Legal information")}>
           <PublicLink href="/legal/risk">{t("Risk information")}</PublicLink>
-          <PublicLink href="/legal/terms">{t("Terms & conditions")}</PublicLink>
+          <PublicLink href="/legal/terms">{t("Terms of use")}</PublicLink>
+          <PublicLink href="/legal/investor-terms">{t("Investor terms")}</PublicLink>
+          <PublicLink href="/legal/fees">{t("Fee schedule")}</PublicLink>
           <PublicLink href="/legal/privacy">{t("Privacy policy")}</PublicLink>
           <PublicLink href="/legal/imprint">{t("Imprint")}</PublicLink>
           <a

@@ -341,15 +341,38 @@ export const siteLegal: SiteLegalDoc[] = [
         <p>Statistics of past loans do not predict how future loans will perform.</p>`
   },
   {
+    // 2026-12-07 (owner decision): the Platform Terms of Use (v2.4 headings) are their own
+    // document; the account rules are in the General Terms & Conditions for Investors.
     id: "terms",
     title: "Terms of use",
-    version: "2.1",
-    date: "2026-09-01",
+    outline: [
+      "Operator and purpose",
+      "Relationship with investment documents",
+      "Garanta's status",
+      "Territorial availability and eligibility",
+      "Information and no advice",
+      "Principal investment risks",
+      "Registration, identification and account security",
+      "Settlement balances, transactions and currency",
+      "Fees",
+      "Electronic communications and records",
+      "Permitted use",
+      "Intellectual property and third-party content",
+      "Data protection and cookies",
+      "Platform availability and liability",
+      "Complaints and enquiries",
+      "Amendments, governing law and language",
+      "Contact"
+    ]
+  },
+  {
+    id: "investor-terms",
+    title: "General Terms & Conditions for Investors",
     outline: [
       "Scope and parties",
       "Opening and closing an account",
       "Identification and anti-money-laundering duties",
-      "The Banxum wallet: payments in, reservations and the return of money not invested",
+      "The Banxum balance: payments in, reservations and the return of money not invested",
       "Interest: daily calculation (actual/365) and payment dates",
       "Investing: reservation, funding period, assignment",
       "Repayments and collection by Garanta",
@@ -359,6 +382,17 @@ export const siteLegal: SiteLegalDoc[] = [
       "Liability",
       "Changes to the terms",
       "Governing law and place of jurisdiction"
+    ]
+  },
+  {
+    id: "fees",
+    title: "Fee schedule",
+    outline: [
+      "Fees for investors",
+      "Selling an investment on the resale market",
+      "Recovery costs",
+      "Fees of banks and other providers",
+      "Changes to the fees"
     ]
   },
   {

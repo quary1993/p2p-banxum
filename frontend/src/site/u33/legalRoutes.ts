@@ -1,13 +1,28 @@
 // IP of Webby-Soft SRL.
 // Which document a /legal/<slug> address shows (u33/pages/Legal.tsx): a content.ts document,
-// a backend template category, or both (terms -> registration, risk -> risk_disclosure).
+// a backend template category, or both (DESIGN_TEMPLATES below).
 import type { CategoryEnum } from "../../api/generated/banxumApi";
 import { siteLegal, type SiteLegalDoc } from "../content";
 import { legalTemplateCategory } from "../legalDocuments";
 
-/** Documents whose text is a published backend template once there is one. */
-const DESIGN_TEMPLATES: Record<string, CategoryEnum> = { terms: "registration", risk: "risk_disclosure" };
-const TEMPLATE_DESIGNS: Partial<Record<CategoryEnum, string>> = { registration: "terms", risk_disclosure: "risk" };
+/**
+ * Documents whose text is a published backend template once there is one. 2026-12-07 (owner
+ * decision): /legal/terms is the Platform Terms of Use; the account agreement accepted at
+ * registration is the General Terms & Conditions for Investors (/legal/investor-terms); the Fee
+ * Schedule is /legal/fees.
+ */
+const DESIGN_TEMPLATES: Record<string, CategoryEnum> = {
+  terms: "platform_terms_of_use",
+  "investor-terms": "registration",
+  fees: "fee_schedule",
+  risk: "risk_disclosure"
+};
+const TEMPLATE_DESIGNS: Partial<Record<CategoryEnum, string>> = {
+  platform_terms_of_use: "terms",
+  registration: "investor-terms",
+  fee_schedule: "fees",
+  risk_disclosure: "risk"
+};
 
 export type LegalRoute = { design: SiteLegalDoc | null; category: CategoryEnum | null };
 
