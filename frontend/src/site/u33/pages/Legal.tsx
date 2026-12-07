@@ -65,7 +65,7 @@ const LEADS: Record<string, string> = {
 /** The document order of "Other documents". */
 const DOCUMENT_ORDER = ["terms", "investor-terms", "fees", "privacy", "risk", "complaints", "imprint"];
 
-type Section = { heading: string; body: ReactNode };
+type Section = { heading: string; body: ReactNode; number?: string };
 type DocumentView = {
   status: ReactNode;
   intro: ReactNode;
@@ -217,7 +217,7 @@ export function Legal({ params }: SitePageProps) {
                       document.getElementById(sectionId(index))?.scrollIntoView({ behavior: "smooth", block: "start" });
                     }}
                   >
-                    <span>{String(index + 1).padStart(2, "0")}</span>
+                    <span>{section.number ?? String(index + 1).padStart(2, "0")}</span>
                     {section.heading}
                   </a>
                 ))}
@@ -247,7 +247,7 @@ export function Legal({ params }: SitePageProps) {
               {view.sections.map((section, index) => (
                 <section className="legal-outline-section" id={sectionId(index)} key={sectionId(index)}>
                   <span aria-hidden="true" className="legal-section-number">
-                    {String(index + 1).padStart(2, "0")}
+                    {section.number ?? String(index + 1).padStart(2, "0")}
                   </span>
                   <div>
                     <h2>{section.heading}</h2>
@@ -325,9 +325,11 @@ function onPrint(event: MouseEvent<HTMLAnchorElement>) {
 function templateView(doc: PublicDocumentTemplateVersion, downloading: boolean, onDownload: (event: MouseEvent<HTMLAnchorElement>) => void): DocumentView {
   const { intro, sections } = legalDocumentSections(doc.body);
   const labels = Array.isArray(doc.checkbox_labels) ? (doc.checkbox_labels as unknown[]).map(String) : [];
-  const all: Section[] = sections.map((section) => ({ heading: section.heading, body: renderLegalBlocks(section.blocks) }));
+  const all: Section[] = sections.map((section) => ({ heading: section.heading, body: renderLegalBlocks(section.blocks), number: section.number }));
+  const ownNumbers = sections.some((section) => section.number !== undefined);
   if (labels.length) {
     all.push({
+      ...(ownNumbers ? { number: "" } : {}),
       heading: tr("You will be asked to confirm"),
       body: (
         <ul>

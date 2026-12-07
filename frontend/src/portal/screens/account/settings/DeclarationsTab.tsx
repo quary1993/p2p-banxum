@@ -22,7 +22,7 @@ import { isFixturePreview } from "../../../../investorPortal/data";
 import { formatDate } from "../../../../investorPortal/format";
 import { NiIcon } from "../../../components";
 import { Notice, PsPanel } from "../parts/ui";
-import { BANDS, PEP, SOURCES, label } from "./declarationLabels";
+import { BANDS, PEP, SOURCES, TAX_RESIDENCES, label } from "./declarationLabels";
 import { declarationErrors, fieldOfServerMessage, firstDeclarationError, type DeclarationErrors, type DeclarationField } from "./declarationValidation";
 import type { AccountData } from "./useAccountData";
 
@@ -39,6 +39,7 @@ type FormState = {
   pep_function: string;
   pep_country: string;
   yearly_volume_band: string;
+  tax_residence_country: string;
   company_name: string;
   representative_name: string;
   representative_authority: string;
@@ -61,6 +62,7 @@ function initialForm(declaration?: Declaration | null, subject?: "person" | "com
     pep_function: declaration?.pep_function ?? "",
     pep_country: declaration?.pep_country ?? "",
     yearly_volume_band: declaration?.yearly_volume_band ?? "",
+    tax_residence_country: declaration?.tax_residence_country ?? "",
     company_name: company.company_name ?? "",
     representative_name: company.representative_name ?? "",
     representative_authority: company.representative_authority ?? "",
@@ -141,6 +143,8 @@ export function DeclarationsTab({ account }: { account: AccountData }) {
   const formId = useId();
   const volumeId = useId();
   const volumeErrorId = useId();
+  const taxResidenceId = useId();
+  const taxResidenceErrorId = useId();
   const status = useV1KycDeclarationsRetrieve({ query: { enabled: !isFixturePreview && !account.readonly } });
   const mutation = useV1KycDeclarationsCreate();
   // Preview: the saved answers stay in this screen only.
@@ -201,6 +205,7 @@ export function DeclarationsTab({ account }: { account: AccountData }) {
     pep_function: form.pep_function,
     pep_country: form.pep_country,
     yearly_volume_band: form.yearly_volume_band as never,
+    tax_residence_country: form.tax_residence_country,
     company_details:
       form.subject_type === "company"
         ? {
@@ -323,6 +328,10 @@ export function DeclarationsTab({ account }: { account: AccountData }) {
             <div>
               <dt>{t("Expected yearly investment volume")}</dt>
               <dd>{t(label(BANDS, current.yearly_volume_band))}</dd>
+            </div>
+            <div>
+              <dt>{t("Country of tax residence")}</dt>
+              <dd>{current.tax_residence_country ? t(label(TAX_RESIDENCES, current.tax_residence_country)) : t("Not given yet")}</dd>
             </div>
           </dl>
           <div className="dc-footer">
@@ -471,6 +480,34 @@ export function DeclarationsTab({ account }: { account: AccountData }) {
                     ))}
                   </select>
                   <FieldError id={volumeErrorId}>{fieldError("yearly_volume_band")}</FieldError>
+                </div>
+              </div>
+
+              {/* Investor GTC v3.37 clause 22.2 (2026-12-07): some projects secured on Swiss real
+                  property are open only to tax residents of Switzerland. */}
+              <div className={`dc-question${fieldErrors.tax_residence_country ? " has-error" : ""}`} data-dc-field="tax_residence_country">
+                <div className="dc-legend">
+                  <span aria-hidden="true" className="dc-number">{next()}</span>
+                  <label className="dc-question-title" htmlFor={taxResidenceId}>{t("Country of tax residence")}</label>
+                </div>
+                <p className="dc-hint">{t("The country where you pay your taxes. Some projects are open only to tax residents of Switzerland.")}</p>
+                <div className="dc-answer">
+                  <select
+                    aria-describedby={fieldErrors.tax_residence_country ? taxResidenceErrorId : undefined}
+                    aria-invalid={fieldErrors.tax_residence_country ? true : undefined}
+                    className={`form-select dc-select${fieldErrors.tax_residence_country ? " is-invalid" : ""}`}
+                    id={taxResidenceId}
+                    onChange={(event) => set("tax_residence_country", event.target.value)}
+                    value={form.tax_residence_country}
+                  >
+                    <option value="">{t("Choose")}</option>
+                    {TAX_RESIDENCES.map(([key, text]) => (
+                      <option key={key} value={key}>
+                        {t(text)}
+                      </option>
+                    ))}
+                  </select>
+                  <FieldError id={taxResidenceErrorId}>{fieldError("tax_residence_country")}</FieldError>
                 </div>
               </div>
 

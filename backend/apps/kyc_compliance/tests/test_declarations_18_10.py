@@ -26,6 +26,7 @@ CLEAN = {
     "savings_origin": "Salary saved since 2015",
     "pep_status": "no",
     "yearly_volume_band": "10k_50k",
+    "tax_residence_country": "CH",
 }
 
 

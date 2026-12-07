@@ -120,6 +120,7 @@ class CreateLoanCommand:
     minimum_subscription_bps: int = 5_000
     manual_schedule_rows: list[ManualScheduleRowCommand] | None = None
     note: str = ""
+    swiss_tax_residents_only: bool = False
     # 18.6 (audit S5-7): every new direct loan uses the Actual/365 Fixed engine (None = the
     # engine). The earlier monthly schedule is only for a contract signed before the engine
     # (``pre_cutover_contract_signed_on`` before ENGINE_CUTOVER_DATE); the admin API never
@@ -165,6 +166,7 @@ class UpdateLoanCommand:
     minimum_subscription_bps: int | None = None
     manual_schedule_rows: list[ManualScheduleRowCommand] | None = None
     investor_message: str = ""
+    swiss_tax_residents_only: bool | None = None
     note: str = ""
     funding_close_adjustment: bool = False
     payment_frequency: str | None = None
@@ -996,6 +998,7 @@ def _loan_metadata(
         "repayment_type": loan.repayment_type,
         "risk_rating": loan.risk_rating,
         "minimum_subscription_bps": loan.minimum_subscription_bps,
+        "swiss_tax_residents_only": loan.swiss_tax_residents_only,
         "ltv_bps": loan.ltv_bps,
         "ltv_warnings": loan.ltv_warnings,
         "loan_start_date": loan.loan_start_date.isoformat(),
@@ -1247,6 +1250,7 @@ def create_loan(command: CreateLoanCommand) -> Loan:
         default_penalty_interest_bps=default_penalty_interest_bps,
         recovery_fee_bps=recovery_fee_bps,
         minimum_subscription_bps=minimum_subscription_bps,
+        swiss_tax_residents_only=bool(command.swiss_tax_residents_only),
         recovery_waterfall_version=PAYMENT_WATERFALL_VERSION,
         total_scheduled_principal_minor=sum(row.principal_minor for row in schedule_rows),
         total_scheduled_interest_minor=sum(row.interest_minor for row in schedule_rows),
@@ -1327,6 +1331,7 @@ def _post_commit_change_keys(command: UpdateLoanCommand) -> set[str]:
         "default_penalty_interest_bps": command.default_penalty_interest_bps,
         "recovery_fee_bps": command.recovery_fee_bps,
         "minimum_subscription_bps": command.minimum_subscription_bps,
+        "swiss_tax_residents_only": command.swiss_tax_residents_only,
         "manual_schedule_rows": command.manual_schedule_rows,
         "payment_frequency": command.payment_frequency,
         "grace_business_days": command.grace_business_days,
@@ -1377,6 +1382,15 @@ def update_loan(command: UpdateLoanCommand) -> Loan:
     ):
         raise LoanValidationError(
             "Minimum subscription can only be changed while the loan is a draft."
+        )
+
+    if (
+        command.swiss_tax_residents_only is not None
+        and bool(command.swiss_tax_residents_only) != bool(loan.swiss_tax_residents_only)
+        and loan.status != LoanStatus.DRAFT
+    ):
+        raise LoanValidationError(
+            "\"Swiss tax residents only\" can only be changed while the loan is a draft."
         )
 
     if (
@@ -1581,6 +1595,13 @@ def update_loan(command: UpdateLoanCommand) -> Loan:
             loan=loan,
             field="minimum_subscription_bps",
             value=minimum_subscription_bps,
+            changes=changes,
+        )
+    if command.swiss_tax_residents_only is not None:
+        _set_if_changed(
+            loan=loan,
+            field="swiss_tax_residents_only",
+            value=bool(command.swiss_tax_residents_only),
             changes=changes,
         )
     if command.is_refinancing is not None:

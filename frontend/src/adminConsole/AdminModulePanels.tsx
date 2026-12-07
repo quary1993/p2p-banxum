@@ -2109,6 +2109,21 @@ function DuplicatePaymentWarning({
   );
 }
 
+/**
+ * Investor GTC v3.37 clause 22.2 (owner decision 2026-12-07): a project secured on Swiss real
+ * property can take only investors whose declared tax residence is Switzerland. The server
+ * checks it at every purchase (primary, Loan Originator claim and resale) and changes it only
+ * while the loan is a draft.
+ */
+export function SwissTaxResidentsOnlyField({ checked, editable, onChange }: { checked: boolean; editable: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <label className="check-row">
+      <input checked={checked} disabled={!editable} onChange={(event) => onChange(event.target.checked)} type="checkbox" />
+      Swiss tax residents only (secured on Swiss real property). {editable ? "Investors without Swiss tax residence cannot invest." : "Frozen at publication."}
+    </label>
+  );
+}
+
 export function DepositForm() {
   const businessDate = useAdminBusinessDate();
   const [investorUserId, setInvestorUserId] = useState(adminFormDefaults.investorUserId);
@@ -3565,6 +3580,7 @@ function OriginatorLoanCreateForm({
   const [csvContent, setCsvContent] = useState("");
   const [sourceFilename, setSourceFilename] = useState("");
   const [skinBps, setSkinBps] = useState(detail ? String(detail.skin_in_the_game_bps ?? 0) : "0");
+  const [swissTaxResidentsOnly, setSwissTaxResidentsOnly] = useState(Boolean(detail?.swiss_tax_residents_only));
   const [borrowerLegalName, setBorrowerLegalName] = useState(String(snapshot.borrower_legal_name ?? ""));
   const [borrowerLegalNamePublic, setBorrowerLegalNamePublic] = useState(snapshot.borrower_legal_name_public === true);
   const [borrowerDisplayName, setBorrowerDisplayName] = useState(String(snapshot.borrower_display_name ?? "Anonymized borrower"));
@@ -3694,7 +3710,8 @@ function OriginatorLoanCreateForm({
           profit_last_year_minor: optionalMinorValue(profitMinor)
         },
         premium_fee_bps: 0,
-        skin_in_the_game_bps: parsedSkinBps
+        skin_in_the_game_bps: parsedSkinBps,
+        swiss_tax_residents_only: swissTaxResidentsOnly
       };
       if (isFixturePreview) {
         setPreview(`${title || "Originator claim loan"} would be ${loanId ? "replaced with a new immutable draft revision" : "imported as a draft"} after strict schedule/payment validation.`);
@@ -3772,6 +3789,7 @@ function OriginatorLoanCreateForm({
         <TextInput integer hint="Optional. Enter 0 to disable it, or 1-9,999 basis points. The required retained amount is rounded up to the nearest minor unit and cannot be sold." label="Skin in the game bps" onChange={setSkinBps} required type="number" value={skinBps} />
         <Field label="Schedule and payment CSV"><input accept=".csv,text/csv" onChange={(event) => void chooseCsv(event.target.files?.[0])} required type="file" /></Field>
       </FieldGrid>
+      <SwissTaxResidentsOnlyField checked={swissTaxResidentsOnly} editable onChange={setSwissTaxResidentsOnly} />
       <TextAreaInput label="Investor summary" onChange={setSummary} required value={summary} />
       {pricingRule === "boundary_installment" ? (
         <Banner tone="neutral" title="Par subscription and delayed entitlement (before 18.7)">
@@ -4894,6 +4912,9 @@ function LoanCreateForm({ defaultBorrowerId, onCreated }: { defaultBorrowerId: s
   const [loanStartDate, setLoanStartDate] = useState("");
   const [fundingDeadline, setFundingDeadline] = useState("");
   const [minimumSubscriptionBps, setMinimumSubscriptionBps] = useState("5000");
+  // Investor GTC v3.37 clause 22.2: a project secured on Swiss real property can be open only
+  // to tax residents of Switzerland.
+  const [swissTaxResidentsOnly, setSwissTaxResidentsOnly] = useState(false);
   // 18.6 interest engine: frequency, grace, penalty X and a custom schedule import.
   const [frequency, setFrequency] = useState<PaymentFrequencyValue>("monthly");
   const [graceDays, setGraceDays] = useState("0");
@@ -4941,6 +4962,7 @@ function LoanCreateForm({ defaultBorrowerId, onCreated }: { defaultBorrowerId: s
       collateral_value_minor: intValue(collateralValue),
       risk_rating: riskRating,
       minimum_subscription_bps: minimumSubscriptionBps ? intValue(minimumSubscriptionBps) : 5000,
+      swiss_tax_residents_only: swissTaxResidentsOnly,
       payment_frequency: frequency,
       grace_business_days: intValue(graceDays),
       penalty_daily_rate_percent: penaltyRate.trim(),
@@ -5005,6 +5027,7 @@ function LoanCreateForm({ defaultBorrowerId, onCreated }: { defaultBorrowerId: s
             value={minimumSubscriptionBps}
           />
         </FieldGrid>
+        <SwissTaxResidentsOnlyField checked={swissTaxResidentsOnly} editable onChange={setSwissTaxResidentsOnly} />
         <Banner tone="neutral" title="Existing-loan acquisitions use Loan Originator claims">
           New refinancing products are disabled. Import an existing performing final-borrower claim through the Loan Originator workflow instead.
         </Banner>
@@ -5062,6 +5085,7 @@ function LoanEditForm({ loan, onSaved }: { loan: Loan; onSaved?: () => void }) {
   const [minimumSubscriptionBps, setMinimumSubscriptionBps] = useState(
     String(loan.minimum_subscription_bps ?? 5000)
   );
+  const [swissTaxResidentsOnly, setSwissTaxResidentsOnly] = useState(Boolean(loan.swiss_tax_residents_only));
   // QA 2026-12-04: the 18.6 terms of "Create loan draft" (frequency, grace, penalty X and its
   // share) were not in this form, so they could not be read or corrected after the creation.
   // The server changes them only while the loan is a draft.
@@ -5127,7 +5151,7 @@ function LoanEditForm({ loan, onSaved }: { loan: Loan; onSaved?: () => void }) {
       loan_start_date: loanStartDate,
       funding_deadline: fundingDeadline || undefined,
       ...(loan.status === "draft"
-        ? { minimum_subscription_bps: intValue(minimumSubscriptionBps) }
+        ? { minimum_subscription_bps: intValue(minimumSubscriptionBps), swiss_tax_residents_only: swissTaxResidentsOnly }
         : {}),
       ...(engineLoan && draft
         ? {
@@ -5260,6 +5284,7 @@ function LoanEditForm({ loan, onSaved }: { loan: Loan; onSaved?: () => void }) {
             </>
           ) : null}
         </FieldGrid>
+        <SwissTaxResidentsOnlyField checked={swissTaxResidentsOnly} editable={draft} onChange={setSwissTaxResidentsOnly} />
         <RefinancingFields
           currency={loan.currency}
           isRefinancing={isRefinancing}

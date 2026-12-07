@@ -259,3 +259,39 @@ class DocumentEvent(AppendOnlyModel):
             models.Index(fields=["template_version", "occurred_at"]),
             models.Index(fields=["actor_user_id", "occurred_at"]),
         ]
+
+
+class ContractFormationRecord(AppendOnlyModel):
+    """Investor GTC v3.37 clauses 1.3 and 23.3 (owner decision 2026-12-07).
+
+    The Agreement takes effect at the later of the investor's acceptance of the identified GTC
+    version (the registration acceptance) and Garanta's admission of the account (the KYC
+    approval). One record for each accepted version: the two events, the Contract Effective
+    Time, the verified party particulars and the contract reference. The individualised PDF in
+    Documents is rendered from the accepted version and this record.
+    """
+
+    user_id = models.UUIDField()
+    acceptance = models.OneToOneField(
+        DocumentAcceptanceEvidence,
+        on_delete=models.PROTECT,
+        related_name="contract_formation",
+    )
+    template_version = models.ForeignKey(
+        DocumentTemplateVersion,
+        on_delete=models.PROTECT,
+        related_name="contract_formations",
+    )
+    reference = models.CharField(max_length=160, unique=True)
+    accepted_at = PlatformDateTimeField()
+    admitted_at = PlatformDateTimeField()
+    contract_effective_at = PlatformDateTimeField()
+    admission_actor_type = models.CharField(max_length=32)
+    admission_actor_id = models.CharField(max_length=64)
+    admission_reference = models.CharField(max_length=160)
+    party_snapshot = models.JSONField(default=dict, blank=True)
+    created_at = PlatformDateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        indexes = [models.Index(fields=["user_id", "contract_effective_at"])]

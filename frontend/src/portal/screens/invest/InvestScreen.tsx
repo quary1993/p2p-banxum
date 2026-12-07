@@ -208,7 +208,7 @@ function useReviewAmount(loan: MarketplaceLoanDetail, initialAmount: string | un
 }
 
 function OrderReview({ loan, initialAmount, kit, onAddFunds }: { loan: MarketplaceLoanDetail; initialAmount?: string; kit: SensitiveActionKit; onAddFunds: (currency?: string) => void }) {
-  const complianceBlock = useComplianceBlock();
+  const complianceBlock = useComplianceBlock(loan);
   const t = useT();
   useNumberFormat();
   const queryClient = useQueryClient();
@@ -528,7 +528,7 @@ function OrderReview({ loan, initialAmount, kit, onAddFunds }: { loan: Marketpla
 }
 
 function ClaimPurchaseReview({ loan, initialAmount, kit, onAddFunds }: { loan: MarketplaceLoanDetail; initialAmount?: string; kit: SensitiveActionKit; onAddFunds: (currency?: string) => void }) {
-  const complianceBlock = useComplianceBlock();
+  const complianceBlock = useComplianceBlock(loan);
   const t = useT();
   useNumberFormat();
   const queryClient = useQueryClient();

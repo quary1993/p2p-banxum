@@ -252,6 +252,8 @@ class InvestorDeclaration(AppendOnlyModel, TimestampedModel):
     pep_country = models.CharField(max_length=64, blank=True)
     yearly_volume_band = models.CharField(max_length=16)
     company_details = models.JSONField(default=dict, blank=True)
+    # Investor GTC v3.37 clause 22.2 (2026-12-07): ISO country code of the tax residence.
+    tax_residence_country = models.CharField(max_length=2, blank=True)
     review_triggers = models.JSONField(default=list, blank=True)
     submitted_at = models.DateTimeField()
 

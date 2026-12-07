@@ -16,6 +16,7 @@ const EMPTY: DeclarationAnswers = {
   pep_function: "",
   pep_country: "",
   yearly_volume_band: "",
+  tax_residence_country: "",
   company_name: "",
   representative_name: "",
   representative_authority: "",
@@ -27,7 +28,8 @@ describe("declarationErrors", () => {
     expect(declarationErrors(EMPTY)).toEqual({
       sources_of_funds: "Choose at least one source of funds.",
       pep_status: "Answer the question about politically exposed persons.",
-      yearly_volume_band: "Choose your expected yearly investment volume."
+      yearly_volume_band: "Choose your expected yearly investment volume.",
+      tax_residence_country: "Choose your country of tax residence."
     });
     expect(firstDeclarationError(declarationErrors(EMPTY))).toBe("sources_of_funds");
   });
@@ -40,7 +42,8 @@ describe("declarationErrors", () => {
       savings_origin: "  ",
       pep_status: "yes",
       pep_person: "A. Example",
-      yearly_volume_band: "under_10k"
+      yearly_volume_band: "under_10k",
+      tax_residence_country: "CH"
     });
     expect(errors).toEqual({
       beneficial_owner_name: "Enter the name of the beneficial owner of the funds.",
@@ -56,7 +59,7 @@ describe("declarationErrors", () => {
     expect(Object.keys(declarationErrors({ ...EMPTY, subject_type: "company" }))).toEqual(
       expect.arrayContaining(["company_name", "representative_name", "representative_authority", "controlling_persons"])
     );
-    expect(declarationErrors({ ...EMPTY, sources_of_funds: ["salary"], pep_status: "no", yearly_volume_band: "under_10k" })).toEqual({});
+    expect(declarationErrors({ ...EMPTY, sources_of_funds: ["salary"], pep_status: "no", yearly_volume_band: "under_10k", tax_residence_country: "XX" })).toEqual({});
   });
 });
 

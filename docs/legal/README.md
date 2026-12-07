@@ -43,6 +43,7 @@ old document list. Run the same command to publish the Terms again after that re
 | --- | --- | --- | --- |
 | `platform-terms-of-use` | `platform_terms_of_use` | `/legal/terms` | At registration, with its own box |
 | `privacy-and-cookie-notice` | `privacy_notice` | `/legal/privacy` (`/legal/cookies` opens its section 7) | No: published for reading |
+| `investor-gtc` | `registration` | `/legal/investor-terms` (also `/legal/registration`) | At registration, with two boxes |
 
 Document changes agreed with the owner (7 December 2026):
 
@@ -58,4 +59,19 @@ Document changes agreed with the owner (7 December 2026):
   retention of the web server logs. The list of cookies is in Cookie settings
   (`frontend/src/site/cookieInventory.ts`), as clause 7.5 asks; the DB-IP credit is on the
   imprint.
+- Investor GTC v3.37: the words "Draft for Walder Wyss legal review • Not for production use"
+  in the title line, the "REVIEW MARKINGS" and "REVIEW NOTE" paragraphs and the
+  "| WW REVIEW DRAFT" footer mark are removed. The text is otherwise unchanged. In `body.md` the
+  blanks of the Party 2 table and of the formation record are variables (`{{investor.*}}`,
+  `{{formation.*}}`): the investor's copy in Documents fills them from the contract formation
+  record made at the KYC approval; the public page shows "[completed in your individual copy]".
+  The two checkbox labels come from the "Investor declaration" of the GTC (owner decision).
 
+## Investor GTC: the individual copy
+
+The GTC takes effect at the later of two events: the investor accepts the GTC at registration,
+and Garanta admits the account (the KYC approval by Didit or by compliance). The approval records
+both events, the Contract Effective Time, the verified party particulars and the reference
+`GTC/<Account ID>/v3.37/<acceptance>`. Documents > the GTC then gives the filled-in copy as a
+PDF. Before admission the copy says "Pending" for Garanta's events. "Download PDF" on the public
+page gives the blank official PDF.

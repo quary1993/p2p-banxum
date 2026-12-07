@@ -1028,3 +1028,70 @@ def test_a_replayed_fraction_release_creates_no_new_lots(
         with pytest.raises(ledger.LedgerValidationError):
             real(replace(command, lines=changed + list(command.lines[1:])))
         assert lot_model.objects.count() == lots_before
+
+
+def test_resale_hands_the_cent_fractions_of_the_position_to_the_buyer(
+    admin_user: Model, investors: list[Model]
+) -> None:
+    """Investor GTC v3.37 clauses 16.3 and 28.5 (owner decision 2026-12-07): the fractions follow
+    the sold position, without a price; the fractions account (the cents) does not move."""
+    loan = _engine_loan(admin_user, investors)
+    seller, buyer, other = (str(item.pk) for item in investors[:3])
+    InvestorDistributionFraction.objects.create(
+        loan=cast(Any, loan),
+        investor_user_id=seller,
+        currency_id="CHF",
+        interest_fraction=Decimal("0.6"),
+        penalty_fraction=Decimal("0.2"),
+    )
+    # The seller keeps another position of the same size: half of the fraction moves.
+    moved = engine.transfer_fractions_on_resale(
+        loan=loan,
+        seller_user_id=seller,
+        buyer_user_id=buyer,
+        sold_principal_minor=1_000_00,
+        seller_principal_before_minor=2_000_00,
+        actor=admin_user,
+        purchase_id="purchase-half",
+    )
+    assert {key: Decimal(value) for key, value in moved.items()} == {
+        "interest": Decimal("0.3"),
+        "penalty": Decimal("0.1"),
+    }
+    rows = {
+        str(row.investor_user_id): row
+        for row in InvestorDistributionFraction.objects.filter(loan=cast(Any, loan))
+    }
+    assert rows[seller].interest_fraction == Decimal("0.3")
+    assert rows[buyer].interest_fraction == Decimal("0.3")
+    assert rows[buyer].penalty_fraction == Decimal("0.1")
+
+    # The whole last position: everything moves, and adds to what the buyer already has.
+    engine.transfer_fractions_on_resale(
+        loan=loan,
+        seller_user_id=seller,
+        buyer_user_id=other,
+        sold_principal_minor=1_000_00,
+        seller_principal_before_minor=1_000_00,
+        actor=admin_user,
+        purchase_id="purchase-rest",
+    )
+    rows = {
+        str(row.investor_user_id): row
+        for row in InvestorDistributionFraction.objects.filter(loan=cast(Any, loan))
+    }
+    assert rows[seller].interest_fraction == Decimal(0)
+    assert rows[seller].penalty_fraction == Decimal(0)
+    assert rows[other].interest_fraction == Decimal("0.3")
+    total = sum(Decimal(row.interest_fraction) for row in rows.values())
+    assert total == Decimal("0.6")
+    # Nothing to move: no change.
+    assert engine.transfer_fractions_on_resale(
+        loan=loan,
+        seller_user_id=seller,
+        buyer_user_id=buyer,
+        sold_principal_minor=1_000_00,
+        seller_principal_before_minor=1_000_00,
+        actor=admin_user,
+        purchase_id="purchase-none",
+    ) == {}

@@ -2600,7 +2600,7 @@ test("deposit instructions explain how to use the required payment reference", a
   expect(within(dialog).getByText("Use your reference with every transfer so we can identify your payment.")).toBeInTheDocument();
   expect(within(dialog).getByText(/must be included unchanged in the bank transfer reference/i)).toBeInTheDocument();
   // The design's line; U33-DEC-05: unclear deposits checked by hand; U33-DEC-34: the operator named.
-  expect(within(dialog).getByText("Transfer from your verified bank account.")).toBeInTheDocument();
+  expect(within(dialog).getByText("Transfer only from a bank account in your own name.")).toBeInTheDocument();
   expect(within(dialog).getByText(/checked by hand before they become available/)).toBeInTheDocument();
   expect(within(dialog).queryByText(/other accounts are returned/i)).not.toBeInTheDocument();
   expect(within(dialog).getByText("Banxum is a brand of Garanta Finanzgruppe AG.")).toBeInTheDocument();
@@ -2649,6 +2649,7 @@ test("the Declarations tab shows numbered questions and, after saving, the saved
   fireEvent.click(within(form).getByRole("checkbox", { name: "Salary" }));
   fireEvent.click(within(form).getByRole("radio", { name: "Not sure" }));
   fireEvent.change(within(form).getByRole("combobox", { name: "Expected yearly investment volume" }), { target: { value: "10k_50k" } });
+  fireEvent.change(within(form).getByRole("combobox", { name: "Country of tax residence" }), { target: { value: "CH" } });
   fireEvent.click(within(form).getByRole("button", { name: "Save declarations" }));
 
   expect(screen.getByText("Your declarations are saved.")).toBeInTheDocument();

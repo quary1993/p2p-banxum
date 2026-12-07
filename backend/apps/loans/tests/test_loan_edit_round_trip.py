@@ -54,6 +54,8 @@ def _edit_values() -> dict[str, Any]:
         "default_penalty_interest_bps": 0,
         "recovery_fee_bps": 0,
         "minimum_subscription_bps": 6500,
+        # Investor GTC v3.37 clause 22.2 (2026-12-07).
+        "swiss_tax_residents_only": True,
         "payment_frequency": PaymentFrequency.QUARTERLY,
         "grace_business_days": 2,
         "penalty_daily_rate_percent": "0.0700",

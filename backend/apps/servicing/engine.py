@@ -658,6 +658,71 @@ def settle_fractions_at_end_of_servicing(
     return result
 
 
+def transfer_fractions_on_resale(
+    *,
+    loan: Model,
+    seller_user_id: str,
+    buyer_user_id: str,
+    sold_principal_minor: int,
+    seller_principal_before_minor: int,
+    actor: Model,
+    purchase_id: str,
+) -> dict[str, str]:
+    """Investor GTC v3.37 clauses 16.3, 17.1 and 28.5 (owner decision 2026-12-07): the part of a
+    cent not yet paid on a position follows the position to the buyer, without a price.
+
+    Fractions are kept per investor and loan. A seller who sells its whole holding in the loan
+    hands over the whole fraction; a seller who keeps another holding in the same loan hands over
+    the share of the sold principal. The undistributed cents stay on the loan's fractions
+    account, so no money moves. Changes nothing for a loan without fractions.
+    """
+    if seller_user_id == buyer_user_id or sold_principal_minor <= 0:
+        return {}
+    seller_row = (
+        InvestorDistributionFraction.objects.select_for_update()
+        .filter(loan=cast(Any, loan), investor_user_id=seller_user_id)
+        .first()
+    )
+    if seller_row is None:
+        return {}
+    interest = Decimal(seller_row.interest_fraction)
+    penalty = Decimal(seller_row.penalty_fraction)
+    if not interest and not penalty:
+        return {}
+    if 0 < sold_principal_minor < seller_principal_before_minor:
+        share = Decimal(sold_principal_minor) / Decimal(seller_principal_before_minor)
+        moved_interest, moved_penalty = interest * share, penalty * share
+    else:
+        moved_interest, moved_penalty = interest, penalty
+    buyer_row, _ = InvestorDistributionFraction.objects.select_for_update().get_or_create(
+        loan=loan,
+        investor_user_id=buyer_user_id,
+        defaults={"currency_id": str(cast(Any, loan).currency_id)},
+    )
+    seller_row.interest_fraction = interest - moved_interest
+    seller_row.penalty_fraction = penalty - moved_penalty
+    seller_row.save(update_fields=["interest_fraction", "penalty_fraction", "updated_at"])
+    buyer_row.interest_fraction = Decimal(buyer_row.interest_fraction) + moved_interest
+    buyer_row.penalty_fraction = Decimal(buyer_row.penalty_fraction) + moved_penalty
+    buyer_row.save(update_fields=["interest_fraction", "penalty_fraction", "updated_at"])
+    moved = {"interest": str(moved_interest), "penalty": str(moved_penalty)}
+    record_audit_event(
+        AuditCommand(
+            actor=actor_ref_for_user(actor),
+            action="servicing.cent_fractions_transferred",
+            target_type="Loan",
+            target_id=str(cast(Any, loan).pk),
+            metadata={
+                "purchase_id": purchase_id,
+                "seller_user_id": seller_user_id,
+                "buyer_user_id": buyer_user_id,
+                "moved": moved,
+            },
+        )
+    )
+    return moved
+
+
 def _latest_holding(loan: Model, investor_user_id: str) -> Model | None:
     holding_model = apps.get_model("holdings", "InvestorLoanHolding")
     return cast(

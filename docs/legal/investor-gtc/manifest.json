@@ -1,0 +1,16 @@
+{
+  "category": "registration",
+  "name": "General Terms & Conditions for Investors",
+  "title": "BANXUM Platform — General Terms & Conditions for Investors",
+  "description": "The account agreement between Garanta Finanzgruppe AG and the investor (Investor Account, New Loans and Existing Claims).",
+  "checkbox_labels": [
+    "I have received, read and understood the complete General Terms & Conditions for Investors and accept them.",
+    "I acknowledge the risks of settlement balances (Clause 6.3) and of partial or total loss; Garanta's special powers (Clauses 12–15) and delegation (Clause 24.1); the contractual penalty for prohibited contact (Clauses 17.2 and 28.3); and that changes to Account procedures take effect 30 days after notice unless I object (Clause 26.1)."
+  ],
+  "body_file": "body.md",
+  "pdf_file": "Investor_GTC_v3.37.pdf",
+  "source_file": "Investor_GTC_v3.37.docx",
+  "version_label": "3.37",
+  "document_date": "2026-12-04",
+  "legal_review_reference": "Investor GTC v3.37 (4 December 2026), final clean copy"
+}

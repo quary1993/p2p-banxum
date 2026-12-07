@@ -33,6 +33,7 @@ class DeclarationSerializer(serializers.Serializer[Any]):
     pep_country = serializers.CharField(allow_blank=True)
     yearly_volume_band = serializers.CharField()
     company_details = serializers.DictField(child=serializers.CharField(allow_blank=True))
+    tax_residence_country = serializers.CharField(allow_blank=True)
     review_triggers = serializers.ListField(child=serializers.CharField())
     submitted_at = serializers.DateTimeField()
 
@@ -72,6 +73,8 @@ class DeclarationSubmitSerializer(serializers.Serializer[Any]):
     company_details = serializers.DictField(
         child=serializers.CharField(allow_blank=True), required=False, default=dict
     )
+    # Investor GTC 22.2 (2026-12-07): ISO code or country name; required by the service.
+    tax_residence_country = serializers.CharField(required=False, allow_blank=True, default="")
 
 
 class ComplianceReviewSerializer(serializers.Serializer[Any]):

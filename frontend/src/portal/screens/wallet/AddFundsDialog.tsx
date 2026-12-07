@@ -81,7 +81,7 @@ function InstructionBody({ instruction, returnDays, referenceRule, verifiedIban 
             {verifiedIban ? <div><dt>{t("Your verified IBAN")}</dt><dd>{groupIban(verifiedIban)}</dd></div> : null}
           </dl>
           {/* U33-DEC-05: deposits we cannot match are checked by hand (the design returns them). */}
-          <p>{t("Transfer only from your verified bank account. Deposits we cannot match to you are checked by hand before they become available.")}</p>
+          <p>{t("Transfer only from a bank account in your own name. Do not send money from the account of another person or company, unless Banxum approved it before. Deposits we cannot match to you are checked by hand before they become available.")}</p>
           {referenceRule ? <p>{referenceRule}</p> : null}
           {instruction.notes ? <p>{instruction.notes}</p> : null}
           <p>{t("Uninvested funds can stay until day {days}, then go back to your bank. Money held here earns no interest.", { days: returnDays })}</p>
@@ -111,7 +111,9 @@ export function AddFundsDialog({ currency: initialCurrency, onClose }: { currenc
     <WalletDialog className="p73-modal" labelledBy={titleId} onClose={onClose}>
       <div className="modal-body modal-body-md">
         <h2 id={titleId}>{t("Add funds")}</h2>
-        <p className="p73-intro">{t("Transfer from your verified bank account.")}</p>
+        {/* Investor GTC v3.37 clause 5.3 (owner decision 2026-12-07): only from the investor's own
+            account; Banxum checks the sender off the platform, as for all deposits. */}
+        <p className="p73-intro">{t("Transfer only from a bank account in your own name.")}</p>
         {instructionsQuery.isError && !payload ? (
           <div className="bxm-empty wl-dialog-state" role="alert">
             <NiIcon name="alert-circle" />

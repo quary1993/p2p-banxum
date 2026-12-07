@@ -12915,6 +12915,8 @@ components:
           type: object
           additionalProperties:
             type: string
+        tax_residence_country:
+          type: string
         review_triggers:
           type: array
           items:
@@ -12938,6 +12940,7 @@ components:
       - sources_of_funds
       - subject_type
       - submitted_at
+      - tax_residence_country
       - version
       - yearly_volume_band
     DeclarationSubjectEnum:
@@ -12988,6 +12991,9 @@ components:
           type: object
           additionalProperties:
             type: string
+        tax_residence_country:
+          type: string
+          default: ''
       required:
       - beneficial_owner_is_self
       - pep_status
@@ -16716,6 +16722,9 @@ components:
         minimum_subscription_bps:
           type: integer
           default: 5000
+        swiss_tax_residents_only:
+          type: boolean
+          default: false
         recovery_waterfall_version:
           type: string
         schedule_version:
@@ -16926,6 +16935,9 @@ components:
           maximum: 10000
           minimum: 0
           default: 5000
+        swiss_tax_residents_only:
+          type: boolean
+          default: false
         manual_schedule_rows:
           type: array
           items:
@@ -18952,6 +18964,11 @@ components:
           allOf:
           - $ref: '#/components/schemas/MarketplaceSandboxNotice'
           nullable: true
+        swiss_tax_residents_only:
+          type: boolean
+          default: false
+          description: 'Investor GTC 22.2: the project is secured on Swiss real property
+            and open only to investors whose declared tax residence is Switzerland.'
         offer_price:
           allOf:
           - $ref: '#/components/schemas/MarketplaceOfferPrice'
@@ -19252,6 +19269,11 @@ components:
           allOf:
           - $ref: '#/components/schemas/MarketplaceSandboxNotice'
           nullable: true
+        swiss_tax_residents_only:
+          type: boolean
+          default: false
+          description: 'Investor GTC 22.2: the project is secured on Swiss real property
+            and open only to investors whose declared tax residence is Switzerland.'
       required:
       - borrower_city
       - borrower_country
@@ -20002,6 +20024,8 @@ components:
           type: integer
         collateral_description:
           type: string
+        swiss_tax_residents_only:
+          type: boolean
         risk_rating:
           type: string
         maturity_date:
@@ -20079,6 +20103,7 @@ components:
       - source_filename
       - source_sha256
       - status
+      - swiss_tax_residents_only
       - target_yield_bps
       - title
       - unsold_principal_minor
@@ -20508,6 +20533,9 @@ components:
           maximum: 9999
           minimum: 0
           default: 0
+        swiss_tax_residents_only:
+          type: boolean
+          default: false
       required:
       - as_of_date
       - borrower_snapshot
@@ -21345,6 +21373,8 @@ components:
           type: integer
           maximum: 10000
           minimum: 0
+        swiss_tax_residents_only:
+          type: boolean
         manual_schedule_rows:
           type: array
           items:
@@ -21475,6 +21505,9 @@ components:
           maximum: 9999
           minimum: 0
           default: 0
+        swiss_tax_residents_only:
+          type: boolean
+          default: false
     PaymentFrequencyEnum:
       enum:
       - monthly

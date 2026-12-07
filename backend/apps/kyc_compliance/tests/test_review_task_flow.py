@@ -33,6 +33,7 @@ OVER_250K = {
     "savings_origin": "Salary saved since 2015",
     "pep_status": "no",
     "yearly_volume_band": "over_250k",
+    "tax_residence_country": "CH",
 }
 OPENED_TOPIC = "email.compliance_review_opened"
 CLOSED_TOPIC = "email.compliance_review_closed"

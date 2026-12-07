@@ -56,6 +56,18 @@ BLOCK_NO_DECLARATION = "declaration_missing"
 BLOCK_REVIEW_OPEN = "compliance_review_open"
 BLOCK_REVERIFICATION_DUE = "reverification_due"
 
+# Investor GTC v3.37 clause 22.2 (owner decision 2026-12-07): a project secured on Swiss real
+# property is open (first purchase and resale) only to investors whose declared tax residence
+# is Switzerland. No exceptions in this version.
+SWISS_TAX_RESIDENTS_ONLY_MESSAGE = (
+    "This project is open only to investors whose tax residence is Switzerland, because its "
+    "security is Swiss real estate. Your country of tax residence is in Settings > Declarations."
+)
+TAX_RESIDENCE_MISSING_MESSAGE = (
+    "This project is open only to investors whose tax residence is Switzerland. Add your country "
+    "of tax residence in Settings > Declarations."
+)
+
 BLOCK_MESSAGES = {
     # QA 2026-12-04: the block stops the investment that the investor confirms now (Review &
     # sign, an order, a resale purchase), so the text names this investment.
@@ -160,6 +172,35 @@ def investment_block(user: Any, *, on: date | None = None) -> str | None:
     return None
 
 
+def tax_residence_country(user: Any) -> str:
+    """The country of tax residence of the investor's latest declaration ("" when none)."""
+    user_id = getattr(user, "pk", None)
+    declaration = latest_declaration(user_id) if user_id is not None else None
+    return str(declaration.tax_residence_country or "") if declaration is not None else ""
+
+
+def loan_residence_block(user: Any, loan: Any) -> str | None:
+    """Why this investor cannot invest in this loan because of its tax residence, or None."""
+    if not bool(getattr(loan, "swiss_tax_residents_only", False)):
+        return None
+    country = tax_residence_country(user)
+    if not country:
+        return TAX_RESIDENCE_MISSING_MESSAGE
+    if country != "CH":
+        return SWISS_TAX_RESIDENTS_ONLY_MESSAGE
+    return None
+
+
+class LoanResidenceBlock(ValueError):
+    """Raised by investment paths when ``loan_residence_block`` returns a message."""
+
+
+def assert_can_invest_in_loan(user: Any, loan: Any) -> None:
+    message = loan_residence_block(user, loan)
+    if message is not None:
+        raise LoanResidenceBlock(message)
+
+
 def assert_can_invest(user: Any) -> None:
     reason = investment_block(user)
     if reason is not None:
@@ -200,7 +241,12 @@ def _same_text(value: Any) -> str:
 
 
 def _answer_fingerprint(source: Any) -> tuple[Any, ...]:
-    """All the answers of one declaration (validated answers or a stored version)."""
+    """All the answers of one declaration (validated answers or a stored version).
+
+    The country of tax residence (Investor GTC v3.37 clause 22.2, 2026-12-07) is not a review
+    answer: it only opens or closes the Swiss-only projects. A change of it alone opens no new
+    review.
+    """
     company = dict(getattr(source, "company_details", None) or {})
     return (
         str(source.subject_type),
@@ -413,6 +459,7 @@ def submit_declaration(command: SubmitDeclarationCommand) -> InvestorDeclaration
             pep_country=answers.pep_country,
             yearly_volume_band=answers.yearly_volume_band,
             company_details=dict(answers.company_details),
+            tax_residence_country=answers.tax_residence_country,
             review_triggers=list(triggers),
             submitted_at=now_utc(),
         )
@@ -480,6 +527,7 @@ def declaration_payload(declaration: InvestorDeclaration) -> dict[str, Any]:
         "pep_country": declaration.pep_country,
         "yearly_volume_band": declaration.yearly_volume_band,
         "company_details": dict(declaration.company_details or {}),
+        "tax_residence_country": declaration.tax_residence_country,
         "review_triggers": list(declaration.review_triggers or []),
         "submitted_at": declaration.submitted_at.isoformat(),
     }

@@ -79,6 +79,7 @@ test("an investor without declarations fills the form and the answers are sent a
   fireEvent.change(within(form).getByRole("textbox", { name: "Where do the savings come from?" }), { target: { value: "Salary saved since 2015" } });
   fireEvent.click(within(form).getByRole("radio", { name: "Not sure" }));
   fireEvent.change(within(form).getByRole("combobox", { name: "Expected yearly investment volume" }), { target: { value: "10k_50k" } });
+  fireEvent.change(within(form).getByRole("combobox", { name: "Country of tax residence" }), { target: { value: "CH" } });
   state = { ...EMPTY, reverification_due_date: "2026-12-15" };
   await act(async () => { await queryClient.refetchQueries({ queryKey: getV1KycDeclarationsRetrieveQueryKey() }); });
   expect(within(form).getByRole("textbox", { name: "Where do the savings come from?" })).toHaveValue("Salary saved since 2015");
@@ -91,7 +92,8 @@ test("an investor without declarations fills the form and the answers are sent a
     sources_of_funds: ["salary", "savings"],
     savings_origin: "Salary saved since 2015",
     pep_status: "not_sure",
-    yearly_volume_band: "10k_50k"
+    yearly_volume_band: "10k_50k",
+    tax_residence_country: "CH"
   });
   expect(await screen.findByText("Compliance review in progress")).toBeInTheDocument();
   expect(screen.getByText("Version 1 · 20 Nov 2026")).toBeInTheDocument();
@@ -124,6 +126,7 @@ test("audit S7-1: a company account gets the company declaration without a perso
   fireEvent.change(within(form).getByRole("textbox", { name: "Controlling persons" }), { target: { value: "Anna Example (100%)" } });
   fireEvent.click(within(form).getByRole("radio", { name: "Not sure" }));
   fireEvent.change(within(form).getByRole("combobox", { name: "Expected yearly investment volume" }), { target: { value: "10k_50k" } });
+  fireEvent.change(within(form).getByRole("combobox", { name: "Country of tax residence" }), { target: { value: "CH" } });
   fireEvent.click(within(form).getByRole("button", { name: "Save declarations" }));
   await waitFor(() => expect(calls.declarations).toHaveLength(1));
   expect(calls.declarations[0]).toMatchObject({
@@ -146,13 +149,15 @@ test("QA 2026-12-04: each missing answer shows its message at its question, and 
   const form = await screen.findByRole("form", { name: "Declarations" }, { timeout: 5000 });
   fireEvent.click(within(form).getByRole("button", { name: "Save declarations" }));
 
-  // The three questions without an answer say so, in plain words (no raw field names).
+  // The four questions without an answer say so, in plain words (no raw field names).
   const sources = within(form).getByRole("group", { name: /Where does the money come from/ });
   expect(within(sources).getByRole("alert")).toHaveTextContent("Choose at least one source of funds.");
   const pep = within(form).getByRole("group", { name: /politically exposed person/ });
   expect(within(pep).getByRole("alert")).toHaveTextContent("Answer the question about politically exposed persons.");
   expect(within(form).getByRole("combobox", { name: "Expected yearly investment volume" })).toHaveAccessibleDescription("Choose your expected yearly investment volume.");
-  expect(within(form).getAllByRole("alert")).toHaveLength(3);
+  // Investor GTC v3.37 clause 22.2: the country of tax residence is asked too.
+  expect(within(form).getByRole("combobox", { name: "Country of tax residence" })).toHaveAccessibleDescription("Choose your country of tax residence.");
+  expect(within(form).getAllByRole("alert")).toHaveLength(4);
   expect(form).not.toHaveTextContent(/This list may not be empty|is not a valid choice/);
   expect(calls.declarations).toHaveLength(0);
 
@@ -161,6 +166,7 @@ test("QA 2026-12-04: each missing answer shows its message at its question, and 
   expect(within(sources).queryByRole("alert")).not.toBeInTheDocument();
   fireEvent.click(within(pep).getByRole("radio", { name: "No" }));
   fireEvent.change(within(form).getByRole("combobox", { name: "Expected yearly investment volume" }), { target: { value: "10k_50k" } });
+  fireEvent.change(within(form).getByRole("combobox", { name: "Country of tax residence" }), { target: { value: "CH" } });
   fireEvent.click(within(form).getByRole("button", { name: "Save declarations" }));
   const savings = within(form).getByRole("textbox", { name: "Where do the savings come from?" });
   expect(savings).toHaveAccessibleDescription("Say where your savings come from.");

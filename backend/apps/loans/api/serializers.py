@@ -127,6 +127,8 @@ class LoanSerializer(serializers.Serializer[Any]):
     security_overview = serializers.SerializerMethodField()
     opening_alert_count = serializers.SerializerMethodField()
     minimum_subscription_bps = serializers.IntegerField(required=False, default=5_000)
+    # Investor GTC 22.2 (2026-12-07): the project is open only to Swiss tax residents.
+    swiss_tax_residents_only = serializers.BooleanField(required=False, default=False)
     recovery_waterfall_version = serializers.CharField()
     schedule_version = serializers.IntegerField()
     total_scheduled_principal_minor = serializers.IntegerField()
@@ -285,6 +287,7 @@ class LoanCreateRequestSerializer(serializers.Serializer[Any]):
     minimum_subscription_bps = serializers.IntegerField(
         required=False, default=5_000, min_value=0, max_value=10_000
     )
+    swiss_tax_residents_only = serializers.BooleanField(required=False, default=False)
     manual_schedule_rows = ManualScheduleRowRequestSerializer(
         many=True,
         required=False,
@@ -354,6 +357,7 @@ class LoanUpdateRequestSerializer(serializers.Serializer[Any]):
     minimum_subscription_bps = serializers.IntegerField(
         required=False, min_value=0, max_value=10_000
     )
+    swiss_tax_residents_only = serializers.BooleanField(required=False)
     manual_schedule_rows = ManualScheduleRowRequestSerializer(
         many=True,
         required=False,
