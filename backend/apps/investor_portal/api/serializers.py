@@ -355,6 +355,13 @@ class InvestorNotificationsSerializer(serializers.Serializer[Any]):
     unread_count = serializers.IntegerField()
 
 
+class InvestorNotificationsClearResponseSerializer(serializers.Serializer[Any]):
+    cleared_count = serializers.IntegerField(
+        help_text="Notifications removed from the list by this request (0 when it was empty)."
+    )
+    unread_count = serializers.IntegerField()
+
+
 class InvestorNotificationReadResponseSerializer(serializers.Serializer[Any]):
     marked_count = serializers.IntegerField(
         help_text="Notifications newly marked as read by this request (0 when already read)."

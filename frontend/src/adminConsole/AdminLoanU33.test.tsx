@@ -421,6 +421,104 @@ test("the credit file editor takes figures in currency units, checks them and sh
   expect([amounts.revenue_minor, amounts.operating_profit_minor, amounts.net_profit_minor]).toEqual([100_050, 35_050, null]);
 }, 20_000);
 
+test("the credit file uploads a document with its details, confirms its check and links it as a source", async () => {
+  const uploads: Array<Record<string, FormDataEntryValue>> = [];
+  const checks: Array<Record<string, unknown>> = [];
+  const yearSaves: Array<Record<string, unknown>> = [];
+  const borrower = { id: "b0000000-0000-4000-8000-000000000002", legal_name: "Upload Works AG", financials_currency: "CHF" };
+  const uploaded = {
+    id: "d0000000-0000-4000-8000-000000000001",
+    borrower_id: borrower.id,
+    document_type: "financials",
+    display_name: "Annual statements 2025",
+    description: "",
+    stored_file_id: 1,
+    investor_visible: true,
+    category: "Financial statements",
+    document_date: "2026-03-31",
+    period_label: "FY 2025",
+    issuer: "Audit Partners AG",
+    version: "1.0",
+    document_status: "Signed",
+    created_by_admin_id: "a0000000-0000-4000-8000-000000000001",
+    created_by_account_type: "admin",
+    created_at: "2026-12-07T09:00:00Z",
+    updated_at: "2026-12-07T09:00:00Z",
+    checked: false,
+    size_bytes: 1200,
+    checksum_sha256: "ab".repeat(32),
+    original_filename: "statements.pdf"
+  };
+  let documents: Array<typeof uploaded> = [];
+  server.use(
+    http.get("*/api/v1/entities/admin/borrowers/", () => HttpResponse.json([{ ...getV1EntitiesAdminBorrowersListResponseMock()[0], ...borrower }])),
+    http.get("*/api/v1/entities/admin/borrowers/:borrowerId/financial-years/", () => HttpResponse.json({ financial_years: [] })),
+    http.get("*/api/v1/entities/admin/borrowers/:borrowerId/debt-facilities/", () => HttpResponse.json({ debt_facilities: [] })),
+    http.get("*/api/v1/entities/admin/borrowers/:borrowerId/documents/", () => HttpResponse.json(documents)),
+    http.post("*/api/v1/entities/admin/borrowers/:borrowerId/documents/upload/", async ({ request }) => {
+      uploads.push(Object.fromEntries((await request.formData()).entries()));
+      documents = [uploaded];
+      return HttpResponse.json(uploaded, { status: 201 });
+    }),
+    http.post("*/api/v1/entities/admin/borrowers/:borrowerId/documents/:documentId/check/", async ({ request }) => {
+      checks.push((await request.json()) as Record<string, unknown>);
+      documents = [{ ...uploaded, checked: true }];
+      return HttpResponse.json(documents[0]);
+    }),
+    http.post("*/api/v1/entities/admin/borrowers/:borrowerId/financial-years/", async ({ request }) => {
+      yearSaves.push((await request.json()) as Record<string, unknown>);
+      return HttpResponse.json({ id: "y25", year: 2025, period_end: "2025-12-31", currency: "CHF", source_document: { id: uploaded.id, display_name: uploaded.display_name } }, { status: 201 });
+    }),
+    ...adminHandlers()
+  );
+  renderAdmin("/admin/loans");
+
+  fireEvent.click(await screen.findByRole("button", { name: "Credit file" }, { timeout: 10_000 }));
+  expect(await screen.findByText("No document is uploaded for this borrower.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Upload document" }));
+  const form = screen.getByRole("form", { name: "Upload a borrower document" });
+  const file = new File(["%PDF-1.4 statements"], "statements.pdf", { type: "application/pdf" });
+  fireEvent.change(within(form).getByLabelText("File"), { target: { files: [file] } });
+  fireEvent.change(within(form).getByLabelText("Document name"), { target: { value: "Annual statements 2025" } });
+  fireEvent.change(within(form).getByLabelText("Document type"), { target: { value: "financials" } });
+  fireEvent.change(within(form).getByLabelText("Category"), { target: { value: "Financial statements" } });
+  fireEvent.change(within(form).getByLabelText("Document date"), { target: { value: "2026-03-31" } });
+  fireEvent.change(within(form).getByLabelText("Period"), { target: { value: "FY 2025" } });
+  fireEvent.change(within(form).getByLabelText("Issuer"), { target: { value: "Audit Partners AG" } });
+  fireEvent.change(within(form).getByLabelText("Version"), { target: { value: "1.0" } });
+  fireEvent.change(within(form).getByLabelText("Document status"), { target: { value: "Signed" } });
+  fireEvent.click(within(form).getByRole("checkbox", { name: /Show to investors/ }));
+  fireEvent.click(within(form).getByRole("button", { name: "Upload document" }));
+
+  await waitFor(() => expect(uploads).toHaveLength(1));
+  expect(uploads[0]).toMatchObject({
+    display_name: "Annual statements 2025",
+    document_type: "financials",
+    investor_visible: "true",
+    category: "Financial statements",
+    document_date: "2026-03-31",
+    period_label: "FY 2025",
+    issuer: "Audit Partners AG",
+    version: "1.0",
+    document_status: "Signed"
+  });
+  expect((uploads[0].file as Blob).size).toBe(file.size);
+  expect(await screen.findByText("Waiting for check")).toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText("SHA-256 of the scanned Annual statements 2025"), { target: { value: "ab".repeat(32) } });
+  fireEvent.change(screen.getByLabelText("How Annual statements 2025 was checked"), { target: { value: "Scanned with the office scanner." } });
+  fireEvent.click(screen.getByRole("button", { name: "Confirm check" }));
+  await waitFor(() => expect(checks).toEqual([{ note: "Scanned with the office scanner.", checksum_sha256: "ab".repeat(32) }]));
+  expect(await screen.findByText("Checked")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Add a financial year" }));
+  fireEvent.change(screen.getByLabelText("Financial year"), { target: { value: "2025" } });
+  fireEvent.change(screen.getByLabelText("Source document"), { target: { value: uploaded.id } });
+  fireEvent.click(screen.getByRole("button", { name: "Save financial year" }));
+  await waitFor(() => expect(yearSaves).toHaveLength(1));
+  expect(yearSaves[0].source_document_id).toBe(uploaded.id);
+}, 30_000);
+
 test("a closure task leads to the investor's Help messages, which link back to the task", async () => {
   const investorId = "77777777-7777-4777-8777-777777777777";
   const task = {

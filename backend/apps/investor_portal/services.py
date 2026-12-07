@@ -1192,6 +1192,13 @@ def _notification_target(*, actor: Model, topic: str, payload: Any) -> dict[str,
     return target(NOTIFICATION_TARGET_NONE)
 
 
+def _notifications_cleared_through(investor_user_id: str) -> int:
+    """QA 2026-12-07: the list leaves out the messages that the investor cleared ("Clear")."""
+    return int(
+        _communications_services().notifications_cleared_through(investor_user_id=investor_user_id)
+    )
+
+
 def _investor_notification_entries(actor: Model, *, window: int) -> list[dict[str, Any]]:
     """Newest-first notifications of the investor, one per outbox message.
 
@@ -1201,9 +1208,14 @@ def _investor_notification_entries(actor: Model, *, window: int) -> list[dict[st
     email = str(getattr(actor, "email", "")).strip().lower()
     delivery_model = _model("communications", "EmailDeliveryRecord")
     outbox_model = _model("platform_core", "OutboxMessage")
+    cleared_through = _notifications_cleared_through(investor_user_id)
     latest_records: dict[str, Any] = {}
     for record in (
-        delivery_model.objects.filter(recipient_email=email, topic__startswith="email.")
+        delivery_model.objects.filter(
+            recipient_email=email,
+            topic__startswith="email.",
+            outbox_message_id__gt=cleared_through,
+        )
         .exclude(topic__in=SELF_TRIGGERED_EMAIL_TOPICS)
         .exclude(_IN_APP_OFF_DELIVERY)
         .select_related("outbox_message")
@@ -1249,6 +1261,7 @@ def _investor_notification_entries(actor: Model, *, window: int) -> list[dict[st
     known_outbox_ids = {str(record.outbox_message_id) for record in latest_records.values()}
     pending_outboxes = (
         _investor_outbox_queryset(outbox_model, investor_user_id=investor_user_id, email=email)
+        .filter(id__gt=cleared_through)
         .exclude(id__in=known_outbox_ids)
         .order_by("-created_at", "-id")[:window]
     )
@@ -1313,9 +1326,14 @@ def _investor_notification_index(actor: Model, *, window: int) -> list[tuple[int
     email = str(getattr(actor, "email", "")).strip().lower()
     delivery_model = _model("communications", "EmailDeliveryRecord")
     outbox_model = _model("platform_core", "OutboxMessage")
+    cleared_through = _notifications_cleared_through(str(actor.pk))
     rows: dict[int, tuple[Any, str]] = {}
     for outbox_message_id, topic, created_at in (
-        delivery_model.objects.filter(recipient_email=email, topic__startswith="email.")
+        delivery_model.objects.filter(
+            recipient_email=email,
+            topic__startswith="email.",
+            outbox_message_id__gt=cleared_through,
+        )
         .exclude(topic__in=SELF_TRIGGERED_EMAIL_TOPICS)
         .exclude(_IN_APP_OFF_DELIVERY)
         .order_by("-outbox_message__created_at", "-outbox_message_id", "-created_at", "-id")
@@ -1327,6 +1345,7 @@ def _investor_notification_index(actor: Model, *, window: int) -> list[tuple[int
             break
     for outbox_id, topic, created_at in (
         _investor_outbox_queryset(outbox_model, investor_user_id=str(actor.pk), email=email)
+        .filter(id__gt=cleared_through)
         .exclude(id__in=list(rows))
         .order_by("-created_at", "-id")
         .values_list("id", "topic", "created_at")[:window]
@@ -1434,6 +1453,25 @@ def mark_all_investor_notifications_read(*, actor: Model) -> dict[str, Any]:
     )
     return {
         "marked_count": int(marked),
+        "unread_count": _unread_notification_count(actor, investor_user_id=investor_user_id),
+    }
+
+
+def clear_investor_notifications(*, actor: Model) -> dict[str, Any]:
+    """QA 2026-12-07: "Clear" in the bell menu removes the listed notifications.
+
+    The messages stay as communication evidence; the list and the unread count leave out every
+    notification that exists now. A notification that comes later is listed (and unread).
+    """
+    investor_user_id = _require_financial_access(actor)
+    index = _investor_notification_index(actor, window=NOTIFICATION_UNREAD_WINDOW)
+    if index:
+        _communications_services().clear_notifications(
+            investor_user_id=investor_user_id,
+            through_outbox_id=max(message_id for message_id, _topic in index),
+        )
+    return {
+        "cleared_count": len(index),
         "unread_count": _unread_notification_count(actor, investor_user_id=investor_user_id),
     }
 

@@ -3594,6 +3594,47 @@ paths:
               schema:
                 $ref: '#/components/schemas/BorrowerDocument'
           description: ''
+  /api/v1/entities/admin/borrowers/{borrower_id}/documents/{document_id}/check/:
+    post:
+      operationId: v1_entities_admin_borrowers_documents_check_create
+      description: 'QA 2026-12-07: confirm the check of an uploaded borrower document
+        (SHA-256 and note).'
+      parameters:
+      - in: path
+        name: borrower_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: document_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BorrowerDocumentCheckRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BorrowerDocumentCheckRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BorrowerDocumentCheckRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BorrowerDocument'
+          description: ''
   /api/v1/entities/admin/borrowers/{borrower_id}/documents/{document_id}/metadata/:
     post:
       operationId: v1_entities_admin_borrowers_documents_metadata_create
@@ -3628,6 +3669,38 @@ paths:
       - cookieAuth: []
       responses:
         '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BorrowerDocument'
+          description: ''
+  /api/v1/entities/admin/borrowers/{borrower_id}/documents/upload/:
+    post:
+      operationId: v1_entities_admin_borrowers_documents_upload_create
+      description: |-
+        QA 2026-12-07: upload a file to the credit file, with its library details.
+
+        The file waits for its check (security review G-1) before it opens, counts as proof or is
+        shown to investors.
+      parameters:
+      - in: path
+        name: borrower_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BorrowerDocumentUploadRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
           content:
             application/json:
               schema:
@@ -4333,6 +4406,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InvestorNotificationReadResponse'
+          description: ''
+  /api/v1/investor/portal/notifications/clear/:
+    post:
+      operationId: v1_investor_portal_notifications_clear_create
+      description: 'QA 2026-12-07: removes every listed notification of the signed-in
+        investor (idempotent).'
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestorNotificationsClearResponse'
           description: ''
   /api/v1/investor/portal/notifications/read-all/:
     post:
@@ -11412,9 +11501,22 @@ components:
         updated_at:
           type: string
           format: date-time
+        checked:
+          type: boolean
+          readOnly: true
+          description: The file passed its check; only then it opens, counts as proof
+            and is shown.
+        size_bytes:
+          type: integer
+        checksum_sha256:
+          type: string
+        original_filename:
+          type: string
       required:
       - borrower_id
       - category
+      - checked
+      - checksum_sha256
       - created_at
       - created_by_account_type
       - created_by_admin_id
@@ -11426,10 +11528,22 @@ components:
       - id
       - investor_visible
       - issuer
+      - original_filename
       - period_label
+      - size_bytes
       - stored_file_id
       - updated_at
       - version
+    BorrowerDocumentCheckRequest:
+      type: object
+      properties:
+        note:
+          type: string
+        checksum_sha256:
+          type: string
+      required:
+      - checksum_sha256
+      - note
     BorrowerDocumentCreateRequest:
       type: object
       properties:
@@ -11492,6 +11606,53 @@ components:
         * `kyb_evidence` - KYB/AML evidence
         * `generic` - Generic borrower document
         * `other` - Other
+    BorrowerDocumentUploadRequest:
+      type: object
+      description: 'QA 2026-12-07: a file for the credit file, with its library details.'
+      properties:
+        file:
+          type: string
+          format: uri
+        display_name:
+          type: string
+          maxLength: 200
+        document_type:
+          allOf:
+          - $ref: '#/components/schemas/BorrowerDocumentTypeEnum'
+          default: generic
+        investor_visible:
+          type: boolean
+          default: false
+        category:
+          type: string
+          default: ''
+          maxLength: 64
+        document_date:
+          type: string
+          format: date
+          nullable: true
+        period_label:
+          type: string
+          default: ''
+          maxLength: 64
+        issuer:
+          type: string
+          default: ''
+          maxLength: 255
+        version:
+          type: string
+          default: ''
+          maxLength: 32
+        document_status:
+          type: string
+          default: ''
+          maxLength: 64
+        note:
+          type: string
+          default: ''
+      required:
+      - display_name
+      - file
     BorrowerEntity:
       type: object
       properties:
@@ -14986,6 +15147,18 @@ components:
           type: integer
       required:
       - notifications
+      - unread_count
+    InvestorNotificationsClearResponse:
+      type: object
+      properties:
+        cleared_count:
+          type: integer
+          description: Notifications removed from the list by this request (0 when
+            it was empty).
+        unread_count:
+          type: integer
+      required:
+      - cleared_count
       - unread_count
     InvestorPayoutInstruction:
       type: object

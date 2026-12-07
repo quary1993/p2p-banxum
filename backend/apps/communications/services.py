@@ -27,6 +27,8 @@ from backend.apps.communications.models import (
     CommunicationEventType,
     EmailDeliveryRecord,
     EmailDeliveryStatus,
+    NotificationClearMark,
+    NotificationClearReason,
     NotificationReadReceipt,
 )
 from backend.apps.platform_core.domain.actors import ActorRef
@@ -1539,6 +1541,39 @@ def read_notification_message_ids(
             outbox_message_id__in=outbox_message_ids,
         ).values_list("outbox_message_id", flat=True)
     )
+
+
+def notifications_cleared_through(*, investor_user_id: str) -> int:
+    """The highest outbox number that the investor's notification list leaves out (0: none)."""
+    mark = (
+        NotificationClearMark.objects.filter(investor_user_id=investor_user_id)
+        .order_by("-cleared_through_outbox_id")
+        .values_list("cleared_through_outbox_id", flat=True)
+        .first()
+    )
+    return int(mark or 0)
+
+
+@transaction.atomic
+def clear_notifications(
+    *,
+    investor_user_id: str,
+    through_outbox_id: int,
+    reason: str = NotificationClearReason.INVESTOR,
+) -> bool:
+    """Leave every notification up to ``through_outbox_id`` out of the investor's list.
+
+    The messages and their read receipts stay. Returns False when nothing new is cleared (the
+    list was already cleared that far), so repeating a call is a no-op.
+    """
+    if through_outbox_id <= notifications_cleared_through(investor_user_id=investor_user_id):
+        return False
+    NotificationClearMark.objects.create(
+        investor_user_id=investor_user_id,
+        cleared_through_outbox_id=int(through_outbox_id),
+        reason=NotificationClearReason(reason),
+    )
+    return True
 
 
 @transaction.atomic

@@ -43,6 +43,7 @@ export type PortalShellProps = {
   notifications: InvestorNotifications | undefined;
   onMarkRead: (id: string) => void;
   onMarkAllRead: () => void;
+  onClearAll?: () => void;
   addFundsDisabled: boolean;
   onAddFunds: () => void;
   onSignOut: () => void;
@@ -159,6 +160,7 @@ export function PortalShell(props: PortalShellProps) {
             mobileOpen={mobileOpen}
             notifications={props.notifications}
             onAddFunds={props.onAddFunds}
+            onClearAll={props.onClearAll}
             onMarkAllRead={props.onMarkAllRead}
             onMarkRead={props.onMarkRead}
             onNavigate={closeMobile}

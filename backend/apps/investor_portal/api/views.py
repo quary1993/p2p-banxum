@@ -23,6 +23,7 @@ from backend.apps.investor_portal.api.serializers import (
     InvestorDocumentDownloadResponseSerializer,
     InvestorDocumentsSerializer,
     InvestorNotificationReadResponseSerializer,
+    InvestorNotificationsClearResponseSerializer,
     InvestorNotificationsSerializer,
     InvestorPortalFeaturesSerializer,
     InvestorPortfolioSerializer,
@@ -46,6 +47,7 @@ from backend.apps.investor_portal.services import (
     InvestorPortalNotFoundError,
     InvestorPortalValidationError,
     SubmitInvestorSupportRequestCommand,
+    clear_investor_notifications,
     create_investor_report,
     download_investor_document,
     download_investor_report,
@@ -301,6 +303,20 @@ class InvestorNotificationsReadAllView(APIView):
     def post(self, request: Request) -> Response:
         try:
             payload = mark_all_investor_notifications_read(actor=cast(Model, request.user))
+        except (InvestorPortalAuthorizationError, InvestorPortalValidationError) as exc:
+            return _error_response(exc)
+        return Response(payload, status=status.HTTP_200_OK)
+
+
+class InvestorNotificationsClearView(APIView):
+    """QA 2026-12-07: removes every listed notification of the signed-in investor (idempotent)."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(request=None, responses={200: InvestorNotificationsClearResponseSerializer})
+    def post(self, request: Request) -> Response:
+        try:
+            payload = clear_investor_notifications(actor=cast(Model, request.user))
         except (InvestorPortalAuthorizationError, InvestorPortalValidationError) as exc:
             return _error_response(exc)
         return Response(payload, status=status.HTTP_200_OK)

@@ -450,6 +450,10 @@ test("Reports list kept and offered reports by year and type, open PDFs in the r
   expect(within(dialog).getByRole("alert")).toHaveTextContent("Choose a valid start and end month.");
   fireEvent.change(within(dialog).getByLabelText("From"), { target: { value: "2026-01" } });
   fireEvent.change(within(dialog).getByLabelText("To"), { target: { value: "2026-03" } });
+  // QA 2026-12-07: the month pickers say that a report uses whole months, and name the exact days.
+  expect(within(dialog).getByText(/Reports use whole months/)).toBeInTheDocument();
+  expect(within(dialog).getByText("This report covers 1 Jan 2026 to 31 Mar 2026.")).toBeInTheDocument();
+  expect(within(dialog).getByLabelText("From")).toHaveAccessibleDescription(/Reports use whole months/);
   fireEvent.change(within(dialog).getByLabelText("Currency"), { target: { value: "CHF" } });
   fireEvent.click(within(dialog).getByRole("button", { name: /^Create report/ }));
   await waitFor(() => expect(created).toHaveLength(1));

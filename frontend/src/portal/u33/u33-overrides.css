@@ -310,20 +310,32 @@ html.bxu .u33-pdf-reader .u33-pdf-zoom output {
   min-width: 48px;
   text-align: center;
 }
+/* QA 2026-12-07: a zoomed page (above 100%) scrolls to every part. Centred flex items that are
+   wider than the box overflow on both sides, and the left part cannot be scrolled to; the pages
+   therefore start at the left edge and centre themselves with auto margins (a page that fits
+   stays centred). The box fits in the window, so the toolbar above it and the buttons below it
+   stay in view; only the pages scroll. */
 html.bxu .u33-pdf-reader .u33-pdf-pages {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 16px;
-  max-height: 70vh;
+  max-height: min(70vh, calc(100dvh - 20rem));
+  min-height: 12rem;
   overflow: auto;
+  overscroll-behavior: contain;
   padding: 16px;
   background: var(--bxm-paper, #f4f4f2);
 }
 html.bxu .u33-pdf-reader .u33-pdf-page {
+  flex: none;
   max-width: none;
+  margin-inline: auto;
   background: #fff;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+html.bxu .u33-pdf-reader .u33-pdf-pages > .bxm-empty {
+  align-self: stretch;
 }
 html.bxu[data-theme="dark"] .u33-pdf-reader .u33-pdf-pages {
   background: #111316;
@@ -530,3 +542,36 @@ html.bxu .mi40 .bxm-mi-filter select { border-color: #e4e7eb; }
    sat 2 px lower (its label has an info button). */
 html.bxu .si-setup-field .form-select { border-color: #e8eaed; background-color: #f5f6f7; }
 html.bxu .si-setup-field .si-select-label { min-height: 22px; }
+
+/* QA 2026-12-07: the dot on the notification bell. Unread: a filled green dot (the design's dark
+   theme painted it near-black). All read: an outlined ring that is clearly visible (the design's
+   empty status circle had only a white or near-black border, so it was hard to see). The dark
+   colours are !important inside @layer bxm-dark, like the design's own dark rules. */
+html.bxu .notification-dropdown .icon-status.is-unread::after {
+  background: var(--bxm-success, #1e7a46);
+  border-color: #fff;
+}
+html.bxu .notification-dropdown .icon-status.is-read::after {
+  /* Filled with the header colour, so the ring does not mix with the lines of the bell. */
+  background: #fff;
+  border: 2px solid #6e6e6e;
+  height: 9px;
+  width: 9px;
+  top: 2px;
+}
+@layer bxm-dark {
+  html.bxu[data-edition][data-theme="dark"] body.bxm-app .notification-dropdown .icon-status.is-unread::after {
+    background-color: #75dba4 !important;
+    border-color: #14171a !important;
+  }
+  html.bxu[data-edition][data-theme="dark"] body.bxm-app .notification-dropdown .icon-status.is-read::after {
+    background-color: #14171a !important;
+    border-color: #a9b0b6 !important;
+  }
+}
+/* "Mark all as read" and "Clear" side by side in the bell menu. */
+html.bxu .nd-dropdown-tools .nd-dropdown-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+}

@@ -1538,6 +1538,50 @@ def test_notifications_can_be_marked_read_one_by_one_and_all_at_once(
 
 
 @pytest.mark.django_db
+def test_clear_removes_the_listed_notifications_and_a_later_one_is_listed(
+    investor: Model, other_investor: Model
+) -> None:
+    """QA 2026-12-07: "Clear" in the bell menu. The list and the unread count start again from
+    zero; the messages stay as evidence; a notification that comes later is listed and unread."""
+    _approve_financial_access(investor)
+    _approve_financial_access(other_investor)
+    _delivered_notice(investor, key="clear-first")
+    outbox_model = apps.get_model("platform_core", "OutboxMessage")
+    outbox_model.objects.create(
+        topic="email.investor_notice",
+        payload={"user_id": str(investor.pk), "email": cast(Any, investor).email},
+        status="pending",
+        idempotency_key="portal-notice-clear-queued",
+    )
+    _delivered_notice(other_investor, key="clear-other")
+    client = Client()
+    client.force_login(cast(Any, investor))
+    assert client.get("/api/v1/investor/portal/notifications/").json()["unread_count"] == 2
+    messages_before = outbox_model.objects.count()
+
+    cleared = client.post("/api/v1/investor/portal/notifications/clear/")
+
+    assert cleared.status_code == 200
+    assert cleared.json() == {"cleared_count": 2, "unread_count": 0}
+    listed = client.get("/api/v1/investor/portal/notifications/").json()
+    assert listed == {"notifications": [], "unread_count": 0}
+    assert outbox_model.objects.count() == messages_before
+    # Repeating it changes nothing.
+    assert client.post("/api/v1/investor/portal/notifications/clear/").json() == {
+        "cleared_count": 0,
+        "unread_count": 0,
+    }
+    # The other investor's list is not touched.
+    assert get_investor_notifications(actor=other_investor)["unread_count"] == 1
+
+    _outbox, later = _delivered_notice(investor, key="clear-later")
+    listed = client.get("/api/v1/investor/portal/notifications/").json()
+    assert [item["id"] for item in listed["notifications"]] == [str(later.id)]
+    assert listed["notifications"][0]["unread"] is True
+    assert listed["unread_count"] == 1
+
+
+@pytest.mark.django_db
 def test_notifications_expose_a_typed_navigation_target(investor: Model) -> None:
     _approve_financial_access(investor)
     loan_id = "11111111-1111-4111-8111-111111111111"

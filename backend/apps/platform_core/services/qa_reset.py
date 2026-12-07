@@ -88,6 +88,30 @@ def reset_confirmation() -> str:
     return f"RESET QA DATA {settings.ENVIRONMENT} {settings.PUBLIC_APP_BASE_URL.rstrip('/')}"
 
 
+def clear_investor_notification_lists() -> int:
+    """Leave every message that exists now out of the notification list of each investor.
+
+    The outbox messages, emails and read receipts stay as communication evidence; only the list
+    and the unread count start empty. Returns the number of lists that were cleared.
+    """
+    last = OutboxMessage.objects.aggregate(last=models.Max("id"))["last"]
+    if not last:
+        return 0
+    communications = import_module("backend.apps.communications.services")
+    return sum(
+        bool(
+            communications.clear_notifications(
+                investor_user_id=str(investor_id),
+                through_outbox_id=int(last),
+                reason="qa_reset",
+            )
+        )
+        for investor_id in get_user_model()
+        .objects.filter(account_type__in=LENDER_TYPES)
+        .values_list("pk", flat=True)
+    )
+
+
 def _reset_models() -> list[type[models.Model]]:
     return sorted(
         (model for model in apps.get_models() if model._meta.app_label in RESET_APPS),
@@ -423,6 +447,9 @@ def reset_qa_dataset(command: ResetQaDatasetCommand) -> dict[str, Any]:
                 next_attempt_at=None,
                 last_error=f"Suppressed by QA reset {command.reset_id}; not delivered.",
             )
+            # QA 2026-12-07: the investors start with an empty notification list, so a tester sees
+            # only the notifications that the new tests create. The messages stay (evidence).
+            cleared_lists = clear_investor_notification_lists()
             loan_model = apps.get_model("loans", "Loan")
             if (
                 loan_model.objects.count() != 20
@@ -445,6 +472,7 @@ def reset_qa_dataset(command: ResetQaDatasetCommand) -> dict[str, Any]:
                     "reset_id": str(command.reset_id),
                     "archived_activity_rows": archived,
                     "suppressed_outbox_messages": discarded,
+                    "cleared_notification_lists": cleared_lists,
                     "archive_total": ArchivedInvestorActivity.objects.count(),
                 }
             )

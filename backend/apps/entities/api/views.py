@@ -6,19 +6,22 @@ from django.db import models
 from django.db.models import Model, QuerySet
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from backend.apps.entities import credit_file
+from backend.apps.entities import borrower_documents, credit_file
 from backend.apps.entities.api.serializers import (
     BorrowerDebtFacilityListSerializer,
     BorrowerDebtFacilityRequestSerializer,
     BorrowerDebtFacilitySerializer,
+    BorrowerDocumentCheckRequestSerializer,
     BorrowerDocumentCreateRequestSerializer,
     BorrowerDocumentMetadataRequestSerializer,
     BorrowerDocumentSerializer,
+    BorrowerDocumentUploadRequestSerializer,
     BorrowerEntityCreateRequestSerializer,
     BorrowerEntityEventSerializer,
     BorrowerEntityListQuerySerializer,
@@ -265,7 +268,10 @@ class BorrowerDocumentListCreateView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
         return Response(
-            [serialize_borrower_document(document) for document in borrower.documents.all()],
+            [
+                serialize_borrower_document(document)
+                for document in borrower.documents.select_related("stored_file")
+            ],
             status=status.HTTP_200_OK,
         )
 
@@ -536,6 +542,88 @@ class BorrowerDebtFacilityDetailView(APIView):
         except credit_file.CreditFileError as exc:
             return _credit_file_error(exc)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class BorrowerDocumentUploadView(APIView):
+    """QA 2026-12-07: upload a file to the credit file, with its library details.
+
+    The file waits for its check (security review G-1) before it opens, counts as proof or is
+    shown to investors.
+    """
+
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+
+    @extend_schema(
+        request={"multipart/form-data": BorrowerDocumentUploadRequestSerializer},
+        responses={201: BorrowerDocumentSerializer},
+    )
+    def post(self, request: Request, borrower_id: str) -> Response:
+        if not is_admin_actor(request.user):
+            return _admin_forbidden_response()
+        serializer = BorrowerDocumentUploadRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data: dict[str, Any] = serializer.validated_data
+        upload = data["file"]
+        if upload.size > borrower_documents.MAX_DOCUMENT_BYTES:
+            return Response(
+                {"detail": "A document can have at most 20 MB."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            document = borrower_documents.upload_borrower_document(
+                borrower_documents.UploadBorrowerDocumentCommand(
+                    actor=cast(Model, request.user),
+                    borrower_id=str(borrower_id),
+                    filename=str(getattr(upload, "name", "") or ""),
+                    content=upload.read(),
+                    display_name=data["display_name"],
+                    document_type=data["document_type"],
+                    investor_visible=data["investor_visible"],
+                    category=data["category"],
+                    document_date=data["document_date"],
+                    period_label=data["period_label"],
+                    issuer=data["issuer"],
+                    version=data["version"],
+                    document_status=data["document_status"],
+                    note=data["note"],
+                )
+            )
+        except BorrowerAuthorizationError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_403_FORBIDDEN)
+        except BorrowerValidationError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(serialize_borrower_document(document), status=status.HTTP_201_CREATED)
+
+
+class BorrowerDocumentCheckView(APIView):
+    """QA 2026-12-07: confirm the check of an uploaded borrower document (SHA-256 and note)."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        request=BorrowerDocumentCheckRequestSerializer,
+        responses={200: BorrowerDocumentSerializer},
+    )
+    def post(self, request: Request, borrower_id: str, document_id: str) -> Response:
+        if not is_admin_actor(request.user):
+            return _admin_forbidden_response()
+        serializer = BorrowerDocumentCheckRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data: dict[str, Any] = serializer.validated_data
+        try:
+            document = borrower_documents.confirm_borrower_document_check(
+                actor=cast(Model, request.user),
+                borrower_id=str(borrower_id),
+                document_id=str(document_id),
+                note=data["note"],
+                checksum_sha256=data["checksum_sha256"],
+            )
+        except BorrowerAuthorizationError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_403_FORBIDDEN)
+        except BorrowerValidationError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(serialize_borrower_document(document))
 
 
 class BorrowerDocumentMetadataView(APIView):

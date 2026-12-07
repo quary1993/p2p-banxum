@@ -2935,6 +2935,34 @@ test("notifications open their target, can be marked read one by one or all at o
   expect(screen.getByRole("button", { name: "Mark all as read" })).toBeDisabled();
 });
 
+test("the bell shows a green unread dot, a visible read state, and Clear empties the list and the counter", async () => {
+  renderApp();
+  loginDemo();
+  const topbar = screen.getByRole("banner", { name: "Investor account header" });
+  const nav = screen.getByRole("navigation", { name: "Investor portal navigation" });
+  const toggle = within(topbar).getByRole("button", { name: "Notifications" });
+  // QA 2026-12-07: the dot is "unread" (filled green) or "read" (an outlined ring), never an empty grey circle.
+  expect(toggle.querySelector(".icon-status")).toHaveClass("is-unread");
+
+  fireEvent.click(toggle);
+  fireEvent.click(within(topbar).getByRole("button", { name: "Mark all as read" }));
+  expect(await within(topbar).findByText("All read")).toBeInTheDocument();
+  expect(toggle.querySelector(".icon-status")).toHaveClass("is-read");
+  expect(toggle.querySelector(".icon-status")).not.toHaveClass("icon-status-info");
+
+  // "Clear" removes the notifications from the list; the counter stays at 0.
+  fireEvent.click(within(topbar).getByRole("button", { name: "Clear all notifications" }));
+  expect(await within(topbar).findByText("No notifications yet.")).toBeInTheDocument();
+  expect(within(topbar).queryByRole("button", { name: "Clear all notifications" })).not.toBeInTheDocument();
+  expect(within(nav).getByRole("link", { name: /^Notifications$/ })).toBeInTheDocument();
+
+  // The Notifications page agrees with the bell.
+  clickNav(/^Notifications/);
+  const filters = screen.getByRole("navigation", { name: "Notification view" });
+  expect(within(filters).getByRole("button", { name: "All 0" })).toBeInTheDocument();
+  expect(within(filters).getByRole("button", { name: "Unread 0" })).toBeInTheDocument();
+});
+
 test("the Notifications page marks all as read and opens a notice's page", async () => {
   renderApp();
   loginDemo();
