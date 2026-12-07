@@ -1174,7 +1174,23 @@ The lawyers' document set starts with the Platform Terms of Use v2.4 (4 December
 | Version and date on the page | Not shown. Users see the title of the document only (legal pages, Documents, investment confirmation). |
 | "WW REVIEW" mark | The text is final; the mark is removed from the page footer of the PDF. A later version will be announced by the owner. |
 | PDF upload | The page keeps the text, and the version carries the official PDF made from the lawyers' document as the download. |
-| Integrated Privacy & Cookie Notice (clause 13.1) | Waits for the notice from the owner. The two pages stay until then. |
+| Integrated Privacy & Cookie Notice (clause 13.1) | Done with document 02 (below): one page, no separate cookie policy. |
 | Public Fee Schedule (clause 9.1) | Yes: category `fee_schedule`, page `/legal/fees`, published for reading only. The text comes from the owner or a draft for a legal check. Fee waivers for one investor stay manual. |
 | "Segregated wallet" wording on the public site | Kept. No change. |
 | Contact address | hq@banxum.com for now: clause 17 of the document is changed from support@banxum.com. |
+
+### Owner Decisions Of 2026-12-07 (Privacy & Cookie Notice v1.5)
+
+Document 02 of the lawyers' set (version 1.5, 30 November 2026). Details: `IMPLEMENTATION_PLAN.md` 18.11 ("Legal documents, 7 December 2026") and `docs/legal/README.md`.
+
+| Point | Decision |
+| --- | --- |
+| The eleven blanks of the lawyers | Filled with the platform's facts: Didit (identity check with face comparison and liveness, processing in the EU, Ireland), AWS (servers in Ireland, backups in Zurich), Twilio (SMS and email, United States and Twilio's global infrastructure, Data Privacy Framework and standard contractual clauses), the retention periods of the platform, who can see which personal data, the Cookie settings link, the unsubscribe control, no email tracking, the notice address. Still "[to confirm]": the retention set in Garanta's Didit account and the retention of the web server logs. |
+| Effective date | "Effective from publication on the Platform". |
+| One page | `/legal/privacy` shows the notice (category `privacy_notice`, read only); `/legal/cookies` opens its section 7. The cookie policy page is removed. |
+| List of cookies (clause 7.5) | In Cookie settings, before any consent ("See all cookies and site data"); "Cookie settings" is also in the investor area footer. |
+| "Smart Filter" | Changed to "Smart Invest" in the document. |
+| Contact address | hq@banxum.com in the document (as document 01). |
+| "WW REVIEW" mark | Removed from the PDF footer (as document 01). |
+| DB-IP credit (CC BY 4.0) | On the imprint ("Credits"). |
+

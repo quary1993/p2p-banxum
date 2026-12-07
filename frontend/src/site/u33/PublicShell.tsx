@@ -31,6 +31,7 @@ import { isMultilanguageEnabled } from "../../i18n/language";
 import { siteCompany } from "../content";
 import { SHOW_ALL_PROJECTS } from "../siteFlags";
 import { SiteToastContext, useSiteNav, useSiteToast } from "../context";
+import { COOKIE_SET_BY, cookieInventory } from "../cookieInventory";
 import { saveCookieChoice, useCookieChoice } from "../cookies";
 import { GLYPHS } from "./glyphs";
 import { scrollToHashWhenReady, useNarrow } from "./hooks";
@@ -38,6 +39,8 @@ import { HomeSectionLink, Ni, PublicLink } from "./ui";
 
 const LOGO = "/brand/banxum-logo.svg";
 const TOAST_MS = 3200;
+/** The address fragment that opens Cookie settings on any public page. */
+export const COOKIE_SETTINGS_HASH = "cookie-settings";
 const COMPACT_Y = 48;
 /** navigation.js: a section counts as the current one when it spans this line of the screen. */
 const SECTION_LINE = 160;
@@ -82,7 +85,9 @@ export function PublicShell({ children, mainClassName }: { children: ReactNode; 
     if (lastPath.current !== path) {
       const hash = decodeURIComponent(window.location.hash.slice(1));
       window.scrollTo({ top: 0, behavior: "instant" });
-      if (hash) scrollToHashWhenReady(hash);
+      // 2026-12-07: "#cookie-settings" opens Cookie settings (the investor area links here).
+      if (hash === COOKIE_SETTINGS_HASH) setCookieSettings(true);
+      else if (hash) scrollToHashWhenReady(hash);
       if (lastPath.current !== null) mainRef.current?.focus({ preventScroll: true });
     }
     lastPath.current = path;
@@ -503,7 +508,7 @@ function PublicFooter({ inert, onCookieSettings }: { inert: boolean; onCookieSet
           <PublicLink href="/legal/terms">{t("Terms of use")}</PublicLink>
           <PublicLink href="/legal/investor-terms">{t("Investor terms")}</PublicLink>
           <PublicLink href="/legal/fees">{t("Fee schedule")}</PublicLink>
-          <PublicLink href="/legal/privacy">{t("Privacy policy")}</PublicLink>
+          <PublicLink href="/legal/privacy">{t("Privacy & cookies")}</PublicLink>
           <PublicLink href="/legal/imprint">{t("Imprint")}</PublicLink>
           <a
             className="footer-cookie-settings"
@@ -525,6 +530,33 @@ function PublicFooter({ inert, onCookieSettings }: { inert: boolean; onCookieSet
 // ---------------------------------------------------------------------------------------------
 // Cookie notice (the design has none; the October notice and its stored choice, cookies.ts,
 // in U33 style). Necessary cookies always, measurement only with consent, no advertising.
+// 2026-12-07 (Privacy & Cookie Notice v1.5, clause 7.5): Cookie settings lists every cookie and
+// storage item (cookieInventory.ts), before any consent; there is no separate cookie policy.
+
+function CookieInventoryList() {
+  const t = useT();
+  return (
+    <details className="bxp-cookie-details">
+      <summary>{t("See all cookies and site data")}</summary>
+      <p className="bxp-cookie-setby">{t("Set by: {party}", { party: t(COOKIE_SET_BY) })}</p>
+      {cookieInventory.map((group) => (
+        <section aria-label={t(group.title)} className="bxp-cookie-group" key={group.title}>
+          <h3>{t(group.title)}</h3>
+          <p className="bxp-cookie-choice">{t(group.choice)}</p>
+          <ul>
+            {group.items.map((item) => (
+              <li key={item.names.join(",")}>
+                <strong>{item.names.join(", ")}</strong>
+                <span>{t(item.purpose)}</span>
+                {item.lifetime !== "-" ? <small>{t("Kept: {lifetime}", { lifetime: t(item.lifetime) })}</small> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </details>
+  );
+}
 
 function CookieNotice({
   settings,
@@ -562,7 +594,7 @@ function CookieNotice({
         {t(
           "We use necessary cookies and site data to run the site and keep you signed in. Measurement of visits is not active today; your choice applies if we add it. No advertising cookies."
         )}{" "}
-        <PublicLink href="/legal/cookies">{t("Cookie policy")}</PublicLink>
+        <PublicLink href="/legal/privacy#privacy-section-7">{t("Privacy & Cookie Notice")}</PublicLink>
       </p>
       {settings ? (
         <>
@@ -574,6 +606,7 @@ function CookieNotice({
             <input checked={measure} onChange={(event) => setMeasure(event.target.checked)} type="checkbox" />
             <span>{t("Measurement of visits (not active today)")}</span>
           </label>
+          <CookieInventoryList />
           <div className="bxp-cookie-actions">
             <button className="bxp-button is-primary" onClick={() => save(measure)} type="button">
               {t("Save choice")}

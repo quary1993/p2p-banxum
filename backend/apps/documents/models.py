@@ -22,10 +22,14 @@ class DocumentCategory(models.TextChoices):
     # published and never accepted.
     PLATFORM_TERMS_OF_USE = "platform_terms_of_use", "Platform terms of use"
     FEE_SCHEDULE = "fee_schedule", "Fee schedule"
+    # 2026-12-07: the Privacy & Cookie Notice (one page; no separate cookie policy).
+    PRIVACY_NOTICE = "privacy_notice", "Privacy & cookie notice"
 
 
 # Categories that are published for reading only: no checkbox and no acceptance.
-READ_ONLY_DOCUMENT_CATEGORIES = frozenset({DocumentCategory.FEE_SCHEDULE})
+READ_ONLY_DOCUMENT_CATEGORIES = frozenset(
+    {DocumentCategory.FEE_SCHEDULE, DocumentCategory.PRIVACY_NOTICE}
+)
 
 
 class DocumentTemplateVersionStatus(models.TextChoices):

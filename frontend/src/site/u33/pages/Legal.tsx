@@ -10,7 +10,10 @@
  *   while none is published.
  * - /legal/risk and /legal/risk-disclosure: the published "risk_disclosure" template; the risk
  *   text of content.ts while none is published. The risk page keeps the design's risk hero.
- * - /legal/privacy, /legal/cookies, /legal/imprint, /legal/complaints: content.ts.
+ * - /legal/privacy: the published "privacy_notice" template (the Privacy & Cookie Notice,
+ *   2026-12-07); the content.ts draft while none is published. /legal/cookies leads to its
+ *   cookies section (SitePages); the list of cookies is in Cookie settings.
+ * - /legal/imprint, /legal/complaints: content.ts.
  * - /legal/primary-market-investment, /legal/secondary-market-listing,
  *   /legal/secondary-market-purchase: the published template.
  * The page shows the title of the document, never a version or a date (owner decision
@@ -44,9 +47,8 @@ const U33_TITLES: Record<string, string> = {
   terms: "Terms of use",
   "investor-terms": "General Terms & Conditions for Investors",
   fees: "Fee schedule",
-  privacy: "Privacy policy",
+  privacy: "Privacy & Cookie Notice",
   risk: "Risk information",
-  cookies: "Cookie policy",
   imprint: "Imprint",
   complaints: "Complaints"
 };
@@ -56,13 +58,12 @@ const LEADS: Record<string, string> = {
   "investor-terms": "Your contract with Garanta as an investor.",
   fees: "What Banxum charges, and when.",
   privacy: "Clarity about your personal information.",
-  cookies: "How the site uses cookies, and your choice.",
   imprint: "The company that operates Banxum.",
   complaints: "How to tell us when something went wrong."
 };
 
 /** The document order of "Other documents". */
-const DOCUMENT_ORDER = ["terms", "investor-terms", "fees", "privacy", "risk", "cookies", "complaints", "imprint"];
+const DOCUMENT_ORDER = ["terms", "investor-terms", "fees", "privacy", "risk", "complaints", "imprint"];
 
 type Section = { heading: string; body: ReactNode };
 type DocumentView = {
@@ -269,8 +270,8 @@ export function Legal({ params }: SitePageProps) {
           </>
         ) : (
           <>
-            <PublicLink className="text-link" href={designId === "privacy" ? "/legal/cookies" : designId === "terms" ? "/legal/privacy" : "/legal/terms"}>
-              {designId === "privacy" ? t("Cookie policy") : designId === "terms" ? t("Privacy policy") : t("Terms of use")} <Ni glyph="arrow" />
+            <PublicLink className="text-link" href={designId === "terms" ? "/legal/privacy" : "/legal/terms"}>
+              {designId === "terms" ? t("Privacy & Cookie Notice") : t("Terms of use")} <Ni glyph="arrow" />
             </PublicLink>
             <PublicLink className="text-link" href="/contact">
               {t("Contact Banxum")} <Ni glyph="arrow" />
@@ -430,6 +431,24 @@ function imprintSections(): Section[] {
         [tr("IBAN EUR"), co.bank.EUR],
         [tr("SWIFT"), co.bank.swift]
       ])
+    },
+    {
+      // 2026-12-07: the DB-IP licence (CC BY 4.0) needs this credit; the lawyers' Privacy & Cookie
+      // Notice does not carry it.
+      heading: tr("Credits"),
+      body: (
+        <p>
+          {tr("IP geolocation by")}{" "}
+          <a href="https://db-ip.com" rel="noopener noreferrer" target="_blank">
+            DB-IP
+          </a>
+          {tr(", licensed under")}{" "}
+          <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer" target="_blank">
+            {tr("Creative Commons Attribution 4.0")}
+          </a>
+          .
+        </p>
+      )
     },
     {
       // The closing paragraph as the October imprint (owner decision 2026-10-15: unchanged).

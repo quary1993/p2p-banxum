@@ -396,8 +396,10 @@ export const siteLegal: SiteLegalDoc[] = [
     ]
   },
   {
+    // 2026-12-07: the lawyers' Privacy & Cookie Notice replaces this draft once it is published
+    // (category privacy_notice); the cookie list is in Cookie settings (cookieInventory.ts).
     id: "privacy",
-    title: "Privacy notice",
+    title: "Privacy & Cookie Notice",
     version: "2.1",
     date: "2026-11-20",
     body: `<p>This notice tells you which personal data Banxum uses, why, who receives it, how long we keep it and what your rights are. It follows the Swiss Federal Act on Data Protection (FADP) and, for people in the European Economic Area, the EU General Data Protection Regulation (GDPR). [Draft of 20 November 2026: the points marked "to confirm" are completed before launch.]</p>
@@ -420,7 +422,7 @@ export const siteLegal: SiteLegalDoc[] = [
           <li>To meet our legal duties: identification and anti-money-laundering checks, accounting, tax and reports to authorities (legal obligation).</li>
           <li>To protect your account and the platform: sign-in checks, alerts for new devices, prevention of fraud and abuse (legitimate interest).</li>
           <li>To send news about Banxum, only when you agree; you can stop it at any time (consent).</li>
-          <li>To measure the use of the public website, only when you agree in the cookie settings (consent). This measurement is planned and not active today (see the cookie policy).</li>
+          <li>To measure the use of the public website, only when you agree in the cookie settings (consent). This measurement is planned and not active today (see Cookie settings).</li>
         </ul>
         <p>We do not sell your data and we do not use it for advertising profiles. We do not make automated decisions that have legal effects on you; a compliance review is always done by a person.</p>
         <h2>Who receives it</h2>
@@ -456,44 +458,6 @@ export const siteLegal: SiteLegalDoc[] = [
         <p>We protect your data with technical and organisational measures: encrypted connections, sign-in with a password and a second factor, confirmation of sensitive operations, access only for authorised staff, and logs of important actions.</p>
         <h2>Credits and changes</h2>
         <p>IP geolocation by <a href="https://db-ip.com" rel="noopener noreferrer" target="_blank">DB-IP</a>, licensed under Creative Commons Attribution 4.0. We may update this notice; the date and version at the top show the current one, and we tell you about important changes.</p>`
-  },
-  {
-    id: "cookies",
-    title: "Cookie policy",
-    version: "2.1",
-    date: "2026-11-20",
-    body: `<p>Cookies are small files that a website stores in your browser. Banxum also stores some data in your browser's local storage (kept until you clear it) and session storage (deleted when you close the tab). This page lists all of them.</p>
-        <h2>Necessary cookies</h2>
-        <p>These are needed for the site and the platform to work and to keep your account safe. They are always on.</p>
-        <ul>
-          <li><strong>sessionid</strong>: keeps you signed in. The session ends when you sign out, and at the latest 2 hours after you signed in.</li>
-          <li><strong>csrftoken</strong>: protects forms against requests from other sites. 1 year.</li>
-          <li><strong>banxum_device</strong>: recognises your browser so that we can show your signed-in devices and warn you about a sign-in from a new device. Stored on our side only as a hash. 2 years.</li>
-          <li><strong>banxum_trusted</strong>: only when you choose "Trust this device" at sign-in; the second factor is then not asked on this device. 30 days.</li>
-        </ul>
-        <h2>Local storage (until you clear it)</h2>
-        <ul>
-          <li><strong>bxm-site-cookies</strong>: your cookie choice and its date.</li>
-          <li><strong>banxum.appearance</strong>, <strong>banxum.sidebarCompact</strong>, <strong>banxum.numberFormat</strong>, <strong>banxum-investor-language</strong> (and <strong>banxum-investor-language-unsaved</strong>): appearance, sidebar width, number format and language.</li>
-          <li><strong>banxum:app-route:v1</strong>: the last page you opened in the app, to open it again after a reload. No personal data.</li>
-          <li><strong>banxum:marketplace-layout:v1</strong>, <strong>banxum.overview.returnNotice</strong>, <strong>banxum.overview.paymentUpdates</strong>: the Cards or List view of the opportunities and the notices you closed.</li>
-          <li><strong>banxum:readonly-impersonation-…</strong>: only for Banxum staff who open a read-only support view of an account; removed when the view ends or expires.</li>
-        </ul>
-        <h2>Session storage (deleted when you close the tab)</h2>
-        <ul>
-          <li><strong>banxum:register-flow:v3</strong> and <strong>banxum:login-flow:v1</strong>: the steps of registration and sign-in, with the name, email address, phone number and country you typed, so that a reload does not lose them. Also deleted when you finish registration or sign out.</li>
-          <li><strong>bxm-site-newsletter</strong>: the email address you subscribed with, for the confirmation message.</li>
-          <li><strong>bxm-site-project-filters</strong>: the filters of the projects page.</li>
-          <li><strong>banxum:marketplace-view:v1</strong>: your account ID, search, filters and sort order for Investment opportunities. The site clears this entry when you sign out.</li>
-          <li><strong>banxum:session-expired:v1</strong> and <strong>banxum:u33-payment-updates-dismissed</strong>: a notice after your session expired, and a notice you closed.</li>
-        </ul>
-        <h2>Measurement (not active)</h2>
-        <p>Banxum does not measure visits today: no analytics script is loaded and no analytics cookie is set. The cookie settings already let you agree to measurement in advance. If we start measuring visits to the public website (for example with Google Analytics), it will run only after your consent, and we will update this page first with the provider and its cookies.</p>
-        <h2>No advertising cookies</h2>
-        <p>Banxum does not use advertising or social media tracking cookies.</p>
-        <h2>How to change your choice</h2>
-        <p>Use "Cookie settings" at the bottom of every page of the website. You can also delete the cookies and site data of Banxum in your browser settings: deleting cookies signs you out; deleting site data (local storage) also removes your cookie choice, and we then ask for it again.</p>
-        <p>More about how we use your data: <a href="/legal/privacy">Privacy notice</a>.</p>`
   },
   {
     id: "imprint",

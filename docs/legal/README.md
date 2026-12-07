@@ -42,9 +42,20 @@ old document list. Run the same command to publish the Terms again after that re
 | Folder | Category | Page | Accepted |
 | --- | --- | --- | --- |
 | `platform-terms-of-use` | `platform_terms_of_use` | `/legal/terms` | At registration, with its own box |
+| `privacy-and-cookie-notice` | `privacy_notice` | `/legal/privacy` (`/legal/cookies` opens its section 7) | No: published for reading |
 
 Document changes agreed with the owner (7 December 2026):
 
 - Platform Terms of Use v2.4: the contact address in clause 17 is hq@banxum.com (the document
   said support@banxum.com); the "WW REVIEW" mark in the page footer is removed. The text is
   otherwise unchanged.
+- Privacy & Cookie Notice v1.5: the eleven blanks of the lawyers are filled with the facts of the
+  platform (Didit, AWS Ireland and Zurich, Twilio, retention periods, Cookie settings, the
+  unsubscribe control, no email tracking, the notice address); "Effective date [DATE]" reads
+  "Effective from publication on the Platform"; "Smart Filter" is "Smart Invest"; the contact
+  address is hq@banxum.com; the "WW REVIEW" footer mark is removed. Two facts stay marked
+  "[to confirm]" in clause 6.1: the retention period set in Garanta's Didit account and the
+  retention of the web server logs. The list of cookies is in Cookie settings
+  (`frontend/src/site/cookieInventory.ts`), as clause 7.5 asks; the DB-IP credit is on the
+  imprint.
+

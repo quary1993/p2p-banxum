@@ -1761,6 +1761,7 @@ export interface BorrowerRepaymentRecordResponse {
  * * `risk_disclosure` - Risk disclosure
  * * `platform_terms_of_use` - Platform terms of use
  * * `fee_schedule` - Fee schedule
+ * * `privacy_notice` - Privacy & cookie notice
  */
 export type CategoryEnum = typeof CategoryEnum[keyof typeof CategoryEnum];
 
@@ -1773,6 +1774,7 @@ export const CategoryEnum = {
   risk_disclosure: 'risk_disclosure',
   platform_terms_of_use: 'platform_terms_of_use',
   fee_schedule: 'fee_schedule',
+  privacy_notice: 'privacy_notice',
 } as const;
 
 /**
@@ -9049,6 +9051,7 @@ export type V1DocumentsAdminTemplatesVersionsListParams = {
  * * `risk_disclosure` - Risk disclosure
  * * `platform_terms_of_use` - Platform terms of use
  * * `fee_schedule` - Fee schedule
+ * * `privacy_notice` - Privacy & cookie notice
  * @minLength 1
  */
 category: V1DocumentsAdminTemplatesVersionsListCategory;
@@ -9084,6 +9087,7 @@ export const V1DocumentsAdminTemplatesVersionsListCategory = {
   risk_disclosure: 'risk_disclosure',
   platform_terms_of_use: 'platform_terms_of_use',
   fee_schedule: 'fee_schedule',
+  privacy_notice: 'privacy_notice',
 } as const;
 
 export type V1DocumentsTemplatesCurrentRetrieveParams = {
@@ -9095,6 +9099,7 @@ export type V1DocumentsTemplatesCurrentRetrieveParams = {
  * * `risk_disclosure` - Risk disclosure
  * * `platform_terms_of_use` - Platform terms of use
  * * `fee_schedule` - Fee schedule
+ * * `privacy_notice` - Privacy & cookie notice
  * @minLength 1
  */
 category: V1DocumentsTemplatesCurrentRetrieveCategory;
@@ -9121,6 +9126,7 @@ export const V1DocumentsTemplatesCurrentRetrieveCategory = {
   risk_disclosure: 'risk_disclosure',
   platform_terms_of_use: 'platform_terms_of_use',
   fee_schedule: 'fee_schedule',
+  privacy_notice: 'privacy_notice',
 } as const;
 
 export type V1DocumentsTemplatesCurrentArtifactRetrieveParams = {
@@ -9132,6 +9138,7 @@ export type V1DocumentsTemplatesCurrentArtifactRetrieveParams = {
  * * `risk_disclosure` - Risk disclosure
  * * `platform_terms_of_use` - Platform terms of use
  * * `fee_schedule` - Fee schedule
+ * * `privacy_notice` - Privacy & cookie notice
  * @minLength 1
  */
 category: V1DocumentsTemplatesCurrentArtifactRetrieveCategory;
@@ -9158,6 +9165,7 @@ export const V1DocumentsTemplatesCurrentArtifactRetrieveCategory = {
   risk_disclosure: 'risk_disclosure',
   platform_terms_of_use: 'platform_terms_of_use',
   fee_schedule: 'fee_schedule',
+  privacy_notice: 'privacy_notice',
 } as const;
 
 export type V1EntitiesAdminBorrowersListParams = {

@@ -184,6 +184,10 @@ DEFAULT_VARIABLE_SCOPES: dict[str, dict[str, Any]] = {
         "platform": {"description": "Platform brand fields."},
         "operator": {"description": "Legal operator fields."},
     },
+    DocumentCategory.PRIVACY_NOTICE: {
+        "platform": {"description": "Platform brand fields."},
+        "operator": {"description": "Legal operator fields."},
+    },
 }
 
 PLACEHOLDER_LEGAL_TEMPLATES: dict[str, dict[str, Any]] = {

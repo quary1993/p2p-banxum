@@ -30,7 +30,8 @@ export const legalTemplateTitles: Record<CategoryEnum, string> = {
   secondary_market_purchase: "Secondary-market buyer terms",
   risk_disclosure: "Generic P2P lending risk disclosure",
   platform_terms_of_use: "Platform Terms of Use",
-  fee_schedule: "Fee Schedule"
+  fee_schedule: "Fee Schedule",
+  privacy_notice: "Privacy & Cookie Notice"
 };
 
 /** "/legal/<slug>" of a backend category (risk_disclosure -> risk-disclosure). */
@@ -101,7 +102,10 @@ export function legalDocumentSections(body: string): { intro: LegalBlock[]; sect
     const heading = block.match(/^(#{1,3})\s+([\s\S]*)$/);
     if (heading) {
       const text = heading[2].trim();
-      if (heading[1].length === sectionLevel) sections.push({ heading: text, blocks: [] });
+      // The page numbers its sections itself: a heading "3. Fees" of the third section shows as
+      // "Fees" (the lawyers' documents number their headings; 2026-12-07).
+      const own = `${sections.length + 1}. `;
+      if (heading[1].length === sectionLevel) sections.push({ heading: text.startsWith(own) ? text.slice(own.length).trim() : text, blocks: [] });
       else (sections.length ? sections[sections.length - 1].blocks : intro).push({ type: "h3", text });
       continue;
     }

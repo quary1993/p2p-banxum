@@ -3051,6 +3051,7 @@ paths:
           - risk_disclosure
           - platform_terms_of_use
           - fee_schedule
+          - privacy_notice
           type: string
           minLength: 1
         description: |-
@@ -3061,6 +3062,7 @@ paths:
           * `risk_disclosure` - Risk disclosure
           * `platform_terms_of_use` - Platform terms of use
           * `fee_schedule` - Fee schedule
+          * `privacy_notice` - Privacy & cookie notice
         required: true
       - in: query
         name: language
@@ -3173,6 +3175,7 @@ paths:
           - risk_disclosure
           - platform_terms_of_use
           - fee_schedule
+          - privacy_notice
           type: string
           minLength: 1
         description: |-
@@ -3183,6 +3186,7 @@ paths:
           * `risk_disclosure` - Risk disclosure
           * `platform_terms_of_use` - Platform terms of use
           * `fee_schedule` - Fee schedule
+          * `privacy_notice` - Privacy & cookie notice
         required: true
       - in: query
         name: language
@@ -3224,6 +3228,7 @@ paths:
           - risk_disclosure
           - platform_terms_of_use
           - fee_schedule
+          - privacy_notice
           type: string
           minLength: 1
         description: |-
@@ -3234,6 +3239,7 @@ paths:
           * `risk_disclosure` - Risk disclosure
           * `platform_terms_of_use` - Platform terms of use
           * `fee_schedule` - Fee schedule
+          * `privacy_notice` - Privacy & cookie notice
         required: true
       - in: query
         name: language
@@ -12568,6 +12574,7 @@ components:
       - risk_disclosure
       - platform_terms_of_use
       - fee_schedule
+      - privacy_notice
       type: string
       description: |-
         * `registration` - Registration terms
@@ -12577,6 +12584,7 @@ components:
         * `risk_disclosure` - Risk disclosure
         * `platform_terms_of_use` - Platform terms of use
         * `fee_schedule` - Fee schedule
+        * `privacy_notice` - Privacy & cookie notice
     CauseEnum:
       enum:
       - payment

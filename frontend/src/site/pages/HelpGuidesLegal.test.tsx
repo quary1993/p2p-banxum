@@ -159,7 +159,7 @@ test("legal pages: the real documents in the U33 layout and the backend template
 
   // 18.12: the privacy notice is the full text drafted from the real application.
   const privacy = renderSite("/legal/privacy");
-  expect(screen.getByRole("heading", { level: 1, name: "Privacy policy" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1, name: "Privacy & Cookie Notice" })).toBeInTheDocument();
   expect(screen.queryByText("Outline. The full text follows from the lawyers.")).not.toBeInTheDocument();
   expect(screen.getByRole("heading", { level: 2, name: "Transfers abroad" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "DB-IP" })).toHaveAttribute("href", "https://db-ip.com");
@@ -170,6 +170,9 @@ test("legal pages: the real documents in the U33 layout and the backend template
   expect(screen.queryByText(/^Version/)).not.toBeInTheDocument();
   expect(screen.getByRole("heading", { level: 2, name: "Bank" })).toBeInTheDocument();
   expect(screen.getByText("UBS Switzerland AG")).toBeInTheDocument();
+  // 2026-12-07: the DB-IP credit (CC BY 4.0) is on the imprint.
+  expect(screen.getByRole("heading", { level: 2, name: "Credits" })).toBeInTheDocument();
+  expect(screen.getAllByRole("link", { name: "DB-IP" })[0]).toHaveAttribute("href", "https://db-ip.com");
   expect(screen.getByText("CH83 0020 6206 9567 6601 M")).toBeInTheDocument();
   // Owner decision 2026-10-15: the closing paragraph stays exactly as before.
   expect(screen.getByText(/The sample figures of this prototype are invented\.$/)).toBeInTheDocument();

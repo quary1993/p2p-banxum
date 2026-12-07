@@ -995,3 +995,11 @@ Before launch, Claude Design should produce or implement:
 - Current first-version behavior: the footer legal row is Risk information, Terms of use, Investor terms, Fee schedule, Privacy policy, Imprint, Cookie settings (the design has Risk, Terms, Privacy). The legal page title is the document's own title; the version line and "Valid from" are removed (owner decision: users see the title only); Print and Download PDF stay. Registration has a third box for the Platform Terms of Use, between the general terms and the risks.
 - Required design review: the longer footer legal row on a phone; the place of the Terms of Use box; the "Other documents" list with eight entries.
 - Priority: normal.
+
+## 2026-12-07: Cookie Settings List And One Privacy & Cookie Page
+
+- Screen or component: cookie notice and Cookie settings (`site/u33/PublicShell.tsx`, `site/cookieInventory.ts`), footer legal row, imprint, investor area footer (`portal/shell/PortalShell.tsx`).
+- Current first-version behavior: Cookie settings has "See all cookies and site data" (a list by group: name, purpose, how long it is kept; set by Banxum); the panel scrolls when the list is open. The banner links the Privacy & Cookie Notice (section 7). The footer says "Privacy & cookies"; there is no cookie policy page (`/legal/cookies` opens section 7 of the notice). The investor area footer has "Cookie settings" (it opens the public page with the settings open). The imprint has a "Credits" section (DB-IP).
+- Required design review: the list inside the cookie panel on a phone; the place of "Cookie settings" in the investor area footer.
+- Priority: normal.
+

@@ -275,3 +275,36 @@ def test_the_terms_of_use_folder_publishes_once(superadmin: Model) -> None:
         DocumentTemplateVersion.objects.filter(template__category="platform_terms_of_use").count()
         == 1
     )
+
+
+def test_the_privacy_notice_folder_publishes_for_reading_only(superadmin: Model) -> None:
+    """docs/legal/privacy-and-cookie-notice: v1.5 with the blanks filled; no checkbox."""
+    folder = Path(__file__).resolve().parents[4] / "docs" / "legal" / "privacy-and-cookie-notice"
+    out = io.StringIO()
+    call_command(
+        "publish_legal_document",
+        str(folder),
+        superadmin_email="legal-docs-superadmin@example.test",
+        stdout=out,
+    )
+    assert "Published privacy_notice version 1" in out.getvalue()
+    version = DocumentTemplateVersion.objects.get(template__category="privacy_notice")
+    assert version.title == "BANXUM Platform — Privacy & Cookie Notice"
+    assert version.checkbox_labels == []
+    headings = [line for line in version.body.splitlines() if line.startswith("# ")]
+    assert headings[6] == "# 7. Cookies and similar technologies"
+    for text in ("hq@banxum.com", "Smart Invest", "Amazon Web Services, European Union (Ireland)"):
+        assert text in version.body
+    for text in ("support@banxum.com", "Smart Filter", "[COOKIE SETTINGS LINK]", "[NOTICE URL]"):
+        assert text not in version.body
+    with pytest.raises(DocumentValidationError, match="reading only"):
+        accept_document_terms(
+            AcceptDocumentTermsCommand(
+                actor=superadmin,
+                category=DocumentCategory.PRIVACY_NOTICE,
+                accepted_checkbox_labels=["I accept."],
+                context_type="registration",
+                context_id="x",
+                idempotency_key="privacy-notice-acceptance",
+            )
+        )
