@@ -37,6 +37,8 @@ beforeEach(() => {
 function swissLoan(overrides: Record<string, unknown> = {}) {
   return {
     ...getV1MarketplacePrimaryLoansRetrieveResponseMock(),
+    // The generated mock picks this flag at random; Investor GTC 22.2 tests set it on purpose.
+    swiss_tax_residents_only: false,
     loan_id: LOAN_ID,
     product_type: "direct",
     investment_flow: "primary_order",

@@ -3,6 +3,7 @@
 // self-declaration summary of Verification details (Personal details).
 import type { Declaration } from "../../../../api/generated/banxumApi";
 import { t as translate } from "../../../../i18n";
+import { registrationCountries } from "../auth/authState";
 
 export const SOURCES: Array<[string, string]> = [
   ["salary", "Salary"],
@@ -37,6 +38,16 @@ export const PEP: Array<[string, string]> = [
   ["no", "No"],
   ["yes", "Yes"],
   ["not_sure", "Not sure"]
+];
+
+/**
+ * Investor GTC v3.37 clause 22.2 (2026-12-07): the country of tax residence. Some projects are
+ * open only to investors who are tax residents of Switzerland; "XX" is another country.
+ */
+export const OTHER_TAX_RESIDENCE = "XX";
+export const TAX_RESIDENCES: Array<[string, string]> = [
+  ...registrationCountries.map((country): [string, string] => [country.iso2, country.name]),
+  [OTHER_TAX_RESIDENCE, "Another country"]
 ];
 
 export function label(options: Array<[string, string]>, value: string) {

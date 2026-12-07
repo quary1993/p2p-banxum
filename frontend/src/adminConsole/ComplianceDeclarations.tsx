@@ -30,6 +30,7 @@ import {
   type ProofDocument,
   type SecurityProofStatus
 } from "../api/generated/banxumApi";
+import { countryLabel } from "../investorPortal/countries";
 import { isFixturePreview } from "../investorPortal/data";
 import { formatDate, formatDateTime, formatMoneyMinor } from "../investorPortal/format";
 import { Banner, Button, Card, Chip, Empty, Field } from "../investorPortal/ui";
@@ -313,6 +314,8 @@ function InvestorFile({ investorId, name, email, afterAnswers }: {
           <div className="admin-review-row"><span>Sources of funds</span><strong>{latest.sources_of_funds.map((key) => SOURCE_LABELS[key] ?? key).join(", ")}{latest.savings_origin ? ` (savings: ${latest.savings_origin})` : ""}{latest.source_other_text ? ` (other: ${latest.source_other_text})` : ""}</strong></div>
           <div className="admin-review-row"><span>PEP</span><strong>{PEP_LABELS[latest.pep_status] ?? latest.pep_status}{latest.pep_person ? ` · ${latest.pep_person}, ${latest.pep_relation}, ${latest.pep_function}, ${latest.pep_country}` : ""}</strong></div>
           <div className="admin-review-row"><span>Yearly volume</span><strong>{BAND_LABELS[latest.yearly_volume_band] ?? latest.yearly_volume_band}</strong></div>
+          {/* Investor GTC v3.37 clause 22.2: the Swiss-only projects check this answer. */}
+          <div className="admin-review-row"><span>Tax residence</span><strong>{latest.tax_residence_country === "XX" ? "Another country" : latest.tax_residence_country ? countryLabel(latest.tax_residence_country) : "Not given yet"}</strong></div>
           {latest.subject_type === "company" ? <div className="admin-review-row"><span>Company</span><strong>{Object.values(latest.company_details).join(" · ")}</strong></div> : null}
         </dl>
       ) : null}

@@ -335,6 +335,10 @@ test("Create loan draft starts with a 2% borrower success fee and refuses a fee 
   expect(within(form).getByRole("button", { name: "Create loan draft" })).toBeDisabled();
   fireEvent.change(fee, { target: { value: "10" } });
   expect(within(form).queryByText(/The borrower success fee must be between 0% and 10%/)).not.toBeInTheDocument();
+  // Investor GTC 22.2: a new loan is open to all investors unless the admin ticks the box.
+  const swissOnly = within(form).getByRole("checkbox", { name: /Swiss tax residents only/ });
+  expect(swissOnly).not.toBeChecked();
+  expect(swissOnly).toBeEnabled();
 }, 30_000);
 
 test("after publication the 18.6 terms are shown but cannot be changed or sent", async () => {
@@ -361,13 +365,15 @@ test("after publication the 18.6 terms are shown but cannot be changed or sent",
   expect(within(form).getByLabelText("Investors' share of penalty X (%)")).toHaveAttribute("readonly");
   expect(within(form).getByLabelText("Borrower success fee (%)")).toHaveValue("2");
   expect(within(form).getByLabelText("Borrower success fee (%)")).toHaveAttribute("readonly");
+  // Investor GTC 22.2: the Swiss-tax-residents-only flag is frozen at publication.
+  expect(within(form).getByRole("checkbox", { name: /Swiss tax residents only/ })).toBeDisabled();
 
   fireEvent.change(within(form).getByLabelText("Title"), { target: { value: "Published terms loan (new title)" } });
   fireEvent.click(within(form).getByRole("button", { name: "Save loan changes" }));
 
   await waitFor(() => expect(patched).toHaveLength(1));
   expect(patched[0]).toMatchObject({ title: "Published terms loan (new title)" });
-  for (const key of ["payment_frequency", "grace_business_days", "penalty_daily_rate_percent", "penalty_investor_share_bps", "borrower_success_fee_bps"]) {
+  for (const key of ["payment_frequency", "grace_business_days", "penalty_daily_rate_percent", "penalty_investor_share_bps", "borrower_success_fee_bps", "swiss_tax_residents_only"]) {
     expect(patched[0]).not.toHaveProperty(key);
   }
 }, 30_000);

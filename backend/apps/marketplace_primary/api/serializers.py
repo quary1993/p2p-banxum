@@ -416,6 +416,14 @@ class MarketplaceLoanPreviewSerializer(serializers.Serializer[Any]):
     sandbox_notice = MarketplaceSandboxNoticeSerializer(
         required=False, allow_null=True, default=None
     )
+    swiss_tax_residents_only = serializers.BooleanField(
+        required=False,
+        default=False,
+        help_text=(
+            "Investor GTC 22.2: the project is secured on Swiss real property and open only to "
+            "investors whose declared tax residence is Switzerland."
+        ),
+    )
 
 
 class MarketplaceOriginalLoanScheduleRowSerializer(serializers.Serializer[Any]):

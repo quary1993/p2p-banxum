@@ -74,6 +74,15 @@ def country_code(value: Any) -> str:
     return _COUNTRY_CODES_BY_NAME.get(text.lower(), "")
 
 
+def country_name(value: Any) -> str:
+    """The English name of a country ("CH" or any known spelling gives "Switzerland"), or ""."""
+    code = country_code(value)
+    for name, name_code in _COUNTRY_CODES_BY_NAME.items():
+        if name_code == code:
+            return name.title()
+    return ""
+
+
 def is_switzerland(value: Any) -> bool:
     """True for every spelling of Switzerland ("Switzerland", "CH", "Schweiz", ...)."""
     return country_code(value) == SWITZERLAND

@@ -70,6 +70,10 @@ function TransactionDetail({ row, onClose }: { row: ScreenRow; onClose: () => vo
   const interest = metadataNumber(entry, "interest_minor") ?? metadataNumber(entry, "contractual_interest_minor");
   const fee = metadataNumber(entry, "fee_minor");
   const iban = metadataText(entry, "destination_iban");
+  // Investor GTC v3.37 clause 9.5: the Closing debit shows the IAA reference and the Assignment
+  // Effective Time.
+  const iaaReference = metadataText(entry, "iaa_reference");
+  const assignmentEffectiveAt = metadataText(entry, "assignment_effective_at");
   const description = t(row.description.text, row.description.vars);
   // QA 2026-12-04: the parts of the amount (principal + accrued interest of a Loan Originator
   // price; price, accrued interest and fee of a resale).
@@ -83,6 +87,8 @@ function TransactionDetail({ row, onClose }: { row: ScreenRow; onClose: () => vo
     [t("Fee"), fee && parts.length === 0 ? money(fee) : null],
     [t("To"), iban || null],
     [t("Status"), t(row.status)],
+    [t("IAA reference"), iaaReference || null],
+    [t("Assignment Effective Time"), assignmentEffectiveAt ? formatDateTime(assignmentEffectiveAt) : null],
     [t("Available balance after"), row.availableAfter !== null ? money(row.availableAfter) : null],
     [t("Reference"), entry.id]
   ];

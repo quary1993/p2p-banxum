@@ -52,6 +52,17 @@ const LEGAL: U33Route = { bundle: "legal" };
  * "/opportunities" (the design's opportunities.html) opens the home page at its opportunities.
  * While All projects is hidden (siteFlags.ts), its address "/projects" leads there too.
  */
+/**
+ * 2026-12-07: there is no separate cookie policy (Privacy & Cookie Notice v1.5, clause 7.1). The
+ * old address opens the notice at its cookies section (section 7); the list of cookies is in
+ * Cookie settings.
+ */
+function CookiesMoved() {
+  const { navigate } = useSiteNav();
+  useLayoutEffect(() => navigate("/legal/privacy#privacy-section-7", { replace: true }), [navigate]);
+  return null;
+}
+
 function OpportunitiesRedirect() {
   const { navigate } = useSiteNav();
   useLayoutEffect(() => navigate("/#opportunities", { replace: true }), [navigate]);
@@ -78,6 +89,7 @@ const SITE_ROUTES: SiteRoute[] = [
   { pattern: "/help", page: Help, title: "Help", u33: LEGAL },
   { pattern: "/guides", page: Guides, title: "Guides", u33: LEGAL },
   { pattern: "/guides/:id", page: Guide, title: "Guide", u33: LEGAL },
+  { pattern: "/legal/cookies", page: CookiesMoved, title: "Privacy & Cookie Notice", u33: LEGAL },
   {
     pattern: "/legal/:doc",
     page: Legal,

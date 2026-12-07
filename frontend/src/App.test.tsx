@@ -135,7 +135,7 @@ test("one footer on every public page: the design's columns, the kept pages and 
       "Terms of use",
       "Investor terms",
       "Fee schedule",
-      "Privacy policy",
+      "Privacy & cookies",
       "Imprint",
       "Cookie settings"
     ]);
@@ -291,7 +291,9 @@ test("site routing: U33 pages, backend legal templates, unknown addresses", () =
   const others = within(screen.getByRole("list", { name: "Legal pages" }));
   expect(others.queryByRole("link", { name: "General Terms & Conditions for Investors" })).not.toBeInTheDocument();
   expect(others.getByRole("link", { name: "Terms of use" })).toHaveAttribute("href", "/legal/terms");
-  expect(others.getByRole("link", { name: "Privacy policy" })).toHaveAttribute("href", "/legal/privacy");
+  expect(others.getByRole("link", { name: "Privacy & Cookie Notice" })).toHaveAttribute("href", "/legal/privacy");
+  // 2026-12-07: no separate cookie policy; the cookie list is in Cookie settings.
+  expect(others.queryByRole("link", { name: "Cookie policy" })).not.toBeInTheDocument();
   expect(window.location.pathname).toBe("/legal/registration");
   template.unmount();
 
@@ -352,7 +354,8 @@ test("the phone menu opens and closes like the design", () => {
 test("the cookie choice is stored and can be changed from the footer", () => {
   renderApp("/");
   const notice = screen.getByRole("dialog", { name: "Cookies" });
-  expect(within(notice).getByRole("link", { name: "Cookie policy" })).toHaveAttribute("href", "/legal/cookies");
+  // 2026-12-07 (Privacy & Cookie Notice v1.5): the banner links the notice's cookies section.
+  expect(within(notice).getByRole("link", { name: "Privacy & Cookie Notice" })).toHaveAttribute("href", "/legal/privacy#privacy-section-7");
 
   fireEvent.click(within(notice).getByRole("button", { name: "Necessary only" }));
   expect(screen.queryByRole("dialog", { name: "Cookies" })).not.toBeInTheDocument();
@@ -362,9 +365,37 @@ test("the cookie choice is stored and can be changed from the footer", () => {
   fireEvent.click(within(screen.getByRole("contentinfo")).getByRole("link", { name: "Cookie settings" }));
   const settings = screen.getByRole("dialog", { name: "Cookies" });
   expect(within(settings).getByLabelText("Necessary (always on)")).toBeDisabled();
+  // Clause 7.5: Cookie settings lists every cookie and storage item, with its purpose and lifetime.
+  fireEvent.click(within(settings).getByText("See all cookies and site data"));
+  const necessary = within(settings).getByRole("region", { name: "Necessary cookies" });
+  expect(within(necessary).getByText("sessionid")).toBeInTheDocument();
+  expect(within(necessary).getByText("Kept: 2 years")).toBeInTheDocument();
+  expect(within(settings).getByRole("region", { name: "Measurement of visits (not active)" })).toBeInTheDocument();
+  expect(within(settings).getByText("Set by: Banxum (this website)")).toBeInTheDocument();
   fireEvent.click(within(settings).getByLabelText("Measurement of visits (not active today)"));
   fireEvent.click(within(settings).getByRole("button", { name: "Save choice" }));
   expect(JSON.parse(window.localStorage.getItem("bxm-site-cookies") ?? "{}")).toMatchObject({ measure: true });
+});
+
+test("the old cookie policy address opens the notice, and #cookie-settings opens Cookie settings", () => {
+  window.localStorage.setItem("bxm-site-cookies", JSON.stringify({ necessary: true, measure: false, date: "2026-12-07" }));
+  const cookies = renderApp("/legal/cookies");
+  expect(window.location.pathname).toBe("/legal/privacy");
+  expect(window.location.hash).toBe("#privacy-section-7");
+  expect(screen.getByRole("heading", { level: 1, name: "Privacy & Cookie Notice" })).toBeInTheDocument();
+  expect(screen.queryByRole("dialog", { name: "Cookies" })).not.toBeInTheDocument();
+  cookies.unmount();
+
+  renderApp("/legal/privacy#cookie-settings");
+  const settings = screen.getByRole("dialog", { name: "Cookies" });
+  expect(within(settings).getByRole("button", { name: "Save choice" })).toBeInTheDocument();
+});
+
+test("the investor area footer links Cookie settings", () => {
+  renderApp();
+  loginDemo();
+  const portalLinks = screen.getByRole("navigation", { name: "Legal and help" });
+  expect(within(portalLinks).getByRole("link", { name: "Cookie settings" })).toHaveAttribute("href", "/legal/privacy#cookie-settings");
 });
 
 test("the language menu is hidden while multilanguage is paused", () => {
@@ -2569,7 +2600,7 @@ test("deposit instructions explain how to use the required payment reference", a
   expect(within(dialog).getByText("Use your reference with every transfer so we can identify your payment.")).toBeInTheDocument();
   expect(within(dialog).getByText(/must be included unchanged in the bank transfer reference/i)).toBeInTheDocument();
   // The design's line; U33-DEC-05: unclear deposits checked by hand; U33-DEC-34: the operator named.
-  expect(within(dialog).getByText("Transfer from your verified bank account.")).toBeInTheDocument();
+  expect(within(dialog).getByText("Transfer only from a bank account in your own name.")).toBeInTheDocument();
   expect(within(dialog).getByText(/checked by hand before they become available/)).toBeInTheDocument();
   expect(within(dialog).queryByText(/other accounts are returned/i)).not.toBeInTheDocument();
   expect(within(dialog).getByText("Banxum is a brand of Garanta Finanzgruppe AG.")).toBeInTheDocument();
@@ -2618,6 +2649,7 @@ test("the Declarations tab shows numbered questions and, after saving, the saved
   fireEvent.click(within(form).getByRole("checkbox", { name: "Salary" }));
   fireEvent.click(within(form).getByRole("radio", { name: "Not sure" }));
   fireEvent.change(within(form).getByRole("combobox", { name: "Expected yearly investment volume" }), { target: { value: "10k_50k" } });
+  fireEvent.change(within(form).getByRole("combobox", { name: "Country of tax residence" }), { target: { value: "CH" } });
   fireEvent.click(within(form).getByRole("button", { name: "Save declarations" }));
 
   expect(screen.getByText("Your declarations are saved.")).toBeInTheDocument();

@@ -1077,7 +1077,7 @@ Branch `u33-17-2`; details in `IMPLEMENTATION_PLAN.md` 18.6 ("Status 2026-11-19"
 | Q08, Vlad 2026-11-17 | Pending (t to t + 2 business days), Due, Late from the Late days; no automatic Default; admin alert; Default declared by an admin once the Default days are reached; superadmin cancellation with a reason, holders notified. |
 | Penalty X, expenses | X per day from t + 1 on principal + interest of each unpaid installment and on expenses; after Default on the whole amount; investors' share per loan, the rest to Garanta; expenses recorded from Due and repaid first. |
 | F11, F12 | Payment order per the mechanics note; early payment recalculates the later rows with the same maturity. |
-| F13 B | Whole cents to investors; fractions carried per investor, loan and currency; final largest remainder. |
+| F13 B | Whole cents to investors; fractions carried per investor, loan and currency; final largest remainder. Changed 2026-12-07 (Investor GTC v3.37, clauses 16.3 and 28.5): a resale hands the seller's fractions of the loan to the buyer. |
 | Calculators | Public calculator and project pages on the engine formulas; payment frequency in the public API. |
 
 Choices made in this step (for the audit): loans created before the engine keep the legacy convention and schedules (only the Default rules change for them: no automatic Default, Default declared by an admin; their rows show Due from the due date, without the Pending window); a Default cancellation is refused once a payment or an expense is recorded after the declaration; `interest_only_then_bullet` stays periodic interest with the principal at the end (the public pages showed it as one payment at the end; corrected); the public calculator does not apply bank holidays or grace days.
@@ -1174,7 +1174,39 @@ The lawyers' document set starts with the Platform Terms of Use v2.4 (4 December
 | Version and date on the page | Not shown. Users see the title of the document only (legal pages, Documents, investment confirmation). |
 | "WW REVIEW" mark | The text is final; the mark is removed from the page footer of the PDF. A later version will be announced by the owner. |
 | PDF upload | The page keeps the text, and the version carries the official PDF made from the lawyers' document as the download. |
-| Integrated Privacy & Cookie Notice (clause 13.1) | Waits for the notice from the owner. The two pages stay until then. |
+| Integrated Privacy & Cookie Notice (clause 13.1) | Done with document 02 (below): one page, no separate cookie policy. |
 | Public Fee Schedule (clause 9.1) | Yes: category `fee_schedule`, page `/legal/fees`, published for reading only. The text comes from the owner or a draft for a legal check. Fee waivers for one investor stay manual. |
 | "Segregated wallet" wording on the public site | Kept. No change. |
 | Contact address | hq@banxum.com for now: clause 17 of the document is changed from support@banxum.com. |
+
+### Owner Decisions Of 2026-12-07 (Privacy & Cookie Notice v1.5)
+
+Document 02 of the lawyers' set (version 1.5, 30 November 2026). Details: `IMPLEMENTATION_PLAN.md` 18.11 ("Legal documents, 7 December 2026") and `docs/legal/README.md`.
+
+| Point | Decision |
+| --- | --- |
+| The eleven blanks of the lawyers | Filled with the platform's facts: Didit (identity check with face comparison and liveness, processing in the EU, Ireland), AWS (servers in Ireland, backups in Zurich), Twilio (SMS and email, United States and Twilio's global infrastructure, Data Privacy Framework and standard contractual clauses), the retention periods of the platform, who can see which personal data, the Cookie settings link, the unsubscribe control, no email tracking, the notice address. Still "[to confirm]": the retention set in Garanta's Didit account and the retention of the web server logs. |
+| Effective date | "Effective from publication on the Platform". |
+| One page | `/legal/privacy` shows the notice (category `privacy_notice`, read only); `/legal/cookies` opens its section 7. The cookie policy page is removed. |
+| List of cookies (clause 7.5) | In Cookie settings, before any consent ("See all cookies and site data"); "Cookie settings" is also in the investor area footer. |
+| "Smart Filter" | Changed to "Smart Invest" in the document. |
+| Contact address | hq@banxum.com in the document (as document 01). |
+| "WW REVIEW" mark | Removed from the PDF footer (as document 01). |
+| DB-IP credit (CC BY 4.0) | On the imprint ("Credits"). |
+
+### Owner Decisions Of 2026-12-07 (Investor GTC v3.37)
+
+Document 03 of the lawyers' set: General Terms & Conditions for Investors, version 3.37 (4 December 2026), the account agreement (category `registration`). Details: `IMPLEMENTATION_PLAN.md` 18.11 ("Legal documents, 7 December 2026") and `docs/legal/README.md`.
+
+| Point | Decision |
+| --- | --- |
+| A. The document said "Draft for Walder Wyss legal review", with review paragraphs and a "WW REVIEW DRAFT" footer | Final after these changes: the title-line words, the "REVIEW MARKINGS" and "REVIEW NOTE" paragraphs and the footer mark are removed. The text is otherwise unchanged. |
+| 1. Individual contract copy (clauses 1.3, 23.3) | Built. The KYC approval (Didit or compliance) is Garanta's admission. It records the contract formation (`documents.ContractFormationRecord`): acceptance, admission, Contract Effective Time (the later of the two), verified party particulars and the reference `GTC/<Account ID>/v3.37/<acceptance>`. The investor's copy in Documents is the accepted text filled with these particulars; the public download stays the blank official PDF. |
+| 2. Boxes at registration | Two boxes for the GTC: (a) received, read, understood and accepted; (b) the risks of clause 6.3 and of loss, Garanta's special powers (12–15) and delegation (24.1), the contractual penalty (17.2, 28.3), and the 30-day procedure of clause 26.1. The risk disclosure box stays. |
+| 3. Swiss real estate projects for Swiss tax residents only (clause 22.2) | Built. A loan has "Swiss tax residents only" (Create and Edit loan, Loan Originator import; it can change only while the loan is a draft). The investor gives the "Country of tax residence" in Declarations. The server refuses a first purchase, a Loan Originator claim purchase or a resale purchase by an investor who is not a Swiss tax resident (or has not given the country). The project page and Review & sign say so. No exceptions in this version. |
+| 4. Deposits from the investor's own account (clauses 5.3, 6.7) | Add funds says to transfer only from an account in the investor's own name. The admin handles returns and deposits as before; the checks are done off the platform. No hold in the platform. |
+| 5. Cent fractions on resale (clauses 16.3, 17.1, 28.5) | A: changed. At resale settlement the seller's unpaid cent fractions of the loan move to the buyer (in proportion when the seller keeps another position in the loan). This replaces F13 B for resales. |
+| 6. Late-payment interest before investing (clause 23.2) | In the documents only, not on the public platform: the investment document of a direct loan states penalty X per day and the investors' share. |
+| 7. Closing entry (clause 9.5) | Built. The details of the "Investment" entry in Transactions (and of a Loan Originator claim purchase) show the IAA reference and the Assignment Effective Time. |
+| 8. A repayment credited to the balance starts a new 60-day period (clause 6.6, U33-DEC-02) | No change: the platform stays as it is. |
+| 9. The loan's fixed common terms (clauses 11.5–11.7, 15.6, 16.3, 28.1) | Open: the owner asked for a fuller explanation; decided with the IAA. |

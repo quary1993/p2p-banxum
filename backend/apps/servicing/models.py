@@ -671,9 +671,11 @@ class LoanPenaltyState(TimestampedModel):
 class InvestorDistributionFraction(TimestampedModel):
     """18.6 (F13 B): the part of a cent not yet paid to an investor, per loan and currency.
 
-    Investors receive whole cents; the fractions are carried to the next payment (also after the
-    investor sold the investment) and the last cents are paid by largest remainder when the loan
-    is fully repaid. The undistributed cents sit on the ledger account for undistributed fractions.
+    Investors receive whole cents; the fractions are carried to the next payment and the last
+    cents are paid by largest remainder when the loan is fully repaid. Since 2026-12-07 (Investor
+    GTC v3.37 clauses 16.3 and 28.5) a resale hands the fraction of the sold position to the
+    buyer (``engine.transfer_fractions_on_resale``). The undistributed cents sit on the ledger
+    account for undistributed fractions.
     """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

@@ -25,6 +25,7 @@ CLEAN = {
     "sources_of_funds": ["salary"],
     "pep_status": "no",
     "yearly_volume_band": "10k_50k",
+    "tax_residence_country": "CH",
 }
 
 

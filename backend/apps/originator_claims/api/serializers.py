@@ -169,6 +169,8 @@ class OriginatorLoanCreateSerializer(serializers.Serializer[dict[str, object]]):
     skin_in_the_game_bps = serializers.IntegerField(
         min_value=0, max_value=9_999, required=False, default=0
     )
+    # Investor GTC 22.2 (2026-12-07): open only to Swiss tax residents.
+    swiss_tax_residents_only = serializers.BooleanField(required=False, default=False)
 
     def validate(self, attrs: dict[str, object]) -> dict[str, object]:
         premium_fee_bps = attrs.get("premium_fee_bps")
@@ -296,6 +298,7 @@ class OriginatorAdminLoanDetailResponseSerializer(serializers.Serializer[dict[st
     collateral_type = serializers.CharField()
     collateral_value_minor = serializers.IntegerField()
     collateral_description = serializers.CharField(allow_blank=True)
+    swiss_tax_residents_only = serializers.BooleanField()
     risk_rating = serializers.CharField()
     maturity_date = serializers.DateField()
     schedule_revision = serializers.IntegerField()

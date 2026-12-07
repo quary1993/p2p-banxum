@@ -31,6 +31,7 @@ from backend.apps.documents.markdown import (
 )
 from backend.apps.documents.models import (
     READ_ONLY_DOCUMENT_CATEGORIES,
+    ContractFormationRecord,
     DocumentAcceptanceEvidence,
     DocumentArtifactOutputFormat,
     DocumentArtifactPurpose,
@@ -109,7 +110,7 @@ CSV_CONTENT_TYPE = "text/csv; charset=utf-8"
 PDF_CONTENT_TYPE = "application/pdf"
 TEXT_CONTENT_ENCODING = "text"
 BASE64_CONTENT_ENCODING = "base64"
-DOCUMENT_ARTIFACT_RENDERER_VERSION = "document-artifact-renderer-v3"
+DOCUMENT_ARTIFACT_RENDERER_VERSION = "document-artifact-renderer-v4"
 CSV_FORMULA_PREFIXES = ("=", "+", "-", "@")
 CSV_FORMULA_LEADING_CHARS = ("\t", "\r", "\n")
 SYSTEM_SEED_ACTOR_ID = uuid.UUID("00000000-0000-0000-0000-000000000000")
@@ -133,6 +134,10 @@ DEFAULT_VARIABLE_SCOPES: dict[str, dict[str, Any]] = {
         "operator": {"description": "Legal operator fields."},
         "balance": {"description": "Balance ageing, withdrawal, penalty, and FX rules."},
         "support": {"description": "Support contact fields."},
+        # Investor GTC v3.37 clauses 1.3 and 23.3 (2026-12-07): the individualised Agreement.
+        "investor": {"description": "Verified party particulars of the investor (Party 2)."},
+        "formation": {"description": "Acceptance, admission and Contract Effective Time."},
+        "acceptance": {"description": "The acceptance evidence of this copy."},
     },
     DocumentCategory.PRIMARY_MARKET_INVESTMENT: {
         "user": {"description": "Authenticated investor fields."},
@@ -181,6 +186,10 @@ DEFAULT_VARIABLE_SCOPES: dict[str, dict[str, Any]] = {
         "operator": {"description": "Legal operator fields."},
     },
     DocumentCategory.FEE_SCHEDULE: {
+        "platform": {"description": "Platform brand fields."},
+        "operator": {"description": "Legal operator fields."},
+    },
+    DocumentCategory.PRIVACY_NOTICE: {
         "platform": {"description": "Platform brand fields."},
         "operator": {"description": "Legal operator fields."},
     },
@@ -670,6 +679,21 @@ def _display_choice(instance: Model, field_name: str) -> str:
     return str(getattr(instance, field_name, ""))
 
 
+def _late_payment_interest_snapshot(loan: Any) -> dict[str, str]:
+    """Penalty X of a loan of the interest engine and the investors' share of it, or nothing."""
+    try:
+        rate = Decimal(str(getattr(loan, "penalty_daily_rate_percent", "") or "0"))
+    except ArithmeticError:
+        return {}
+    if rate <= 0:
+        return {}
+    share_bps = int(getattr(loan, "penalty_investor_share_bps", 0) or 0)
+    return {
+        "penalty_daily_rate_percent": format(rate.normalize(), "f"),
+        "penalty_investor_share_percent": _format_bps_percent_for_document(share_bps),
+    }
+
+
 def _primary_order_context_snapshot(*, context_type: str, context_id: str) -> dict[str, Any]:
     if context_type != "primary_order":
         return {}
@@ -862,6 +886,9 @@ def _primary_order_context_snapshot(*, context_type: str, context_id: str) -> di
             "collateral_security": collateral_security,
             "buyback_obligation": "No",
             "currency": currency,
+            # Investor GTC v3.37 clause 23.2 (owner decision 2026-12-07): the late-payment
+            # interest is shown in the investment documents (not on the public platform).
+            **_late_payment_interest_snapshot(loan_ref),
         },
         "borrower": borrower_snapshot,
         "originator": originator_snapshot,
@@ -1564,8 +1591,8 @@ def _pdf_color(color: tuple[int, int, int]) -> str:
 
 
 class _PdfDocumentCanvas:
-    def __init__(self) -> None:
-        self.pages: list[list[str]] = [[]]
+    def __init__(self, *, page: list[str] | None = None) -> None:
+        self.pages: list[list[str]] = [page if page is not None else []]
 
     @property
     def current(self) -> list[str]:
@@ -1737,6 +1764,7 @@ def _pdf_footer(
     acceptance_id: str = "",
     label: str = "",
 ) -> None:
+    canvas = _PdfDocumentCanvas(page=canvas.pages[page_number - 1])
     footer_y = 23.0
     canvas.line(
         x1=PDF_MARGIN_X,
@@ -2370,6 +2398,14 @@ def _investment_summary(
         items.append(("Borrower rate", _percent_label(loan.get("interest_rate_percent"))))
     else:
         items.append(("Interest rate", _percent_label(loan.get("interest_rate_percent"))))
+        if loan.get("penalty_daily_rate_percent"):
+            items.append(
+                (
+                    "Late-payment interest",
+                    f"{loan['penalty_daily_rate_percent']}% per day on overdue amounts; "
+                    f"investors receive {loan.get('penalty_investor_share_percent') or '0'}% of it",
+                )
+            )
     term_months = loan.get("term_months")
     maturity_date = str(loan.get("maturity_date") or "").strip()
     term_parts = [f"{term_months} months" if term_months else "", maturity_date]
@@ -2787,6 +2823,28 @@ def _acceptance_pdf_bytes(
     rendered_body: str,
 ) -> bytes:
     document_title = acceptance.template_version.title
+    if (
+        acceptance.category == DocumentCategory.REGISTRATION
+        and "{{formation." in acceptance.template_version.body
+    ):
+        # Standard PDF fonts cannot print every verified name. Never substitute a question mark.
+        try:
+            (document_title + rendered_body).encode("cp1252")
+        except UnicodeEncodeError:
+            from backend.apps.documents.formation_pdf import render_unicode_agreement
+
+            try:
+                return render_unicode_agreement(
+                    title=document_title,
+                    body=rendered_body,
+                    reference=str(acceptance.pk),
+                    source_hash=acceptance.template_hash,
+                    labels=list(acceptance.accepted_checkbox_labels),
+                )
+            except ValueError as exc:
+                raise DocumentValidationError(
+                    "The individual contract could not be printed with the verified characters."
+                ) from exc
     body_pages, toc_entries = _render_acceptance_body_pages(
         acceptance=acceptance,
         rendered_body=rendered_body,
@@ -2930,7 +2988,11 @@ def acceptance_disclosure_snapshot(acceptance: DocumentAcceptanceEvidence) -> di
     return snapshot
 
 
-def _acceptance_render_context(acceptance: DocumentAcceptanceEvidence) -> dict[str, Any]:
+def _acceptance_render_context(
+    acceptance: DocumentAcceptanceEvidence,
+    *,
+    formation_record: ContractFormationRecord | None = None,
+) -> dict[str, Any]:
     snapshot = dict(acceptance.data_snapshot or {})
     evidence = {
         "id": str(acceptance.id),
@@ -2949,7 +3011,24 @@ def _acceptance_render_context(acceptance: DocumentAcceptanceEvidence) -> dict[s
         "version_number": acceptance.template_version_number,
         "content_hash": acceptance.template_hash,
     }
-    return _deep_merge(snapshot, {"acceptance": evidence, "document": document})
+    merged = _deep_merge(snapshot, {"acceptance": evidence, "document": document})
+    if acceptance.category == DocumentCategory.REGISTRATION:
+        # Investor GTC v3.37 clause 23.3: the individualised copy (party and formation record).
+        merged = _deep_merge(
+            merged,
+            import_module("backend.apps.documents.formation").formation_render_context(
+                acceptance, formation_record
+            ),
+        )
+    return merged
+
+
+def render_formation_pdf(
+    acceptance: DocumentAcceptanceEvidence, formation: ContractFormationRecord
+) -> bytes:
+    context = _acceptance_render_context(acceptance, formation_record=formation)
+    body = _render_template_text(body=acceptance.template_version.body, context=context)
+    return _acceptance_pdf_bytes(acceptance=acceptance, rendered_body=body)
 
 
 def _acceptance_rows(
@@ -3712,7 +3791,19 @@ def render_document_acceptance_artifact(
         filename = f"{filename_base}.csv"
         encoded_content = content
     else:
-        pdf_bytes = _acceptance_pdf_bytes(acceptance=acceptance, rendered_body=rendered_body)
+        issued = (
+            ContractFormationRecord.objects.filter(acceptance_id=acceptance.pk)
+            .values_list("issued_pdf", "issued_pdf_sha256")
+            .first()
+            if acceptance.category == DocumentCategory.REGISTRATION
+            else None
+        )
+        if issued is not None:
+            pdf_bytes = bytes(issued[0])
+            if _content_sha256_bytes(pdf_bytes) != issued[1]:
+                raise DocumentValidationError("The archived agreement could not be verified.")
+        else:
+            pdf_bytes = _acceptance_pdf_bytes(acceptance=acceptance, rendered_body=rendered_body)
         content_bytes = pdf_bytes
         content_type = PDF_CONTENT_TYPE
         content_encoding = BASE64_CONTENT_ENCODING

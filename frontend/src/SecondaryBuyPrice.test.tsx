@@ -57,6 +57,7 @@ function detailAt(priceBps: number, takerFeeBps = 75) {
   return {
     ...getV1MarketplaceSecondaryListingsRetrieveResponseMock(),
     ...listRow,
+    swiss_tax_residents_only: false,
     price_bps: priceBps,
     discount_premium_bps: priceBps - 10_000,
     transfer_price_minor: transfer,
@@ -186,7 +187,7 @@ function useInvestorApi(state: {
   return { acceptances, purchases };
 }
 
-async function openBuyDialog() {
+async function openOffer() {
   window.history.pushState({}, "", "/secondary-market");
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -195,12 +196,28 @@ async function openBuyDialog() {
   );
   fireEvent.click(await screen.findByRole("button", { name: "View offer Price lock listing" }, { timeout: 5000 }));
   await screen.findByText(/Price Lock AG/, {}, { timeout: 5000 });
+}
+
+async function openBuyDialog() {
+  await openOffer();
   await waitFor(() => expect(screen.getByRole("button", { name: /^Buy for / })).toBeEnabled(), { timeout: 5000 });
   fireEvent.click(screen.getByRole("button", { name: /^Buy for / }));
   return screen.findByRole("dialog", { name: "Confirm purchase" });
 }
 
 /** The value next to a label of the purchase breakdown. */
+test("a Swiss-only resale explains the restriction before purchase", async () => {
+  useInvestorApi({ detailPriceBps: 9900, purchaseResponses: [] });
+  server.use(
+    http.get("*/api/v1/marketplace/secondary/listings/:listingId/", () => HttpResponse.json({ ...detailAt(9900), swiss_tax_residents_only: true })),
+    http.get("*/api/v1/kyc/declarations/", () => HttpResponse.json({ investment_block: "", declaration: { tax_residence_country: "AT" } }))
+  );
+  await openOffer();
+  expect(await screen.findByText(/Open only to investors whose tax residence is Switzerland/)).toBeInTheDocument();
+  expect(await screen.findByText(/Your country of tax residence is in Settings/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /^Buy for / })).toBeDisabled();
+});
+
 function reviewValue(dialog: HTMLElement, label: string) {
   return within(dialog).getByText(label).nextElementSibling?.textContent ?? "";
 }

@@ -190,6 +190,8 @@ class CreateOriginatorLoanCommand:
     pricing_rule: str | None = None
     interest_convention: str = ""
     historical_boundary_offer: bool = False
+    # Investor GTC 22.2 (2026-12-07): secured on Swiss real property, Swiss tax residents only.
+    swiss_tax_residents_only: bool = False
 
 
 def _resolve_pricing_rule(
@@ -1634,6 +1636,7 @@ def create_originator_loan(command: CreateOriginatorLoanCommand) -> OriginatorLo
         collateral_description=command.collateral_description.strip(),
         risk_rating=command.risk_rating,
         skin_in_the_game_bps=_skin_bps(command.skin_in_the_game_bps),
+        swiss_tax_residents_only=bool(command.swiss_tax_residents_only),
         borrower_success_fee_bps=0,
         lender_payment_fee_minor=0,
         minimum_subscription_bps=0,
@@ -1899,6 +1902,7 @@ def get_originator_admin_loan_payload(*, actor: Model, loan_id: str) -> dict[str
         "distribution_model": str(profile.distribution_model),
         "minimum_investment_minor": int(profile.minimum_investment_minor),
         "premium_fee_bps": int(profile.premium_fee_bps),
+        "swiss_tax_residents_only": bool(getattr(loan, "swiss_tax_residents_only", False)),
         "funding_deadline": profile.funding_deadline,
         "entitlement_start_date": profile.entitlement_start_date,
         "pricing_rule": str(profile.pricing_rule),
@@ -2109,6 +2113,7 @@ def replace_originator_loan_draft(
     loan.collateral_description = command.collateral_description.strip()
     loan.risk_rating = command.risk_rating
     loan.skin_in_the_game_bps = _skin_bps(command.skin_in_the_game_bps)
+    loan.swiss_tax_residents_only = bool(command.swiss_tax_residents_only)
     loan.minimum_subscription_bps = 0
     loan.total_scheduled_principal_minor = sum(row.principal_minor for row in future_rows)
     loan.total_scheduled_interest_minor = sum(row.interest_minor for row in future_rows)
@@ -5415,7 +5420,11 @@ def _purchase_originator_claim_after_sensitive_code(
     compliance_locked: Any = import_module("backend.apps.kyc_compliance.declarations")
     try:
         compliance_locked.assert_can_invest_locked(command.actor)
+        # Investor GTC 22.2 (2026-12-07): Swiss real property, Swiss tax residents only.
+        compliance_locked.assert_can_invest_in_loan(command.actor, quote.loan_profile.loan)
     except compliance_locked.InvestmentComplianceBlock as exc:
+        raise OriginatorClaimsValidationError(str(exc)) from exc
+    except compliance_locked.LoanResidenceBlock as exc:
         raise OriginatorClaimsValidationError(str(exc)) from exc
     _require_verified_securities(quote.loan_profile.loan)
     quote_purchase = OriginatorClaimPurchase.objects.filter(quote=quote).first()

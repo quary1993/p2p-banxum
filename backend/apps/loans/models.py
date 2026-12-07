@@ -208,6 +208,10 @@ class Loan(TimestampedModel):
     default_penalty_interest_bps = models.PositiveIntegerField(default=0)
     skin_in_the_game_bps = models.PositiveSmallIntegerField(default=0)
     minimum_subscription_bps = models.PositiveSmallIntegerField(default=5_000)
+    # Investor GTC v3.37 clause 22.2 (owner decision 2026-12-07): a project secured on Swiss real
+    # property is open, at first purchase and at resale, only to investors whose declared tax
+    # residence is Switzerland. Set while the loan is a draft; frozen at publication.
+    swiss_tax_residents_only = models.BooleanField(default=False)
     recovery_fee_bps = models.PositiveIntegerField(default=0)
     # U33-DEC-09: the contract's own Late / Default days; both empty = the platform settings
     # servicing.late_threshold_days / servicing.default_threshold_days.

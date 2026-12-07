@@ -1882,6 +1882,79 @@ def test_purchase_listing_requires_sensitive_action_code(
 
 
 @pytest.mark.django_db
+def test_a_swiss_only_loan_is_bought_on_resale_only_by_a_swiss_tax_resident(
+    admin_user: Model,
+    investor: Model,
+    other_investor: Model,
+) -> None:
+    """Investor GTC v3.37 clause 22.2 (2026-12-07): the rule holds at resale too."""
+    declarations: Any = import_module("backend.apps.kyc_compliance.declarations")
+    _approve_financial_access(investor)
+    _approve_financial_access(other_investor)
+    loan = _create_funded_loan(admin_user)
+    seller_holding = _create_holding(admin_user, investor, loan)
+    listing = create_secondary_market_listing(
+        CreateSecondaryMarketListingCommand(
+            actor=investor,
+            holding_id=str(cast(Any, seller_holding).id),
+            price_bps=9500,
+            document_acceptance_id=str(_create_listing_acceptance(investor, seller_holding).pk),
+            idempotency_key="swiss-only-listing",
+            **_sensitive_code_payload(investor, "secondary_market_listing"),
+        )
+    )
+    # The flag is set while the loan is a draft; here it is set on the record directly.
+    cast(Any, type(loan)).objects.filter(pk=loan.pk).update(swiss_tax_residents_only=True)
+    assert (
+        get_active_secondary_market_listing_detail(
+            actor=other_investor, listing_id=str(listing.id)
+        )["swiss_tax_residents_only"]
+        is True
+    )
+    _declare_deposit(
+        admin_user, other_investor, amount_minor=20_000_00, idempotency_key="swiss-only-deposit"
+    )
+    review = _review_purchase(other_investor, listing)
+    acceptance = _create_purchase_acceptance(other_investor, listing, review=review)
+
+    def buy(key: str) -> Any:
+        return purchase_secondary_market_listing(
+            PurchaseSecondaryMarketListingCommand(
+                actor=other_investor,
+                listing_id=str(listing.id),
+                document_acceptance_id=str(acceptance.pk),
+                idempotency_key=key,
+                **_expected_terms(review),
+                **_sensitive_code_payload(other_investor, "secondary_market_purchase"),
+            )
+        )
+
+    with pytest.raises(SecondaryMarketValidationError, match="Add your country of tax residence"):
+        buy("swiss-only-buy-1")
+    answers = {
+        "beneficial_owner_is_self": True,
+        "sources_of_funds": ["salary"],
+        "pep_status": "no",
+        "yearly_volume_band": "10k_50k",
+    }
+    declarations.submit_declaration(
+        declarations.SubmitDeclarationCommand(
+            actor=other_investor, data={**answers, "tax_residence_country": "AT"}
+        )
+    )
+    with pytest.raises(SecondaryMarketValidationError, match="because its security is Swiss"):
+        buy("swiss-only-buy-2")
+    assert SecondaryMarketPurchase.objects.count() == 0
+    declarations.submit_declaration(
+        declarations.SubmitDeclarationCommand(
+            actor=other_investor, data={**answers, "tax_residence_country": "CH"}
+        )
+    )
+    purchase = buy("swiss-only-buy-3")
+    assert str(purchase.buyer_user_id) == str(other_investor.pk)
+
+
+@pytest.mark.django_db
 def test_purchase_requires_current_terms_and_rejects_own_or_stale_listing(
     admin_user: Model,
     investor: Model,

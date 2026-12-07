@@ -488,3 +488,12 @@ Each entry should include:
 - Required admin-console improvement: an import from the `docs/legal/<folder>` files (today the superadmin copies the title, the text and the labels, or runs `publish_legal_document` on the server); a preview of the PDF before publication; the category names in plain words in the list.
 - Manual check (important): publish the Terms of Use from `docs/legal/platform-terms-of-use` (Create version with the PDF and "Publish immediately"). Open `/legal/terms`: the page shows the title and the text with no version or date, and "Download PDF" gives the same file (compare the SHA-256). Register a new investor: the Terms of Use box is required and Documents lists the accepted Terms of Use by title.
 - Priority: important.
+
+## 2026-12-07: Investor GTC v3.37 (Swiss tax residents only, contract formation)
+
+- Screen or component: Create loan draft and Edit loan, Loan Originator import (`AdminModulePanels.tsx`: `SwissTaxResidentsOnlyField`), Compliance > investor file (`ComplianceDeclarations.tsx`).
+- Current first-version behavior: a checkbox "Swiss tax residents only (secured on Swiss real property)" under the loan terms; it is frozen at publication. The investor file shows "Tax residence" from the latest declaration ("Not given yet" for older declarations). The KYC approval records the contract formation; no screen shows the record yet (the investor's GTC copy in Documents shows it).
+- Required admin-console improvement: the contract formation record (reference, Contract Effective Time) in the investor's file; a filter of Swiss-only loans in the loan list.
+- Manual check (important): create a draft with the box ticked and publish it; an investor whose declaration says Germany sees the rule on the project page and cannot confirm the order (the server refuses it too); an investor with Switzerland can invest. Approve a new investor's KYC, then open Documents > the GTC: the PDF shows the verified name, the address, the times and the reference.
+- Priority: important.
+- Check (2026-12-08): after admission, repeated downloads must have the same SHA-256. Do not infer a verified address from nationality.

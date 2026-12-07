@@ -250,6 +250,16 @@ def _require_no_compliance_block_locked(actor: Model) -> None:
         raise MarketplacePrimaryValidationError(str(exc)) from exc
 
 
+def _require_tax_residence_for_loan(actor: Model, loan: Model) -> None:
+    """Investor GTC 22.2 (2026-12-07): a loan secured on Swiss real property takes orders only
+    from investors whose declared tax residence is Switzerland."""
+    declarations: Any = import_module("backend.apps.kyc_compliance.declarations")
+    try:
+        declarations.assert_can_invest_in_loan(actor, loan)
+    except declarations.LoanResidenceBlock as exc:
+        raise MarketplacePrimaryValidationError(str(exc)) from exc
+
+
 def _require_verified_securities(loan: Model) -> None:
     """Audit S7-4: a verified loan takes no new order or allocation while a security needs a
     new verification. Called with the loan row locked."""
@@ -427,6 +437,8 @@ def creditor_mode_fields(loan: Model) -> dict[str, Any]:
     return {
         "creditor_mode": regimes.creditor_mode_payload(loan),
         "sandbox_notice": regimes.sandbox_notice(loan, borrower_name=_borrower_public_name(loan)),
+        # Investor GTC 22.2 (2026-12-07): the project discloses its eligibility rule.
+        "swiss_tax_residents_only": bool(getattr(loan, "swiss_tax_residents_only", False)),
     }
 
 
@@ -910,6 +922,7 @@ def create_primary_investment_order(
     loan = _loan_for_update(command.loan_id)
     _assert_published_loan_open(loan)
     _require_verified_securities(loan)
+    _require_tax_residence_for_loan(command.actor, loan)
     loan_ref = cast(Any, loan)
     currency = _enabled_currency(str(loan_ref.currency_id))
     amount_minor = _validate_money(command.amount_minor, currency.code, "Investment amount")
@@ -1193,6 +1206,7 @@ def _allocate_primary_order_from_balance_after_sensitive_code(
     _lock_borrower_regime(loan)
     _require_no_compliance_block_locked(command.actor)
     _require_verified_securities(loan)
+    _require_tax_residence_for_loan(command.actor, loan)
     _assert_sandbox_notice_confirmed(loan, command)
     investor_limit = _loan_investor_limit(loan)
     _assert_order_within_investor_limit(

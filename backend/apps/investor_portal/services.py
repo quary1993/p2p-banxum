@@ -2499,6 +2499,10 @@ def _investor_activity_entries(
                 metadata={
                     "assigned_principal_minor": int(purchase.assigned_principal_minor),
                     "originator_name": str(profile.originator.public_name),
+                    **_assignment_record(
+                        purchase.document_acceptance_id,
+                        getattr(purchase.holding, "assignment_effective_at", None),
+                    ),
                 },
             )
         )
@@ -2650,6 +2654,17 @@ def _order_accrued_interest_minor(order: Any) -> int:
         return 0
 
 
+def _assignment_record(acceptance_id: object, effective_at: datetime | None) -> dict[str, str]:
+    """Investor GTC v3.37 clause 9.5: the IAA reference (the evidence of the accepted Investment
+    & Assignment Agreement) and the Assignment Effective Time, for the transaction details."""
+    record: dict[str, str] = {}
+    if acceptance_id:
+        record["iaa_reference"] = str(acceptance_id)
+    if effective_at is not None:
+        record["assignment_effective_at"] = effective_at.isoformat()
+    return record
+
+
 def _primary_order_activity(investor_user_id: str, limit_value: int | None) -> list[dict[str, Any]]:
     """Q26: the reservation, its release and the closing are separate entries in Transactions.
 
@@ -2674,6 +2689,19 @@ def _primary_order_activity(investor_user_id: str, limit_value: int | None) -> l
     }
     allocated_order_ids = {
         str(event.order_id) for event in events if event.event_type == "balance_allocated"
+    }
+    # Investor GTC v3.37 clause 9.5: the Closing debit shows the IAA reference and the
+    # Assignment Effective Time of the holding it created.
+    closing_holding_ids = [
+        str((event.metadata or {}).get("holding_id"))
+        for event in events
+        if event.event_type == "closed_invested" and (event.metadata or {}).get("holding_id")
+    ]
+    assignment_times = {
+        str(holding_id): effective_at
+        for holding_id, effective_at in _model("holdings", "InvestorLoanHolding")
+        .objects.filter(pk__in=closing_holding_ids)
+        .values_list("pk", "assignment_effective_at")
     }
     entries: list[dict[str, Any]] = []
 
@@ -2759,16 +2787,21 @@ def _primary_order_activity(investor_user_id: str, limit_value: int | None) -> l
                 )
             )
         elif event_type == "closed_invested":
-            entries.append(
-                entry(
-                    order,
-                    event,
-                    "primary_investment",
-                    int(metadata.get("allocated_amount_minor") or order.allocated_amount_minor),
-                    "out",
-                    "Investment",
+            closing = entry(
+                order,
+                event,
+                "primary_investment",
+                int(metadata.get("allocated_amount_minor") or order.allocated_amount_minor),
+                "out",
+                "Investment",
+            )
+            closing["metadata"].update(
+                _assignment_record(
+                    order.document_acceptance_id,
+                    assignment_times.get(str(metadata.get("holding_id") or "")),
                 )
             )
+            entries.append(closing)
         elif event_type == "closed_not_invested":
             had_reservation = (
                 str(order.pk) in allocated_order_ids and str(order.pk) not in released_order_ids

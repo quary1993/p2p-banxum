@@ -388,6 +388,8 @@ function OpportunityPage({
                   {savedNote ? <p className="u33-invest-amount-hint u33-saved-amount" role="status">{savedNote}</p> : null}
                   {/* 18.9 (E-03): a borrower in sandbox mode: short notice here, confirmed in Review & sign. */}
                   {loan.sandbox_notice ? <p className="u33-invest-amount-hint u33-sandbox-hint">{loan.sandbox_notice.text}</p> : null}
+                  {/* Investor GTC v3.37 clause 22.2 (2026-12-07): a Swiss real-estate project open only to Swiss tax residents. */}
+                  {loan.swiss_tax_residents_only ? <p className="u33-invest-amount-hint u33-sandbox-hint">{t("Open only to investors whose tax residence is Switzerland (security on Swiss real estate).")}</p> : null}
                   {usingUsual ? (
                     <p className="u33-invest-amount-hint u33-usual-amount">
                       {usualMinor !== null && usualMinor < loan.minimum_investment_minor

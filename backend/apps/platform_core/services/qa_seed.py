@@ -65,6 +65,8 @@ SEED_DECLARATION = {
     "sources_of_funds": ["salary"],
     "pep_status": "no",
     "yearly_volume_band": "10k_50k",
+    # Investor GTC 22.2 (2026-12-07): QA investors are Swiss tax residents.
+    "tax_residence_country": "CH",
 }
 
 

@@ -61,6 +61,8 @@ const preview = {
 function loanDetail(overrides: Record<string, unknown> = {}) {
   return {
     ...getV1MarketplacePrimaryLoansRetrieveResponseMock(),
+    // The generated mock picks this flag at random; Investor GTC 22.2 tests set it on purpose.
+    swiss_tax_residents_only: false,
     ...preview,
     borrower_disclosure: { legal_name: "Audit Borrower AG" },
     story: { version: 1, blocks: [] },

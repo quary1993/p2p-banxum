@@ -15,6 +15,8 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from backend.apps.platform_core.domain.countries import country_code
+
 # Staff roles (18.10): granted to admin accounts by a superadmin.
 ROLE_COMPLIANCE = "compliance"
 ROLE_COMPLIANCE_DEPUTY = "compliance_deputy"
@@ -81,6 +83,12 @@ class DeclarationAnswers:
     pep_country: str
     yearly_volume_band: str
     company_details: Mapping[str, Any]
+    # Investor GTC v3.37 clause 22.2 (2026-12-07): the country of tax residence (ISO code) of
+    # the person or the company; required in every new declaration.
+    tax_residence_country: str = ""
+
+
+OTHER_TAX_RESIDENCE = "XX"
 
 
 def _text(value: Any) -> str:
@@ -128,6 +136,16 @@ def validate_declaration(data: Mapping[str, Any]) -> DeclarationAnswers:
     band = _text(data.get("yearly_volume_band"))
     if band not in VOLUME_BANDS:
         raise DeclarationError("Choose your expected yearly investment volume.")
+    # Investor GTC v3.37 clause 22.2: only Switzerland or not Switzerland matters for the
+    # checks; a country outside the form's list is stored as "XX" (another country).
+    raw_tax_residence = _text(data.get("tax_residence_country"))
+    tax_residence = (
+        OTHER_TAX_RESIDENCE
+        if raw_tax_residence.upper() == OTHER_TAX_RESIDENCE
+        else country_code(raw_tax_residence)
+    )
+    if not tax_residence:
+        raise DeclarationError("Choose your country of tax residence.")
     company = data.get("company_details") or {}
     if not isinstance(company, Mapping):
         raise DeclarationError("Company details are not valid.")
@@ -156,6 +174,7 @@ def validate_declaration(data: Mapping[str, Any]) -> DeclarationAnswers:
         company_details={str(k): _text(v) for k, v in company.items()}
         if subject == SUBJECT_COMPANY
         else {},
+        tax_residence_country=tax_residence,
     )
 
 

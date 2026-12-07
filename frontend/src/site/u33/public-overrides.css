@@ -220,6 +220,55 @@ html.bxp .bxp-cookie {
   font-family: "Archivo Variable", Archivo, Arial, sans-serif;
 }
 
+html.bxp .bxp-cookie {
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+
+/* 2026-12-07: the list of cookies and site data in Cookie settings. */
+html.bxp .bxp-cookie-details {
+  margin: 4px 0 16px;
+  font-size: 13px;
+}
+
+html.bxp .bxp-cookie-details summary {
+  cursor: pointer;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html.bxp .bxp-cookie-details h3 {
+  margin: 14px 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+html.bxp .bxp-cookie-details p {
+  margin: 6px 0 0;
+}
+
+html.bxp .bxp-cookie-details ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+html.bxp .bxp-cookie-details li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 0;
+  border-top: 1px solid #eef0f1;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+html.bxp .bxp-cookie-details li strong {
+  color: var(--ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
 html.bxp .bxp-cookie-head {
   display: flex;
   align-items: center;

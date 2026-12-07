@@ -30,7 +30,8 @@ export const legalTemplateTitles: Record<CategoryEnum, string> = {
   secondary_market_purchase: "Secondary-market buyer terms",
   risk_disclosure: "Generic P2P lending risk disclosure",
   platform_terms_of_use: "Platform Terms of Use",
-  fee_schedule: "Fee Schedule"
+  fee_schedule: "Fee Schedule",
+  privacy_notice: "Privacy & Cookie Notice"
 };
 
 /** "/legal/<slug>" of a backend category (risk_disclosure -> risk-disclosure). */
@@ -72,6 +73,9 @@ export function resolveLegalBody(body: string) {
     .replace(/\{\{\s*platform\.name\s*\}\}/g, platformName)
     .replace(/\{\{\s*operator\.name\s*\}\}/g, operatorName)
     .replace(/\{\{\s*platform\.support_email\s*\}\}/g, legalSupportEmail)
+    // Investor GTC (2026-12-07): the party particulars and the formation record are filled in
+    // the investor's own copy (Documents), not on the public page.
+    .replace(/\{\{\s*(?:investor|formation|acceptance)\.[\w.]+\s*\}\}/g, "[completed in your individual copy]")
     .replace(/\{\{\s*([\w.]+)\s*\}\}/g, "[$1]");
 }
 
@@ -81,7 +85,9 @@ export type LegalBlock =
   | { type: "ul"; items: string[] }
   | { type: "table"; head: string[]; rows: string[][] };
 
-export type LegalSection = { heading: string; blocks: LegalBlock[] };
+/** number: the section's own clause number ("11"), "" for a section without one in a document
+ * that numbers its clauses, or undefined when the page numbers the sections in order. */
+export type LegalSection = { heading: string; blocks: LegalBlock[]; number?: string };
 
 /**
  * A template body (headings "#", "##", paragraphs, "-" lists, pipe tables; plain text, never
@@ -97,12 +103,30 @@ export function legalDocumentSections(body: string): { intro: LegalBlock[]; sect
   const sectionLevel = levels.length ? Math.min(...levels) : 0;
   const intro: LegalBlock[] = [];
   const sections: LegalSection[] = [];
+  // The lawyers' documents number their clauses ("3. Fees"): the page shows that number apart
+  // from the heading. A document with unnumbered parts between its clauses (the Investor GTC:
+  // "Common Loan Administration Terms") keeps the clause numbers, and the parts show no number,
+  // so that "Clause 11" in the text is section 11 on the page (2026-12-07).
+  const sectionHeadings = raw
+    .map((block) => block.match(/^(#{1,3})\s+([\s\S]*)$/))
+    .filter((match): match is RegExpMatchArray => Boolean(match) && match?.[1].length === sectionLevel)
+    .map((match) => match[2].trim());
+  const ownNumbers = sectionHeadings.some((text) => /^\d+\.\s/.test(text)) && sectionHeadings.some((text) => !/^\d+\.\s/.test(text));
   for (const block of raw) {
     const heading = block.match(/^(#{1,3})\s+([\s\S]*)$/);
     if (heading) {
       const text = heading[2].trim();
-      if (heading[1].length === sectionLevel) sections.push({ heading: text, blocks: [] });
-      else (sections.length ? sections[sections.length - 1].blocks : intro).push({ type: "h3", text });
+      if (heading[1].length === sectionLevel) {
+        const numbered = text.match(/^(\d+)\.\s+([\s\S]*)$/);
+        if (ownNumbers) {
+          sections.push({ heading: numbered ? numbered[2].trim() : text, blocks: [], number: numbered ? numbered[1].padStart(2, "0") : "" });
+        } else {
+          // The page numbers its sections itself: a heading "3. Fees" of the third section shows
+          // as "Fees".
+          const own = `${sections.length + 1}. `;
+          sections.push({ heading: text.startsWith(own) ? text.slice(own.length).trim() : text, blocks: [] });
+        }
+      } else (sections.length ? sections[sections.length - 1].blocks : intro).push({ type: "h3", text });
       continue;
     }
     (sections.length ? sections[sections.length - 1].blocks : intro).push(parseLegalBlock(block));

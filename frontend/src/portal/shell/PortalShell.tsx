@@ -189,6 +189,8 @@ export function PortalShell(props: PortalShellProps) {
                   <ul className="nav nav-sm">
                     <li className="nav-item"><a className="nav-link" href="/legal/terms" rel="noreferrer" target="_blank">{t("Terms")}</a></li>
                     <li className="nav-item"><a className="nav-link" href="/legal/privacy" rel="noreferrer" target="_blank">{t("Privacy")}</a></li>
+                    {/* 2026-12-07 (Privacy & Cookie Notice v1.5, clause 7.4): cookie choices can change at any time. */}
+                    <li className="nav-item"><a className="nav-link" href="/legal/privacy#cookie-settings" rel="noreferrer" target="_blank">{t("Cookie settings")}</a></li>
                     <li className="nav-item"><PortalLink className="nav-link" to="faq">{t("Help")}</PortalLink></li>
                   </ul>
                 </nav>

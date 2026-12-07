@@ -3011,7 +3011,12 @@ def _purchase_secondary_market_listing_after_sensitive_code(
     compliance_locked: Any = import_module("backend.apps.kyc_compliance.declarations")
     try:
         compliance_locked.assert_can_invest_locked(command.actor)
+        # Investor GTC 22.2 (2026-12-07): Swiss real property, Swiss tax residents only (also
+        # at resale).
+        compliance_locked.assert_can_invest_in_loan(command.actor, loan)
     except compliance_locked.InvestmentComplianceBlock as exc:
+        raise SecondaryMarketValidationError(str(exc)) from exc
+    except compliance_locked.LoanResidenceBlock as exc:
         raise SecondaryMarketValidationError(str(exc)) from exc
     # Audit S7-4: no resale purchase while a security of a verified loan needs a new
     # verification (the loan row is locked above).
@@ -3142,9 +3147,27 @@ def _purchase_secondary_market_listing_after_sensitive_code(
         )
     except holdings.HoldingsError as exc:
         raise SecondaryMarketValidationError(str(exc)) from exc
+    # Investor GTC 16.3 and 28.5 (2026-12-07): the seller's unpaid cent fractions of this
+    # position follow it to the buyer (loans of the interest engine keep fractions).
+    seller_principal_before = int(
+        _model("holdings", "InvestorLoanHolding")
+        .objects.filter(loan_id=loan_ref.id, investor_user_id=seller_user_id, status="active")
+        .aggregate(total=Sum("current_principal_minor"))["total"]
+        or 0
+    ) + int(pricing.current_principal_minor)
+    moved_fractions = import_module("backend.apps.servicing.engine").transfer_fractions_on_resale(
+        loan=loan,
+        seller_user_id=seller_user_id,
+        buyer_user_id=buyer_user_id,
+        sold_principal_minor=int(pricing.current_principal_minor),
+        seller_principal_before_minor=seller_principal_before,
+        actor=command.actor,
+        purchase_id=str(purchase_id),
+    )
 
     metadata = {
         PURCHASE_FINGERPRINT_METADATA_KEY: request_fingerprint,
+        "moved_cent_fractions": moved_fractions,
         "terms_context": {
             "context_type": PURCHASE_CONTEXT_TYPE,
             "context_id": str(listing.id),
@@ -3641,6 +3664,7 @@ def get_active_secondary_market_listing_detail(
         ),
         "purpose": str(loan.purpose),
         "collateral_type": str(loan.collateral_type),
+        "swiss_tax_residents_only": bool(loan.swiss_tax_residents_only),
         # QA 2026-12-04: "Annual interest rate" of the offer page. The rate of the loan as its
         # holder sees it: the loan rate, or the investor rate of a Loan Originator claim (the
         # borrower rate of a claim is underlying_interest_rate_bps). The buyer's return at

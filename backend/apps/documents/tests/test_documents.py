@@ -4,6 +4,7 @@ import base64
 import datetime as dt
 import html
 import io
+from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any, cast
 from zipfile import ZipFile
@@ -1074,7 +1075,7 @@ def test_render_acceptance_pdf_is_template_driven_and_records_artifact(
     assert artifact.manifest["legal_content_status"] == (
         "template_content_must_be_approved_before_production_use"
     )
-    assert artifact.manifest["renderer_version"] == "document-artifact-renderer-v3"
+    assert artifact.manifest["renderer_version"] == "document-artifact-renderer-v4"
     assert b"Table of contents" in pdf_bytes
     assert b"BANXUM accepted-document artifact" in pdf_bytes
     assert (
@@ -1523,3 +1524,37 @@ def test_template_preview_pdf_renders_markdown_headings() -> None:
     assert "# Generic" not in text and "## Credit" not in text
     assert "Credit and repayment risk" in toc_page
     assert "Liquidity risk" in toc_page
+
+
+def test_investment_summary_shows_the_late_payment_interest_of_a_direct_loan() -> None:
+    """Investor GTC v3.37 clause 23.2 (2026-12-07): the investment document states penalty X
+    and the investors' share; the public platform does not show it."""
+    loan = SimpleNamespace(
+        penalty_daily_rate_percent=Decimal("0.0500"), penalty_investor_share_bps=8_000
+    )
+    snapshot_part = documents_services._late_payment_interest_snapshot(loan)
+    assert snapshot_part == {
+        "penalty_daily_rate_percent": "0.05",
+        "penalty_investor_share_percent": "80.00",
+    }
+    assert documents_services._late_payment_interest_snapshot(
+        SimpleNamespace(penalty_daily_rate_percent=Decimal("0"), penalty_investor_share_bps=0)
+    ) == {}
+    acceptance = SimpleNamespace(
+        category=DocumentCategory.PRIMARY_MARKET_INVESTMENT,
+        context_type="primary_investment_order",
+        data_snapshot={
+            "order": {
+                "agreement_no": "PIO-1",
+                "currency": "CHF",
+                "allocated_amount_minor": 100_000,
+            },
+            "loan": {"title": "Direct", "interest_rate_percent": "9.50", **snapshot_part},
+            "borrower": {"legal_name": "Borrower AG"},
+        },
+    )
+    summary = documents_services._investment_summary(cast(Any, acceptance))
+    assert summary is not None
+    assert dict(summary[1])["Late-payment interest"] == (
+        "0.05% per day on overdue amounts; investors receive 80.00% of it"
+    )

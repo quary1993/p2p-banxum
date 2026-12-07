@@ -38,6 +38,7 @@ from backend.apps.platform_core.domain.access import (
     user_can_access_financial_features as platform_user_can_access_financial_features,
 )
 from backend.apps.platform_core.domain.actors import ActorRef
+from backend.apps.platform_core.domain.countries import country_name
 from backend.apps.platform_core.domain.time import now_utc
 from backend.apps.platform_core.services.audit import AuditCommand, record_audit_event
 from backend.apps.platform_core.services.events import (
@@ -1157,6 +1158,48 @@ def _activate_user_after_kyc_approval(case: KycVerificationCase, actor: ActorRef
             metadata={"kyc_case_id": str(case.id)},
         )
     )
+    # Investor GTC v3.37 clause 1.3 (2026-12-07): the admission is Garanta's event of the
+    # contract formation; the Agreement takes effect at the later of it and the acceptance.
+    import_module("backend.apps.documents.formation").record_contract_formation(
+        user=user,
+        admitted_at=now_utc(),
+        admission_actor=actor,
+        admission_reference=f"KYC case {case.id}",
+        party=_formation_party(case, user),
+    )
+
+
+def _formation_party(case: KycVerificationCase, user: Any) -> dict[str, str]:
+    """The verified party particulars of the Investor GTC (Party 2) at admission."""
+    company = str(getattr(user, "account_type", "")) == "legal_entity_lender_representative"
+    address = str(case.verified_address or "").strip()
+    last_part = address.replace("\n", ",").split(",")[-1] if address else ""
+    country = country_name(last_part)
+    person = str(case.verified_full_name or "").strip()
+    party = {
+        "category": "Legal entity" if company else "Natural person",
+        "full_name": person,
+        "birth_date_or_registration": (
+            case.verified_birth_date.strftime("%d.%m.%Y") if case.verified_birth_date else ""
+        ),
+        "address": address,
+        "country": country,
+        "representative": "Not applicable",
+        "accepting_person": "The investor personally",
+    }
+    if company:
+        # Corporate KYB is offline. The representative's identity is not company evidence.
+        party.update(
+            {
+                "full_name": "",
+                "birth_date_or_registration": "",
+                "address": "",
+                "country": "",
+                "representative": person,
+                "accepting_person": person,
+            }
+        )
+    return {key: value for key, value in party.items() if value}
 
 
 def _admin_ops_services() -> Any:

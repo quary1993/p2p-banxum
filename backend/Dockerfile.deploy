@@ -3,6 +3,10 @@ FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
 
 WORKDIR /app
 
+# Public fonts for investor names and addresses outside the PDF standard fonts.
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-noto-core fonts-noto-cjk \
+    && rm -rf /var/lib/apt/lists/*
+
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 ENV UV_LINK_MODE=copy
@@ -19,13 +23,20 @@ RUN uv sync --python 3.12 --no-dev --frozen
 # (see also .dockerignore).
 COPY backend/ ./backend/
 COPY --chmod=0644 docs/legal/platform-terms-of-use/manifest.json docs/legal/platform-terms-of-use/body.md docs/legal/platform-terms-of-use/Platform_Terms_of_Use_v2.4.pdf ./docs/legal/platform-terms-of-use/
+COPY --chmod=0644 docs/legal/investor-gtc/manifest.json docs/legal/investor-gtc/body.md docs/legal/investor-gtc/Investor_GTC_v3.37.pdf ./docs/legal/investor-gtc/
 
 RUN find /app/backend -type d -exec chmod 0755 {} + \
     && find /app/backend -type f -exec chmod 0644 {} + \
+    && find /app/docs -type d -exec chmod 0755 {} + \
     && mkdir -p /app/staticfiles /app/backend/media /app/tmp \
     && chown -R banxum:banxum /app/staticfiles /app/backend/media /app/tmp
 
 USER banxum
+
+RUN test -r docs/legal/platform-terms-of-use/Platform_Terms_of_Use_v2.4.pdf \
+    && test -r docs/legal/investor-gtc/Investor_GTC_v3.37.pdf \
+    && test -r docs/legal/investor-gtc/manifest.json \
+    && test -r docs/legal/investor-gtc/body.md
 
 EXPOSE 8000
 

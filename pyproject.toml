@@ -12,6 +12,8 @@ dependencies = [
   "django-storages>=1.14,<2",
   "djangorestframework>=3.18.2,<3.19",
   "drf-spectacular>=0.28,<0.29",
+  "fpdf2>=2.9,<3",
+  "fonttools>=4.61,<5",
   "gunicorn>=23,<24",
   "maxminddb>=2.6,<3",
   "pillow>=13,<14",
@@ -19,6 +21,7 @@ dependencies = [
   "pydantic>=2.11,<3",
   "redis>=6,<7",
   "structlog>=25,<26",
+  "uharfbuzz>=0.50,<1",
   "whitenoise>=6.9,<7",
 ]
 

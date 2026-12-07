@@ -300,6 +300,46 @@ test("Transactions filter on the server by type, currency, search and period, an
   expect(within(detail).getByRole("link", { name: "View loan" })).toHaveAttribute("href", "/marketplace/11111111-1111-4111-8111-111111111111");
 }, 30_000);
 
+test("The details of an investment show the IAA reference and the Assignment Effective Time (Investor GTC 9.5)", async () => {
+  server.use(
+    ...walletHandlers(),
+    http.get("*/api/v1/investor/portal/transactions/", () =>
+      HttpResponse.json({
+        entries: [
+          {
+            id: "ord-9:ev-9",
+            activity_type: "primary_investment",
+            occurred_at: "2026-12-01T10:00:00Z",
+            direction: "out",
+            title: "Investment",
+            amount_minor: 100_000,
+            currency: "CHF",
+            status: "closed_invested",
+            loan_id: "11111111-1111-4111-8111-111111111111",
+            loan_title: "Wine cellar expansion",
+            metadata: { order_id: "ord-9", reason: "", iaa_reference: "acceptance-123", assignment_effective_at: "2026-12-01T10:00:00Z" },
+            group: "investment",
+            available_after_minor: 0
+          }
+        ],
+        total: 1,
+        offset: 0,
+        next_offset: null,
+        currencies: ["CHF"],
+        groups: ["investment"],
+        years: [2026],
+        summary: [{ currency: "CHF", deposited_minor: 0, invested_minor: 100_000, credited_minor: 0, withdrawn_minor: 0 }]
+      })
+    )
+  );
+  renderLiveApp(App, "/transactions");
+  const table = await screen.findByRole("table", {}, { timeout: 5000 });
+  fireEvent.click(within(table).getByRole("button", { name: /Wine cellar expansion/ }));
+  const detail = screen.getByRole("dialog");
+  expect(within(detail).getByText("IAA reference").nextSibling).toHaveTextContent("acceptance-123");
+  expect(within(detail).getByText("Assignment Effective Time").nextSibling).toHaveTextContent("2026");
+}, 30_000);
+
 test("Transactions show the server's summary, load more pages and save the server's CSV", async () => {
   const exports: URLSearchParams[] = [];
   server.use(

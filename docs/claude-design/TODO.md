@@ -995,3 +995,18 @@ Before launch, Claude Design should produce or implement:
 - Current first-version behavior: the footer legal row is Risk information, Terms of use, Investor terms, Fee schedule, Privacy policy, Imprint, Cookie settings (the design has Risk, Terms, Privacy). The legal page title is the document's own title; the version line and "Valid from" are removed (owner decision: users see the title only); Print and Download PDF stay. Registration has a third box for the Platform Terms of Use, between the general terms and the risks.
 - Required design review: the longer footer legal row on a phone; the place of the Terms of Use box; the "Other documents" list with eight entries.
 - Priority: normal.
+
+## 2026-12-07: Cookie Settings List And One Privacy & Cookie Page
+
+- Screen or component: cookie notice and Cookie settings (`site/u33/PublicShell.tsx`, `site/cookieInventory.ts`), footer legal row, imprint, investor area footer (`portal/shell/PortalShell.tsx`).
+- Current first-version behavior: Cookie settings has "See all cookies and site data" (a list by group: name, purpose, how long it is kept; set by Banxum); the panel scrolls when the list is open. The banner links the Privacy & Cookie Notice (section 7). The footer says "Privacy & cookies"; there is no cookie policy page (`/legal/cookies` opens section 7 of the notice). The investor area footer has "Cookie settings" (it opens the public page with the settings open). The imprint has a "Credits" section (DB-IP).
+- Required design review: the list inside the cookie panel on a phone; the place of "Cookie settings" in the investor area footer.
+- Priority: normal.
+
+## 2026-12-07: Investor GTC v3.37 (Tax Residence, Swiss-Only Projects, Transactions, Add Funds)
+
+- Screen or component: Profile & Settings > Declarations (`DeclarationsTab.tsx`), the project page (`OpportunityScreen.tsx`), Review & sign (`ComplianceBlockNotice`), Transactions details (`TransactionsScreen.tsx`), Add funds (`AddFundsDialog.tsx`), legal pages (`Legal.tsx`).
+- Current first-version behavior: a last question "Country of tax residence" (a select with the registration countries and "Another country"). A Swiss-only project shows a short line under the amount ("Open only to investors whose tax residence is Switzerland (security on Swiss real estate)."), and Review & sign shows the server's text with a link to Declarations when the investor may not invest. The details of an Investment entry show "IAA reference" and "Assignment Effective Time". Add funds says "Transfer only from a bank account in your own name." The GTC page keeps the clause numbers of the document, and its unnumbered parts show no number.
+- Required design review: the place of the tax residence question; a designed badge for Swiss-only projects on the cards; the two new rows in the transaction details on a phone.
+- Priority: normal.
+- Follow-up (2026-12-08, important): verify the Swiss-only notice and disabled purchase button on phone and desktop for a resale buyer with no tax residence or a non-Swiss tax residence.

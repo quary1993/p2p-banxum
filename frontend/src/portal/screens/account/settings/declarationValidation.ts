@@ -17,6 +17,7 @@ export type DeclarationAnswers = {
   pep_function: string;
   pep_country: string;
   yearly_volume_band: string;
+  tax_residence_country: string;
   company_name: string;
   representative_name: string;
   representative_authority: string;
@@ -41,7 +42,8 @@ export const DECLARATION_FIELD_ORDER: readonly DeclarationField[] = [
   "pep_relation",
   "pep_function",
   "pep_country",
-  "yearly_volume_band"
+  "yearly_volume_band",
+  "tax_residence_country"
 ];
 
 // English texts (the keys of t()); the first group is word for word the server's text.
@@ -59,7 +61,8 @@ const REQUIRED: Record<DeclarationField, string> = {
   pep_relation: "Enter the relation of this person to you.",
   pep_function: "Enter the function of this person.",
   pep_country: "Enter the country of this function.",
-  yearly_volume_band: "Choose your expected yearly investment volume."
+  yearly_volume_band: "Choose your expected yearly investment volume.",
+  tax_residence_country: "Choose your country of tax residence."
 };
 
 /** The server has one text for the four PEP details; it belongs to the first empty one. */
@@ -91,6 +94,7 @@ export function declarationErrors(form: DeclarationAnswers): DeclarationErrors {
     need("pep_country", empty(form.pep_country));
   }
   need("yearly_volume_band", empty(form.yearly_volume_band));
+  need("tax_residence_country", empty(form.tax_residence_country));
   return errors;
 }
 

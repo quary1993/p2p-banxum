@@ -458,6 +458,7 @@ def test_full_primary_path_with_both_gates_on(admin_user: Model, settings: Any) 
                 "sources_of_funds": ["salary"],
                 "pep_status": "no",
                 "yearly_volume_band": "10k_50k",
+                "tax_residence_country": "CH",
             },
         )
     )
@@ -476,3 +477,72 @@ def test_full_primary_path_with_both_gates_on(admin_user: Model, settings: Any) 
         )
     )
     assert str(allocated.status) in {"balance_allocated", "partially_allocated"}
+
+
+def test_a_swiss_real_property_loan_takes_only_swiss_tax_residents(
+    admin_user: Model, settings: Any
+) -> None:
+    """Investor GTC v3.37 clause 22.2 (owner decision 2026-12-07): no exceptions in v1."""
+    settings.COMPLIANCE_DECLARATIONS_REQUIRED = True
+    primary: Any = import_module("backend.apps.marketplace_primary.services")
+    helpers: Any = import_module("backend.apps.marketplace_primary.tests.test_primary_marketplace")
+    declarations: Any = import_module("backend.apps.kyc_compliance.declarations")
+    loan_services: Any = import_module("backend.apps.loans.services")
+    loan, security, documents = _loan_with_documents(admin_user)
+    _verify(security, documents)
+    loan_services.update_loan(
+        loan_services.UpdateLoanCommand(
+            actor=admin_user, loan_id=str(loan.pk), swiss_tax_residents_only=True
+        )
+    )
+    publish_loan(PublishLoanCommand(actor=admin_user, loan_id=str(loan.pk)))
+    loan.refresh_from_db()
+    assert loan.swiss_tax_residents_only is True
+    with pytest.raises(loan_services.LoanValidationError, match="Swiss tax residents only"):
+        loan_services.update_loan(
+            loan_services.UpdateLoanCommand(
+                actor=admin_user, loan_id=str(loan.pk), swiss_tax_residents_only=False
+            )
+        )
+
+    investor = cast(
+        Model,
+        get_user_model().objects.create_user(
+            email="swiss-tax@example.test",
+            full_name="Swiss Tax",
+            account_type="natural_person_lender",
+            status="active",
+        ),
+    )
+    helpers._approve_financial_access(investor)
+    helpers._declare_deposit(admin_user, investor, amount_minor=10_000_00, idempotency_key="st")
+    declaration = {
+        "beneficial_owner_is_self": True,
+        "sources_of_funds": ["salary"],
+        "pep_status": "no",
+        "yearly_volume_band": "10k_50k",
+    }
+    with pytest.raises(roles.DeclarationError, match="country of tax residence"):
+        roles.validate_declaration(declaration)
+    # "Another country" (outside the form's list) is stored as "XX".
+    other = roles.validate_declaration({**declaration, "tax_residence_country": "XX"})
+    assert other.tax_residence_country == "XX"
+    declarations.submit_declaration(
+        declarations.SubmitDeclarationCommand(
+            actor=investor, data={**declaration, "tax_residence_country": "Germany"}
+        )
+    )
+    command = primary.CreatePrimaryInvestmentOrderCommand(
+        actor=investor, loan_id=str(loan.pk), amount_minor=1_000_00, idempotency_key="st-order"
+    )
+    with pytest.raises(primary.MarketplacePrimaryValidationError, match="tax residence is"):
+        primary.create_primary_investment_order(command)
+    assert declarations.tax_residence_country(investor) == "DE"
+
+    declarations.submit_declaration(
+        declarations.SubmitDeclarationCommand(
+            actor=investor, data={**declaration, "tax_residence_country": "CH"}
+        )
+    )
+    order = primary.create_primary_investment_order(command)
+    assert order.loan_id == loan.pk

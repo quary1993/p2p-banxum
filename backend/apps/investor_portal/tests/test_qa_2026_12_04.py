@@ -16,6 +16,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
+from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.db.models import Model
 
@@ -144,6 +145,21 @@ def test_a_subscription_shows_the_price_it_reserved_and_one_investment_row(
     assert investments[0]["amount_minor"] == price
     assert investments[0]["metadata"]["accrued_interest_minor"] == accrued
     assert page["summary"][0]["invested_minor"] == price
+    # Investor GTC v3.37 clause 9.5: the Closing debit shows the IAA reference and the
+    # Assignment Effective Time.
+    closed_order = apps.get_model("marketplace_primary", "PrimaryInvestmentOrder").objects.get(
+        pk=order["id"]
+    )
+    closing_event = apps.get_model(
+        "marketplace_primary", "PrimaryInvestmentOrderEvent"
+    ).objects.get(order_id=closed_order.pk, event_type="closed_invested")
+    holding = apps.get_model("holdings", "InvestorLoanHolding").objects.get(
+        pk=closing_event.metadata["holding_id"]
+    )
+    assert investments[0]["metadata"]["iaa_reference"] == str(closed_order.document_acceptance_id)
+    assert investments[0]["metadata"]["assignment_effective_at"] == (
+        holding.assignment_effective_at.isoformat()
+    )
 
 
 @pytest.mark.django_db

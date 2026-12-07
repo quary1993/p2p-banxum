@@ -37,6 +37,8 @@ beforeEach(() => {
 function directLoan(overrides: Record<string, unknown> = {}) {
   return {
     ...getV1MarketplacePrimaryLoansRetrieveResponseMock(),
+    // The generated mock picks this flag at random; Investor GTC 22.2 tests set it on purpose.
+    swiss_tax_residents_only: false,
     loan_id: LOAN_ID,
     product_type: "direct_loan",
     investment_flow: "primary_order",
@@ -483,6 +485,7 @@ test("Review & sign opens missing declarations and enables confirmation after an
   const pep = within(form).getByRole("group", { name: /politically exposed person/ });
   fireEvent.click(within(pep).getByRole("radio", { name: "No" }));
   fireEvent.change(within(form).getByRole("combobox", { name: "Expected yearly investment volume" }), { target: { value: "10k_50k" } });
+  fireEvent.change(within(form).getByRole("combobox", { name: "Country of tax residence" }), { target: { value: "CH" } });
   fireEvent.click(within(form).getByRole("button", { name: "Save declarations" }));
   expect(await screen.findByText("Your declarations are saved.", {}, SERVER_WAIT)).toBeInTheDocument();
   window.history.back();
@@ -527,6 +530,29 @@ test("audit S7-7: an unknown block reason from the server also pauses the invest
   await applyAmount("1500");
   acceptBoth();
   expect(await screen.findByText("New investments are paused for a check.", {}, SERVER_WAIT)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Confirm investment" })).toBeDisabled();
+}, 30_000);
+
+test("Investor GTC 22.2: a Swiss-only project pauses the investment for an investor who is not a Swiss tax resident", async () => {
+  const status = (country: string) => ({
+    declaration: { id: "d1", version: 1, tax_residence_country: country },
+    review_open: false,
+    review_status: null,
+    review_message: "",
+    reverification_due_date: null,
+    declaration_subject: "person",
+    investment_block: null,
+    investment_block_message: ""
+  });
+  server.use(
+    http.get("*/api/v1/kyc/declarations/", () => HttpResponse.json(status("DE"))),
+    ...investorShellHandlers(calls),
+    ...primaryOrderHandlers({ ...directLoan(), swiss_tax_residents_only: true }, () => ({}))
+  );
+  renderLiveApp(App, `/marketplace/${LOAN_ID}/invest`);
+  await applyAmount("1500");
+  acceptBoth();
+  expect(await screen.findByText(/open only to investors whose tax residence is Switzerland, because its security is Swiss real estate/, {}, SERVER_WAIT)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Confirm investment" })).toBeDisabled();
 }, 30_000);
 

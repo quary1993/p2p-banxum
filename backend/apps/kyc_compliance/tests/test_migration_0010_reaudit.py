@@ -14,6 +14,8 @@ from django.contrib.auth import get_user_model
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 
+from backend.tests.migrations import restore_current_schema
+
 BEFORE = ("kyc_compliance", "0009_recovery_identity_check")
 AFTER = ("kyc_compliance", "0010_review_history_and_unique_rows")
 
@@ -86,4 +88,4 @@ def test_migration_0010_merges_duplicate_reviews_and_dates() -> None:
         assert dates.objects.get(id=newer_date.id).replaced_at is None
         assert dates.objects.get(id=older_date.id).replaced_at is not None
     finally:
-        _migrate(("kyc_compliance", "0010_review_history_and_unique_rows"))
+        restore_current_schema()

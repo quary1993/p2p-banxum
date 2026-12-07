@@ -56,6 +56,19 @@ const published = {
     published_at: "2026-12-07T10:00:00Z",
     has_official_pdf: true
   },
+  privacy_notice: {
+    id: "44444444-4444-4444-8444-444444444444",
+    category: "privacy_notice",
+    template_key: "default",
+    language: "en",
+    version_number: 1,
+    title: "BANXUM Platform - Privacy & Cookie Notice",
+    body: "# 1. Controller, scope and contact\n\n1.1 Garanta is the controller.\n\n# 7. Cookies and similar technologies\n\n7.1 This Section forms the Cookie Notice; no separate Cookie Policy applies.\n\n| Category | Purpose | User choice |\n| --- | --- | --- |\n| Strictly necessary | Secure sessions | Enabled as necessary |",
+    checkbox_labels: [],
+    content_hash: "jkl",
+    published_at: "2026-12-07T10:00:00Z",
+    has_official_pdf: true
+  },
   primary_market_investment: {
     id: "22222222-2222-4222-8222-222222222222",
     category: "primary_market_investment",
@@ -82,6 +95,7 @@ beforeEach(() => {
       templateRequests.push(category);
       if (category === "registration") return HttpResponse.json(published.registration);
       if (category === "platform_terms_of_use") return HttpResponse.json(published.platform_terms_of_use);
+      if (category === "privacy_notice") return HttpResponse.json(published.privacy_notice);
       if (category === "primary_market_investment") return HttpResponse.json(published.primary_market_investment);
       if (category === "secondary_market_purchase") return HttpResponse.json({ detail: "Server error." }, { status: 500 });
       return HttpResponse.json({ detail: "No published template." }, { status: 404 });
@@ -130,7 +144,8 @@ function otherDocuments() {
 // The pages show the document's title, never a version or a date.
 test("terms shows the Platform Terms of Use and /legal/registration the investors' general terms", async () => {
   const terms = renderSite("/legal/terms");
-  expect(await screen.findByRole("heading", { level: 2, name: "1. Operator and purpose" })).toBeInTheDocument();
+  // The page numbers the sections itself: "1. Operator and purpose" shows as "Operator and purpose".
+  expect(await screen.findByRole("heading", { level: 2, name: "Operator and purpose" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { level: 1, name: "BANXUM Platform - Terms of Use" })).toBeInTheDocument();
   expect(document.title).toBe("BANXUM Platform - Terms of Use · Banxum");
   expect(otherDocuments()).not.toContain("Terms of use");
@@ -169,6 +184,20 @@ test("terms shows the Platform Terms of Use and /legal/registration the investor
   expect(await screen.findByText("Outline. The full text follows from the lawyers.")).toBeInTheDocument();
   expect(screen.getByRole("heading", { level: 1, name: "Fee schedule" })).toBeInTheDocument();
   expect(templateRequests).toContain("fee_schedule");
+});
+
+// 2026-12-07: /legal/privacy shows the published Privacy & Cookie Notice (read only: no
+// checkbox); /legal/cookies leads to its cookies section.
+test("privacy shows the published Privacy & Cookie Notice with its cookies section", async () => {
+  renderSite("/legal/cookies");
+  expect(await screen.findByRole("heading", { level: 2, name: "7. Cookies and similar technologies" })).toBeInTheDocument();
+  expect(window.location.pathname).toBe("/legal/privacy");
+  expect(screen.getByRole("heading", { level: 1, name: "BANXUM Platform - Privacy & Cookie Notice" })).toBeInTheDocument();
+  expect(document.getElementById("privacy-section-2")).toHaveTextContent("7. Cookies and similar technologies");
+  expect(screen.getByRole("table")).toHaveClass("site-table");
+  expect(screen.queryByRole("heading", { name: "You will be asked to confirm" })).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Download PDF" })).toBeInTheDocument();
+  expect(templateRequests).toContain("privacy_notice");
 });
 
 test("the PDF of a published template downloads from the meta line", async () => {
