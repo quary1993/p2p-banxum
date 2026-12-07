@@ -2823,6 +2823,28 @@ def _acceptance_pdf_bytes(
     rendered_body: str,
 ) -> bytes:
     document_title = acceptance.template_version.title
+    if (
+        acceptance.category == DocumentCategory.REGISTRATION
+        and "{{formation." in acceptance.template_version.body
+    ):
+        # Standard PDF fonts cannot print every verified name. Never substitute a question mark.
+        try:
+            (document_title + rendered_body).encode("cp1252")
+        except UnicodeEncodeError:
+            from backend.apps.documents.formation_pdf import render_unicode_agreement
+
+            try:
+                return render_unicode_agreement(
+                    title=document_title,
+                    body=rendered_body,
+                    reference=str(acceptance.pk),
+                    source_hash=acceptance.template_hash,
+                    labels=list(acceptance.accepted_checkbox_labels),
+                )
+            except ValueError as exc:
+                raise DocumentValidationError(
+                    "The individual contract could not be printed with the verified characters."
+                ) from exc
     body_pages, toc_entries = _render_acceptance_body_pages(
         acceptance=acceptance,
         rendered_body=rendered_body,

@@ -74,4 +74,8 @@ and Garanta admits the account (the KYC approval by Didit or by compliance). The
 both events, the Contract Effective Time, the verified party particulars and the reference
 `GTC/<Account ID>/v3.37/<acceptance>`. Documents > the GTC then gives the filled-in copy as a
 PDF. Before admission the copy says "Pending" for Garanta's events. "Download PDF" on the public
-page gives the blank official PDF.
+page gives the blank official PDF. Downloads after admission return the archived PDF, not a
+new rendering. The personal copy uses embedded Unicode fonts when the standard PDF fonts
+cannot print the verified name or address. Do not transliterate a name or replace its letters.
+The image includes Noto fonts for additional scripts. For a local installation outside Docker,
+`BANXUM_DOCUMENT_FONT_DIR` can point to an additional directory of Noto fonts.

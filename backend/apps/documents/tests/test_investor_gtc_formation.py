@@ -227,6 +227,43 @@ def test_an_account_without_a_gtc_acceptance_records_no_formation(
     assert not ContractFormationRecord.objects.filter(user_id=investor.pk).exists()
 
 
+def test_archived_pdf_prints_the_verified_name_without_substitution(
+    gtc: DocumentTemplateVersion,
+) -> None:
+    investor = _investor()
+    acceptance = _accept(investor, gtc)
+    verified = "Ștefan Țepeș"
+    case = KycVerificationCase.objects.create(
+        user_id=investor.pk,
+        subject_reference=f"user:{investor.pk}",
+        workflow_id="wf",
+        vendor_data=f"user:{investor.pk}",
+        provider_environment="test",
+        status="approved",
+        verified_full_name=verified,
+        verified_address="Strada Școlii, București, Romania",
+        verified_birth_date=date(1980, 3, 5),
+    )
+    kyc_services._activate_user_after_kyc_approval(case, ActorRef.system())
+    record = ContractFormationRecord.objects.get(user_id=investor.pk)
+    pages = PdfReader(io.BytesIO(bytes(record.issued_pdf))).pages
+    printed = "\n".join(page.extract_text() for page in pages)
+    for expected in [
+        verified,
+        "Strada Școlii",
+        "28.5",
+        record.reference,
+        "Contract Effective Time",
+        acceptance.template_hash,
+    ]:
+        assert expected in printed
+    assert "?tefan" not in printed
+    downloaded = render_document_acceptance_artifact(
+        RenderDocumentAcceptanceArtifactCommand(actor=investor, acceptance_id=str(acceptance.id))
+    )
+    assert base64.b64decode(downloaded.content) == bytes(record.issued_pdf)
+
+
 def test_missing_residence_or_legal_name_is_not_inferred(gtc: DocumentTemplateVersion) -> None:
     investor = _investor()
     acceptance = _accept(investor, gtc)
