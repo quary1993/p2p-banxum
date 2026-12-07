@@ -2734,7 +2734,7 @@ QA findings of 4 December 2026 (15 findings of the QA team and a second agent; b
 - Documents: the worker of the PDF reader is built with the extension `.js` (nginx has no MIME type for `.mjs`, so the browser refused it and no document opened); nginx also sends `.mjs` files of the build as JavaScript. The accepted terms of a resale listing and purchase show the loan, the currency, the price, the fee and the acceptance time.
 - Admin: a task shows its assignee (list and task), "Assign to me" and "Remove assignee" save at once, and the history names the assignee and who made each change (`assigned_admin_name`, `actor_name`; API schema changed). The Coming soon form accepts a draft Loan Originator offer, as the server rule (Q17).
 - Rejected: the disbursement fee above 10% (PAY-DEC-006 is enforced by the server and by the form, with and without an override; a test has the QA numbers).
-- Open, waits for the owner: the cent fractions of an interest distribution (18.6, Q07 / F13 B). The engine works as decided: the fractions stay with each investor and are paid later. No code changed.
+- Open, waits for the owner: the cent fractions of an interest distribution (18.6, Q07 / F13 B). The engine works as decided: the fractions stay with each investor and are paid later. No code changed. Closed 2026-12-07 by the owner: no change (see the owner decisions of 7 December 2026).
 
 QA findings of 4 December 2026, second list (8 findings; same branch):
 
@@ -2766,6 +2766,13 @@ QA findings of 7 December 2026 (4 findings; branch `fix/qa-dec7`, on `main` f420
 - PDF reader (investor area): at a zoom above 100% the page scrolls to every edge, horizontally and vertically. The pages were centred flex items; a page wider than the box overflowed on both sides and its left part could not be reached. The pages now start at the left edge and centre with auto margins; the page box fits in the window, so the toolbar and the buttons stay in view.
 - Create report: the From and To pickers stay month pickers (the design's month range, 18.3). A note under them says that a report uses whole months (first day of the start month to the last day of the end month, today for the current month) and names the exact days of the report.
 - Notification bell: unread is a filled green dot in both themes (the dark theme painted it near-black); "all read" is an outlined ring that is clearly visible (before, an almost invisible grey circle). "Clear" in the bell menu removes the listed notifications and sets the unread count to 0 (`POST /investor/portal/notifications/clear/`). The messages, emails and read receipts stay as communication evidence: an append-only `NotificationClearMark` (communications 0007) leaves every message up to an outbox number out of the list and the count; a later notification is listed and unread. The QA dataset reset clears the list of every investor (`cleared_notification_lists` in its summary), so the QA users start the seed with 0 notifications; rebuild the staging seed to apply it. The list and the count update without a page reload (the bell asks again every minute while the tab is visible, and at once after Mark read, Mark all as read and Clear).
+
+Owner decisions of 7 December 2026 (open QA questions; same branch; `plan/22_u33_redesign_decisions.md`):
+
+- Cent fractions of an interest distribution: closed, no change. The F13 B rule stays, and the payment preview and result get no extra line.
+- Borrower success fee: "Create loan draft" has "Borrower success fee (%)", standard 2% (before, every new loan got the server default of 2% and the console could not set or show it before the payout). "Edit loan" shows it; it can change while the loan is a draft and is read-only after publication. The form accepts 0% to 10% with at most 2 decimals (for example 2 or 2.5) and stops the save with a message for another value. Edit sends the fee only when it changed. A stored fee outside the form range does not stop other changes. No server change: the loan record keeps 0% to 100% ("the admin knows the limit"), and the disbursement keeps its 0% to 10% check (PAY-DEC-006). Tests: `AdminEditForms.test.tsx`.
+- Resale rate of a Loan Originator claim: kept as it is.
+- Swiss UID change while a financing is open: already settled on `main` (commit a210131).
 
 #### 18.11 States without an HTML reference and kept public pages (Q23, Q24)
 

@@ -4842,6 +4842,19 @@ function penaltyShareBps(value: string): number | undefined {
   return bps <= 10_000 ? bps : undefined;
 }
 
+// QA 2026-12-07 (owner decision): the borrower success fee of a direct loan (PAY-DEC-006), set in
+// the console from 0% to 10% (the limit of the payout), at most 2 decimals; default 2%.
+const SUCCESS_FEE_MAX_BPS = 1_000;
+
+function successFeeBps(value: string): number | undefined {
+  const parts = /^(\d{1,2})(?:[.,](\d{1,2}))?$/.exec(value.trim());
+  if (!parts) return undefined;
+  const bps = Number(parts[1] + (parts[2] ?? "").padEnd(2, "0"));
+  return bps <= SUCCESS_FEE_MAX_BPS ? bps : undefined;
+}
+
+const SUCCESS_FEE_ERROR = "The borrower success fee must be between 0% and 10%, with at most 2 decimals (for example 2 or 2.5).";
+
 function loanEngineTermsError(grace: string, rate: string, shareBps: number | undefined) {
   if (!/^\d+$/.test(grace.trim()) || Number(grace) > 30) return "Grace must be between 0 and 30 business days.";
   if (!/^\d+(\.\d{1,4})?$/.test(rate.trim())) return "Penalty X must be a number with at most 4 decimals, for example 0.05.";
@@ -4885,7 +4898,9 @@ function LoanCreateForm({ defaultBorrowerId, onCreated }: { defaultBorrowerId: s
   const [penaltyRate, setPenaltyRate] = useState("0.05");
   const [penaltyInvestorSharePercent, setPenaltyInvestorSharePercent] = useState("100");
   const shareBps = penaltyShareBps(penaltyInvestorSharePercent);
-  const engineTermsError = loanEngineTermsError(graceDays, penaltyRate, shareBps);
+  const [successFeePercent, setSuccessFeePercent] = useState("2");
+  const feeBps = successFeeBps(successFeePercent);
+  const engineTermsError = loanEngineTermsError(graceDays, penaltyRate, shareBps) || (feeBps === undefined ? SUCCESS_FEE_ERROR : "");
   const [customRows, setCustomRows] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | undefined>();
@@ -4905,7 +4920,7 @@ function LoanCreateForm({ defaultBorrowerId, onCreated }: { defaultBorrowerId: s
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (engineTermsError || shareBps === undefined) return;
+    if (engineTermsError || shareBps === undefined || feeBps === undefined) return;
     const data: LoanCreateRequest = {
       borrower_id: borrowerId,
       title,
@@ -4928,6 +4943,7 @@ function LoanCreateForm({ defaultBorrowerId, onCreated }: { defaultBorrowerId: s
       grace_business_days: intValue(graceDays),
       penalty_daily_rate_percent: penaltyRate.trim(),
       penalty_investor_share_bps: shareBps,
+      borrower_success_fee_bps: feeBps,
       ...(repaymentType === RepaymentTypeEnum.custom_schedule
         ? { manual_schedule_rows: parseCustomScheduleRows(customRows) }
         : {})
@@ -4977,6 +4993,7 @@ function LoanCreateForm({ defaultBorrowerId, onCreated }: { defaultBorrowerId: s
           <TextInput integer hint="Moves every due date forward by this many business days (standard 0)." label="Grace business days" onChange={setGraceDays} value={graceDays} />
           <TextInput hint="Daily rate from the contract, for example 0.05 (% per day)." label="Penalty X (% per day)" onChange={setPenaltyRate} value={penaltyRate} />
           <TextInput hint="The rest of penalty X goes to Garanta." label="Investors' share of penalty X (%)" onChange={setPenaltyInvestorSharePercent} value={penaltyInvestorSharePercent} />
+          <TextInput hint="Taken from the payout to the borrower and booked as revenue (PAY-DEC-006). 0% to 10%; standard 2%." label="Borrower success fee (%)" onChange={setSuccessFeePercent} value={successFeePercent} />
           <TextInput hint="Last inclusive subscription date; at most 50 days including today. Funding resolves automatically using the published minimum." label="Funding deadline" onChange={setFundingDeadline} type="date" value={fundingDeadline} />
           <TextInput
             integer
@@ -5055,7 +5072,15 @@ function LoanEditForm({ loan, onSaved }: { loan: Loan; onSaved?: () => void }) {
     decimalText(String((loan.penalty_investor_share_bps ?? 10_000) / 100))
   );
   const shareBps = penaltyShareBps(penaltyInvestorSharePercent);
-  const engineTermsError = engineLoan && draft ? loanEngineTermsError(graceDays, penaltyRate, shareBps) : "";
+  // QA 2026-12-07: the borrower success fee, editable while the loan is a draft.
+  // A stored fee outside the form range (the server accepts up to 100%) does not stop other changes.
+  const storedFeePercent = decimalText(String(loan.borrower_success_fee_bps / 100));
+  const [successFeePercent, setSuccessFeePercent] = useState(storedFeePercent);
+  const feeBps = successFeeBps(successFeePercent);
+  const feeEdited = draft && successFeePercent.trim() !== storedFeePercent;
+  const engineTermsError =
+    (engineLoan && draft ? loanEngineTermsError(graceDays, penaltyRate, shareBps) : "") ||
+    (feeEdited && feeBps === undefined ? SUCCESS_FEE_ERROR : "");
   const [investorMessage, setInvestorMessage] = useState("");
   const [note, setNote] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
@@ -5110,6 +5135,7 @@ function LoanEditForm({ loan, onSaved }: { loan: Loan; onSaved?: () => void }) {
             penalty_investor_share_bps: shareBps
           }
         : {}),
+      ...(feeEdited && feeBps !== undefined && feeBps !== loan.borrower_success_fee_bps ? { borrower_success_fee_bps: feeBps } : {}),
       collateral_type: collateralType,
       collateral_value_minor: intValue(collateralValue),
       risk_rating: riskRating,
@@ -5182,6 +5208,17 @@ function LoanEditForm({ loan, onSaved }: { loan: Loan; onSaved?: () => void }) {
             onChange={setMinimumSubscriptionBps}
             readOnly={loan.status !== "draft"}
             value={minimumSubscriptionBps}
+          />
+          <TextInput
+            hint={
+              draft
+                ? "Taken from the payout to the borrower and booked as revenue (PAY-DEC-006). 0% to 10%; standard 2%. Editable until publication."
+                : "Frozen at publication. The payout uses this fee by default."
+            }
+            label="Borrower success fee (%)"
+            onChange={setSuccessFeePercent}
+            readOnly={!draft}
+            value={successFeePercent}
           />
           {engineLoan ? (
             <>

@@ -1150,3 +1150,16 @@ Choices made in this step:
 - Vlad chose "upload per LO claim": proof documents are stored per loan (`loans.LoanDocument`), not per borrower, because a Loan Originator claim has no borrower record. Direct loans can use both the borrower documents and the loan documents.
 - The manual check stays the control until a malware scanner exists (G-1). The check is recorded with the admin, the time and a note, and the proof screens list only checked files.
 - During a migration the API is unavailable for a short time (about 20 seconds in the rehearsal), because this release removes old columns and the old code must not run on the new schema.
+
+### Owner Decisions Of 2026-12-07 (Open QA Questions)
+
+Asked and answered in the session of 2026-12-07; details in `IMPLEMENTATION_PLAN.md` 18.11 ("QA findings of 7 December 2026").
+
+| Question | Decision |
+| --- | --- |
+| Cent fractions of an interest distribution (18.6, Q07 / F13 B) | Closed, no change. The fractions stay with each investor until they make a whole cent (F13 B). The payment preview and result get no "cent fractions" line. |
+| Limit of the borrower success fee on Create and Edit | No server change. The server keeps 0% to 100% for the loan record; the disbursement keeps its 0% to 10% check (PAY-DEC-006). The admin knows the limit. |
+| Borrower success fee in the console | Added. "Borrower success fee (%)" in "Create loan draft" (standard 2%) and in "Edit loan". The form accepts 0% to 10% with at most 2 decimals. It can change while the loan is a draft and is read-only after publication. |
+| Resale rate of a Loan Originator claim | Kept as it is. No change. |
+| Swiss UID change while a financing is open | Already settled on `main` (commit a210131, QA third list of 2026-12-04). No new change. |
+

@@ -80,6 +80,7 @@ const storedLoan = {
   collateral_type: "real_estate",
   collateral_value_minor: 6_000_000,
   risk_rating: "BBB",
+  borrower_success_fee_bps: 200,
   loan_start_date: "2026-04-30",
   first_payment_date: "2026-07-30",
   funding_deadline: "2026-04-15",
@@ -281,6 +282,61 @@ test("Edit shows the 18.6 terms of a loan draft and sends a changed frequency", 
   });
 }, 30_000);
 
+// QA 2026-12-07 (owner decision): the borrower success fee is set in the console, 0% to 10%,
+// standard 2%, and can change only while the loan is a draft.
+test("Edit sends a changed borrower success fee of a draft and refuses a fee above 10%", async () => {
+  const patched: Array<Record<string, unknown>> = [];
+  server.use(
+    adminUser(),
+    http.get("*/api/v1/entities/admin/borrowers/", () => HttpResponse.json([storedBorrower])),
+    http.get("*/api/v1/loans/admin/loans/", () => HttpResponse.json([storedLoan])),
+    http.patch("*/api/v1/loans/admin/loans/:loanId/", async ({ request }) => {
+      patched.push((await request.json()) as Record<string, unknown>);
+      return HttpResponse.json(storedLoan);
+    }),
+    http.get("*/api/v1/originator-claims/admin/originators/", () => HttpResponse.json([]))
+  );
+  renderAdmin("/admin/loans");
+
+  const form = await openEdit("Round trip loan", "Edit loan - Round trip loan");
+  const fee = within(form).getByLabelText("Borrower success fee (%)");
+  expect(fee).toHaveValue("2");
+  expect(fee).not.toHaveAttribute("readonly");
+  const save = within(form).getByRole("button", { name: "Save loan changes" });
+  for (const invalid of ["12", "10.01", "2.555", "-1", "two"]) {
+    fireEvent.change(fee, { target: { value: invalid } });
+    expect(within(form).getByText(/The borrower success fee must be between 0% and 10%/)).toBeInTheDocument();
+    expect(save).toBeDisabled();
+  }
+  fireEvent.change(fee, { target: { value: "2.5" } });
+  expect(within(form).queryByText(/The borrower success fee must be between 0% and 10%/)).not.toBeInTheDocument();
+  fireEvent.click(save);
+
+  await waitFor(() => expect(patched).toHaveLength(1));
+  expect(patched[0]).toMatchObject({ title: "Round trip loan", borrower_success_fee_bps: 250 });
+}, 30_000);
+
+test("Create loan draft starts with a 2% borrower success fee and refuses a fee above 10%", async () => {
+  server.use(
+    adminUser(),
+    http.get("*/api/v1/entities/admin/borrowers/", () => HttpResponse.json([storedBorrower])),
+    http.get("*/api/v1/loans/admin/loans/", () => HttpResponse.json([storedLoan])),
+    http.get("*/api/v1/originator-claims/admin/originators/", () => HttpResponse.json([]))
+  );
+  renderAdmin("/admin/loans");
+  await screen.findAllByText("Round trip loan", {}, { timeout: 10_000 });
+
+  fireEvent.click(screen.getByRole("button", { name: "Create direct loan" }));
+  const form = screen.getByRole("dialog", { name: "Create loan draft" });
+  const fee = within(form).getByLabelText("Borrower success fee (%)");
+  expect(fee).toHaveValue("2");
+  fireEvent.change(fee, { target: { value: "10.5" } });
+  expect(within(form).getByText(/The borrower success fee must be between 0% and 10%/)).toBeInTheDocument();
+  expect(within(form).getByRole("button", { name: "Create loan draft" })).toBeDisabled();
+  fireEvent.change(fee, { target: { value: "10" } });
+  expect(within(form).queryByText(/The borrower success fee must be between 0% and 10%/)).not.toBeInTheDocument();
+}, 30_000);
+
 test("after publication the 18.6 terms are shown but cannot be changed or sent", async () => {
   const patched: Array<Record<string, unknown>> = [];
   const published = { ...storedLoan, status: "published", title: "Published terms loan" };
@@ -303,13 +359,15 @@ test("after publication the 18.6 terms are shown but cannot be changed or sent",
   expect(within(form).getByLabelText("Grace business days")).toHaveAttribute("readonly");
   expect(within(form).getByLabelText("Penalty X (% per day)")).toHaveAttribute("readonly");
   expect(within(form).getByLabelText("Investors' share of penalty X (%)")).toHaveAttribute("readonly");
+  expect(within(form).getByLabelText("Borrower success fee (%)")).toHaveValue("2");
+  expect(within(form).getByLabelText("Borrower success fee (%)")).toHaveAttribute("readonly");
 
   fireEvent.change(within(form).getByLabelText("Title"), { target: { value: "Published terms loan (new title)" } });
   fireEvent.click(within(form).getByRole("button", { name: "Save loan changes" }));
 
   await waitFor(() => expect(patched).toHaveLength(1));
   expect(patched[0]).toMatchObject({ title: "Published terms loan (new title)" });
-  for (const key of ["payment_frequency", "grace_business_days", "penalty_daily_rate_percent", "penalty_investor_share_bps"]) {
+  for (const key of ["payment_frequency", "grace_business_days", "penalty_daily_rate_percent", "penalty_investor_share_bps", "borrower_success_fee_bps"]) {
     expect(patched[0]).not.toHaveProperty(key);
   }
 }, 30_000);
