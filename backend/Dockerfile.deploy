@@ -27,10 +27,16 @@ COPY --chmod=0644 docs/legal/investor-gtc/manifest.json docs/legal/investor-gtc/
 
 RUN find /app/backend -type d -exec chmod 0755 {} + \
     && find /app/backend -type f -exec chmod 0644 {} + \
+    && find /app/docs -type d -exec chmod 0755 {} + \
     && mkdir -p /app/staticfiles /app/backend/media /app/tmp \
     && chown -R banxum:banxum /app/staticfiles /app/backend/media /app/tmp
 
 USER banxum
+
+RUN test -r docs/legal/platform-terms-of-use/Platform_Terms_of_Use_v2.4.pdf \
+    && test -r docs/legal/investor-gtc/Investor_GTC_v3.37.pdf \
+    && test -r docs/legal/investor-gtc/manifest.json \
+    && test -r docs/legal/investor-gtc/body.md
 
 EXPOSE 8000
 
