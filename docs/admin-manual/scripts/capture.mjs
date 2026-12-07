@@ -213,6 +213,7 @@ await captureDialog("loans", "edit-borrower", "Edit borrower", "/admin/loans", [
 await captureDialog("loans", "edit-borrower-story", "Edit borrower - story and hold", "/admin/loans", [clickInRow("Helvetic Wohnbau AG", "Edit")], "Borrower story");
 await captureDialog("loans", "preview-as-investor", "Preview as investor", "/admin/loans", [clickInRow("Helvetic Wohnbau AG", "Preview as investor")]);
 await captureDialog("loans", "credit-file", "Credit file", "/admin/loans", [clickInRow("Helvetic Wohnbau AG", "Credit file")]);
+await captureDialog("loans", "credit-file-upload", "Credit file - upload a document", "/admin/loans", [clickInRow("Helvetic Wohnbau AG", "Credit file"), clickInDialog("Upload document")], "Documents");
 await captureDialog("loans", "create-direct-loan", "Create loan draft", "/admin/loans", [clickButton("Create direct loan")]);
 await captureDialog("loans", "edit-loan", "Edit loan", "/admin/loans", [clickInRow("Seefeld refinancing takeover", "Edit")]);
 await captureDialog("loans", "edit-loan-terms", "Edit loan - 18.6 terms", "/admin/loans", [clickInRow("Seefeld refinancing takeover", "Edit")], "Payment frequency");

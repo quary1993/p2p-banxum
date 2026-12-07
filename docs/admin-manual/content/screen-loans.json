@@ -273,13 +273,14 @@
           "text": "Liabilities, revenue and profit of the last year, investor-facing."
         },
         {
-          "target": "Show registered address to lenders.",
+          "target": "Show business classification to lenders.",
           "role": "check",
           "label": "Visibility",
-          "text": "Change what investors see."
+          "text": "The check boxes decide what investors see. Change them here."
         }
       ],
       "notes": [
+        "While a financing or an external debt of the borrower is open, the server refuses to replace or remove the Swiss UID and to change the country from Switzerland. You can always add a UID that is missing. All direct loans and Loan Originator claims of the same UID count.",
         "Swiss creditor mode: the mode of the UID (sandbox: total below CHF 500,000, no creditor limit; 10/20: at most 10 creditors for each financing and 20 for each borrower). The mode counts across direct loans and originator claims of the same UID. The admin who publishes confirms the mode when nobody confirmed it before."
       ]
     },
@@ -358,23 +359,83 @@
           "target": "Financial years",
           "role": "heading",
           "label": "Financial years",
-          "text": "One row for each year. Click \"Add a financial year\"."
+          "text": "One row for each year, with its source document. Click \"Add a financial year\"."
         },
         {
           "target": "Existing debt",
           "role": "heading",
           "label": "Existing debt",
-          "text": "The other loans of the borrower. Click \"Add a facility\"."
+          "text": "The other loans of the borrower, with their source document. Click \"Add a facility\"."
         },
         {
           "target": "Documents",
           "role": "heading",
           "label": "Documents",
-          "text": "The files of the credit file."
+          "text": "The files of the credit file, with their details and their check. Click \"Upload document\" to add a file (next figure)."
+        },
+        {
+          "target": "Upload document",
+          "role": "button",
+          "label": "Upload document",
+          "text": "Opens the upload form."
         }
       ],
       "notes": [
+        "A financial year and a facility name their source document from the Documents list. Upload the document first.",
         "The checks of a loan (Manage > Checks & updates) also show in the credit file."
+      ]
+    },
+    {
+      "id": "loans-credit-file-upload",
+      "caption": "Credit file > Upload document: add a file with its details.",
+      "summary": "The file waits for its check. Only then it opens, counts as proof of a security and is shown to investors.",
+      "annotations": [
+        {
+          "target": "File",
+          "role": "field",
+          "label": "File",
+          "text": "A PDF, PNG or JPEG file of at most 20 MB. The server recognises the kind of file from its content."
+        },
+        {
+          "target": "Document name",
+          "role": "field",
+          "label": "Document name",
+          "text": "Necessary. The name that the credit file (and, after the check, the investors) shows."
+        },
+        {
+          "target": "Document type",
+          "role": "field",
+          "label": "Document type",
+          "text": "Borrower presentation, Financial statements, KYB/AML evidence, Borrower document or Other."
+        },
+        {
+          "target": "Category",
+          "role": "field",
+          "label": "Details",
+          "text": "Category, document date, period, issuer, version and status: the library details of the document. You can change them later with \"Edit details\"."
+        },
+        {
+          "target": "Show to investors (after the check).",
+          "role": "check",
+          "label": "Show to investors",
+          "text": "Investors see the document only when this is on and the check is done."
+        },
+        {
+          "target": "Admin note",
+          "role": "field",
+          "label": "Admin note",
+          "text": "Why you add the document. It goes into the borrower history."
+        },
+        {
+          "target": "Upload document",
+          "role": "button",
+          "label": "Upload document",
+          "text": "Stores the file. The row shows \"Waiting for check\" and the SHA-256 of the uploaded copy."
+        }
+      ],
+      "notes": [
+        "The check: scan the original file on your computer with your malware scanner, then type its SHA-256 (on a Mac: shasum -a 256 file.pdf) and how you checked it (at least 5 characters). Click \"Confirm check\". The server accepts the check only when the SHA-256 is equal to the uploaded copy. The row then shows \"Checked\".",
+        "A document cannot be deleted. It stays for the audit evidence."
       ]
     },
     {

@@ -364,14 +364,15 @@
         },
         {
           "screen": "Loans > Borrowers > Credit file",
-          "action": "Add the financial years, the existing debt and the documents.",
-          "detail": ""
+          "action": "Add the financial years and the existing debt. Click \"Upload document\" for each file, with its details.",
+          "detail": "Confirm the check of each file (the SHA-256 of the scanned original). Then name it as the source of a year or a facility."
         }
       ],
       "outcome": "The borrower can be used for a loan. A Swiss borrower has its UID.",
       "pitfalls": [
         "A compliance hold or the KYB status Declined or Manual review stops the borrower.",
-        "When a loan of a Swiss borrower has no UID, a task \"Record the Swiss UID of the borrower of ...\" opens."
+        "When a loan of a Swiss borrower has no UID, a task \"Record the Swiss UID of the borrower of ...\" opens.",
+        "While a financing or an external debt is open, the Swiss UID cannot be replaced or removed."
       ]
     },
     {

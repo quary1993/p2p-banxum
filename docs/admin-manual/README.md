@@ -14,7 +14,7 @@ badges + arrows pointing at real UI elements), **end-to-end workflows**, and a
 The manual was written again on 4 December 2026, in simplified technical English (ASD-STE100 style), and checked
 against the code of the branch `fix/qa-dec4-edit-forms`:
 
-- All 88 figures are new captures of the preview build (`capture.mjs`). A figure item is found by its text
+- All figures are new captures of the preview build (`capture.mjs`). A figure item is found by its text
   (`target`, with an optional `role` and `nth`), not by its index, so a new capture does not move the annotations.
   `render.mjs` stops with a list when an annotation finds no item.
 - Each screen file in `content/` was written again from the current panels and services. New: `screen-qa.json`
@@ -25,6 +25,7 @@ against the code of the branch `fix/qa-dec4-edit-forms`:
 - Removed because they are no longer true: the payout instruction form, the reminders on days 25/46/53/58/59/60,
   Late from day 5 and Default from day 16, the account access form on Compliance, the approval of secondary listings.
 - `flows.json` has 19 procedures; `primer.json` and `glossary.json` were written again.
+- Updated 7 December 2026 (QA): Credit file > Documents has "Upload document" (new figure `loans-credit-file-upload`) and the check of a document; the Swiss UID of a borrower with an open financing or external debt cannot be replaced or removed. All figures were captured again (89).
 - The PDF was built on Linux (`CHROME=/usr/bin/google-chrome bash scripts/build.sh`, `MANUAL_DATE="4 December
   2026"`). Liberation Sans has the same metrics as Helvetica, so the layout is the same as a build on a Mac.
 

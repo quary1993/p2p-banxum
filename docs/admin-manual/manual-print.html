@@ -95,7 +95,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="meta">
       <span class="conf">Internal &amp; confidential</span><br/><br/>
       This manual explains the BANXUM lending model and each screen of the admin console, with annotated screenshots and step-by-step procedures.<br/>
-      Version of 4 December 2026. The screenshots come from preview mode: all names and amounts in them are invented.
+      Version of 7 December 2026. The screenshots come from preview mode: all names and amounts in them are invented.
     </div>
   </div>
   <div class="toc">
@@ -191,7 +191,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 3.1</span> The four tiles at the top of the dashboard.</figcaption>
       <p class="figsummary">The tiles count the items of all 13 queues together, not only the selected queue.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/dashboard-key-metrics.png" width="980" height="83.41823056300268" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/dashboard-key-metrics.png" width="980" height="84.26540284360189" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Open queue items</strong> The number of items in all queues. The small text gives the time of the data ("As of ..."). Each queue shows at most 50 items, so on a very busy day this number can be lower than the true total.</div></li><li><span class="lnum">2</span><div><strong>High priority</strong> The number of items with the priority High, Urgent or Critical. The small text gives the number of Urgent and Critical items. The priority comes from the record; you cannot change it here.</div></li><li><span class="lnum">3</span><div><strong>Overdue SLA</strong> The number of items that are past their due date and are not finished. SLA (service level agreement) is the time limit for the work. The small text gives the look-ahead window of the due dates ("Window 7 days"). Do these items first.</div></li><li><span class="lnum">4</span><div><strong>Finance actions</strong> The number of items that move money or affect the ledger: bank exceptions, withdrawals (forced withdrawals included, counted one time), FX settlement and reconciliation breaks.</div></li></ol>
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>The tiles are calculated. You cannot change them. They change when you click "Refresh" or when the dashboard loads again.</li><li>To see where the work is, read the count of each queue (next figure).</li></ul></div>
@@ -199,7 +199,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 3.2</span> Daily queues: the list of queues (left) and the items of the selected queue (right).</figcaption>
       <p class="figsummary">Click a queue to show its items. Click an item to open its drawer. The address keeps the selected queue (?queue=...), so a reload shows the same queue.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/dashboard-daily-dashboard-queues.png" width="980" height="451.98275862068965" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/dashboard-daily-dashboard-queues.png" width="980" height="456.1963952765693" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Tasks (General)</strong> Admin tasks that are not resolved or cancelled, in the order of their due date. People and the system make these tasks (see Section 4). Start here.</div></li><li><span class="lnum">2</span><div><strong>KYC (Compliance)</strong> Identity cases that Didit could not clear: manual review, high risk, PEP hit, adverse media hit, sanctions hit, declined, re-verification required. Decide them in Compliance.</div></li><li><span class="lnum">3</span><div><strong>Bank (Finance)</strong> Bank operations that are not matched or that wait for a review. Until they are clear, the deposit or payment cannot complete.</div></li><li><span class="lnum">4</span><div><strong>Withdrawals (Finance)</strong> Withdrawals in the status Requested, oldest first. They wait for the bank transfer. Finalize or cancel each one in its drawer or in Finance ops.</div></li><li><span class="lnum">5</span><div><strong>Forced (Finance)</strong> The withdrawals of the Withdrawals queue that the system made: automatic returns of money that was not invested by day 56. The return is requested on day 57 (earlier when the bank is closed).</div></li><li><span class="lnum">6</span><div><strong>Ageing (Finance)</strong> Balance lots near or past their return date (day 57) or the 60-day holding limit, for example money of an investor who has no verified payout IBAN.</div></li><li><span class="lnum">7</span><div><strong>Funding (Marketplace)</strong> Published loans, in the order of their funding deadline, and loans whose funding close failed. A failed close keeps the reservations of the investors and has an urgent task. Repair the cause in Loans.</div></li><li><span class="lnum">8</span><div><strong>Servicing (Servicing)</strong> Installments of active and late loans that are due in the look-ahead window. The amount is what is still open on the installment.</div></li><li><span class="lnum">9</span><div><strong>Risk (Servicing)</strong> Loans in the status Late, Defaulted or Written off. They need notes, a status review or recovery work in Loans.</div></li><li><span class="lnum">10</span><div><strong>Secondary (Marketplace)</strong> Resale listings in the status Approval requested. Late and defaulted loans cannot be listed, so this queue is normally empty.</div></li><li><span class="lnum">11</span><div><strong>FX (Finance)</strong> Currency exchanges of investors that are not declared as settled with the bank, by currency pair. Declare the settlement in Finance ops.</div></li><li><span class="lnum">12</span><div><strong>Emails (Comms)</strong> Emails that the system could not send after all its attempts (dead letter). The drawer shows the topic, the number of attempts and the last error.</div></li><li><span class="lnum">13</span><div><strong>Recon (Finance)</strong> Reconciliation snapshots with a break: the ledger and the bank are not equal, a sign is wrong, or an investor balance does not agree with its ledger entry. With this queue selected, "Create tasks" shows.</div></li><li><span class="lnum">14</span><div><strong>Selected queue</strong> The name and the description of the selected queue. The chip on the right gives the number of its items.</div></li><li><span class="lnum">15</span><div><strong>Item</strong> The title of the item and, below it, its kind (for example admin_task or withdrawal_request). Click the row to open the drawer.</div></li><li><span class="lnum">16</span><div><strong>Status</strong> The status of the record. Green: a good final state. Red: a problem (break, defaulted, dead letter). Amber: the record needs a review. Blue: the record is in progress.</div></li><li><span class="lnum">17</span><div><strong>Priority</strong> Urgent and Critical are red, High is amber, Low is grey, the other values are blue. The table is not sorted by priority.</div></li><li><span class="lnum">18</span><div><strong>Due</strong> The due date or date and time. A dash shows that the record has no due date.</div></li><li><span class="lnum">19</span><div><strong>Amount</strong> The amount of the record in its currency. For a loan in funding, the amount is the principal that is still open, not the full loan.</div></li><li><span class="lnum">20</span><div><strong>Object</strong> The type and the ID of the record. Use the ID to find the record on its screen.</div></li></ol>
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>Overdue: the table marks an item when its due date is before the date of the dashboard and its status is not completed, finalized or settled.</li><li>"No items in this queue" is not an error. The queue has no open work now.</li><li>"Create tasks" (Reconciliation breaks only) makes one task for each break snapshot that has no task. It does not make a second task for the same break. A message gives the number of new tasks and of tasks that existed before.</li></ul></div>
@@ -215,7 +215,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 3.4</span> Currency operations: the money position of the platform, one row for each currency.</figcaption>
       <p class="figsummary">The system calculates these amounts from the ledger when the dashboard loads. You cannot change them here.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/dashboard-card-2.png" width="980" height="129.13793103448276" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/dashboard-card-2.png" width="980" height="130.34182722187694" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Currency</strong> The currency of the row. All amounts of the row are in this currency.</div></li><li><span class="lnum">2</span><div><strong>Available</strong> All money of investors that is not used, in all balance lots: investable, withdraw-only, overdue and frozen. It is not the amount that an investor can put in a given loan.</div></li><li><span class="lnum">3</span><div><strong>Investable</strong> Money in lots that are before their last day (day 56 after the value date). Each loan checks again that the money can stay until the last subscription day of the loan.</div></li><li><span class="lnum">4</span><div><strong>Withdraw-only</strong> Money in lots that are on their last day (day 56). The investor can withdraw it but cannot invest it.</div></li><li><span class="lnum">5</span><div><strong>Overdue</strong> Money in lots after their last day (from day 57). It is due back to the bank of the investor. These lots show in the Balance ageing queue. The legal limit is 60 days.</div></li><li><span class="lnum">6</span><div><strong>Frozen</strong> Money in frozen lots, for example during a compliance hold. It cannot be invested or withdrawn.</div></li><li><span class="lnum">7</span><div><strong>Penalty</strong> An old column, normally zero. The penalty mode stopped in November 2026: money past the limit stays on the balance with no charge.</div></li><li><span class="lnum">8</span><div><strong>Pending withdrawals</strong> Withdrawals that are requested and not paid. Normal and forced withdrawals together.</div></li><li><span class="lnum">9</span><div><strong>Pending bank ops</strong> Bank operations that are not matched or that wait for a review (the Bank exceptions queue).</div></li><li><span class="lnum">10</span><div><strong>FX unsettled</strong> Currency exchanges that are not settled with the bank: the amount sold, the amount bought and the fee.</div></li></ol>
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>Available = Investable + Withdraw-only + Overdue + Frozen + Penalty. Only Investable can go into a loan.</li><li>Amounts are kept in minor units (cents or Rappen) and shown in the format of the currency.</li></ul></div>
@@ -285,7 +285,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 5.1</span> User accounts: the list of all accounts, with search, filters and row actions.</figcaption>
       <p class="figsummary">The server searches and pages the list (25 rows on each page). The address keeps the search, the filters and an open dialog, so a reload shows the same view.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/users-user-accounts.png" width="980" height="720.5172413793103" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/users-user-accounts.png" width="980" height="727.2343070229956" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Search</strong> Type a name, an email, an investor reference or a user ID in the search field next to the title.</div></li><li><span class="lnum">2</span><div><strong>Create admin</strong> Opens the form "Create admin user". Only a superadmin can make an admin account; the server refuses other admins.</div></li><li><span class="lnum">3</span><div><strong>Account type</strong> Natural person lender, Legal entity lender representative, Admin or Superadmin.</div></li><li><span class="lnum">4</span><div><strong>Account status</strong> Pending KYC, Active, Restricted, Locked or Closed.</div></li><li><span class="lnum">5</span><div><strong>Reference</strong> The investor reference: L and 8 letters or digits (for example L7K3M9P2Q). The investor writes it on bank transfers. Admins have no reference.</div></li><li><span class="lnum">6</span><div><strong>Status</strong> The status of the account. Pending KYC: the identity check is not complete. Restricted and Locked: the person cannot sign in, and a sign-in attempt gets an email that the access is blocked. Closed: final; the account becomes inactive.</div></li><li><span class="lnum">7</span><div><strong>Phone verification</strong> Shows if the investor verified a phone number.</div></li><li><span class="lnum">8</span><div><strong>Actions</strong> Access controls, Documents, Help messages and Read-only view. Read-only view is available only to a superadmin and never for an admin account.</div></li><li><span class="lnum">9</span><div><strong>Pages</strong> "Previous" and "Next" move between the pages of the list.</div></li></ol>
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>Read-only view opens the portal of the investor in a new browser tab. You see what the investor sees, but you cannot change data. The view stops after 30 minutes. The system records each start in the audit log.</li></ul></div>
@@ -332,7 +332,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 6.1</span> The four tiles at the top of the Compliance screen.</figcaption>
       <p class="figsummary">The tiles count the KYC cases of the manual review list.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/compliance-key-metrics.png" width="980" height="160.484496124031" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/compliance-key-metrics.png" width="980" height="162.85152409046214" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Manual review</strong> The number of KYC cases that Didit sent to a manual review.</div></li><li><span class="lnum">2</span><div><strong>PEP/high risk</strong> The cases with a PEP flag or a high-risk flag. A compliance officer decides these cases.</div></li><li><span class="lnum">3</span><div><strong>Pending decision</strong> The cases with no decision recorded.</div></li><li><span class="lnum">4</span><div><strong>Provider</strong> The identity provider (Didit).</div></li></ol>
 
@@ -340,7 +340,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 6.2</span> KYC manual review: the cases that need a decision by a person.</figcaption>
       <p class="figsummary">Click a row to select the case. The decision form below then shows that case. The address keeps the case and the page (?case=...&amp;page=...).</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/compliance-kyc-manual-review.png" width="980" height="649.1237113402062" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/compliance-kyc-manual-review.png" width="980" height="664.4212358572672" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Case list</strong> Ten cases on each page. "Refresh" loads the list again.</div></li><li><span class="lnum">2</span><div><strong>Reference</strong> The investor reference of the person.</div></li><li><span class="lnum">3</span><div><strong>Status</strong> The KYC status of the case: Manual review, High risk, PEP hit, Adverse media hit, Sanctions hit, Declined or Re-verification required.</div></li><li><span class="lnum">4</span><div><strong>Risk</strong> The risk level that Didit gave.</div></li><li><span class="lnum">5</span><div><strong>Flags</strong> The flags that Didit found, for example PEP hit, Adverse media hit, Document review, Address review.</div></li></ol>
 
@@ -348,7 +348,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 6.3</span> Record AML decision: the decision on the selected KYC case.</figcaption>
       <p class="figsummary">Read the data of the person (reference, risk, Didit report, AML screening, session, verification) before you decide. Each decision is recorded with your name and cannot be changed.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/compliance-record-aml-decision.png" width="980" height="640.7044673539519" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/compliance-record-aml-decision.png" width="980" height="649.0687554395126" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>KYC case</strong> The case to decide. The case that you clicked in the list is selected.</div></li><li><span class="lnum">2</span><div><strong>Case data</strong> The reference, the subject, the risk and the references of the Didit report, the AML screening, the session and the verification. Open the Didit report with these references.</div></li><li><span class="lnum">3</span><div><strong>Decision</strong> Approve, Decline, Request re-verification or Reopen manual review.</div></li><li><span class="lnum">4</span><div><strong>Reason code</strong> For example PEP review, High-risk review, Adverse-media review, Sanctions review, Provider decline review, Document or identity issue, Admin correction.</div></li><li><span class="lnum">5</span><div><strong>Officer note</strong> Your assessment. A note or an evidence summary is necessary.</div></li><li><span class="lnum">6</span><div><strong>Evidence summary</strong> Where the evidence is kept.</div></li><li><span class="lnum">7</span><div><strong>Submit KYC decision</strong> Records the decision and changes the status of the case. The task of the case closes.</div></li></ol>
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>Approve is possible only for a case in Manual review, High risk, PEP hit or Adverse media hit. Approve activates the account of the investor.</li><li>A Declined or Sanctions hit case cannot be approved directly. For a false positive of Didit, first reopen the case to manual review (or request re-verification), then approve it. A true sanctions hit cannot be overridden.</li><li>Request re-verification lets the investor start a new Didit session from the portal.</li></ul></div>
@@ -381,7 +381,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 7.1</span> Pending finance operations: the finance work list.</figcaption>
       <p class="figsummary">The list shows the open finance tasks (the same tasks as on the Tasks screen) and the items of five dashboard queues: bank exceptions, withdrawals, forced withdrawals, FX settlement and reconciliation breaks. A forced withdrawal shows one time only.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-pending-finance-operations.png" width="980" height="520.3092783505155" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-pending-finance-operations.png" width="980" height="533.9251523063533" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Work list</strong> "Refresh" loads the tasks and the queues again.</div></li><li><span class="lnum">2</span><div><strong>Work item</strong> The title and the kind of the item. A forced withdrawal has the chip "Forced return (day 57 rule)".</div></li><li><span class="lnum">3</span><div><strong>Status</strong> The status of the task or of the record, for example Open, Requested, Pending review, Unsettled, Break.</div></li><li><span class="lnum">4</span><div><strong>Due</strong> The due date of the task or of the record.</div></li><li><span class="lnum">5</span><div><strong>Amount</strong> The amount of the record, when it has one.</div></li><li><span class="lnum">6</span><div><strong>Resolve</strong> For a withdrawal: selects it in "Withdrawal execution" below. A task shows "Review in Tasks". The other items show "Open from dashboard".</div></li></ol>
 
@@ -389,7 +389,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 7.2</span> Withdrawals history: the finalized and cancelled withdrawals, newest first.</figcaption>
       <p class="figsummary">The requested withdrawals are not in this list; they are in the pending list above. Use the history to answer a question of an investor about a payment.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-withdrawals-history.png" width="980" height="367.9209621993127" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-withdrawals-history.png" width="980" height="379.54743255004354" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Filters</strong> Status (Finalized and cancelled, Finalized, Cancelled), currency, and type (All withdrawals, Forced returns, Investor requests). The search finds an investor, a reference, an IBAN or a withdrawal ID.</div></li><li><span class="lnum">2</span><div><strong>Closed</strong> The time of the finalize or of the cancel.</div></li><li><span class="lnum">3</span><div><strong>Payout IBAN</strong> The account that received the money (or should have received it).</div></li><li><span class="lnum">4</span><div><strong>Requested</strong> The time of the request. The last column gives the bank reference of a finalize or the reason of a cancel.</div></li></ol>
 
@@ -397,7 +397,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 7.3</span> Failed returns: withdrawals and forced returns that the bank sent back.</figcaption>
       <p class="figsummary">When you record a returned transfer (form below) and the money is due back, the system opens a failed return. The money is back on the balance with its original age. The platform never sends it again by itself.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-failed-returns.png" width="980" height="260.1546391752577" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-failed-returns.png" width="980" height="263.5509138381201" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>List</strong> The live list shows the investor, the amount, the bank reason, the date of the return and the compliance state. Click a row to open the actions.</div></li><li><span class="lnum">2</span><div><strong>Show</strong> Open failed returns, or all failed returns.</div></li></ol>
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>Send again to: select a verified account of the investor in the same currency and click "Send again". This makes a new return request; send the transfer before the cut-off.</li><li>Send again to the same account only after a bank restriction or a technical error: select the check box "The cause is cleared" and write in the note who confirmed it. After an account error (account closed, unknown, blocked) or a holder name error, the system revokes that account; the investor must have another verified account.</li><li>"Resolve with the note" closes the case only when no money of the failed return is left on the balance.</li><li>While a failed return is open, the investor gets a notice every day and a task stays open. Compliance takes the case after 5 calendar days (a setting), or at once when the money is at day 57 or later.</li></ul></div>
@@ -405,7 +405,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 7.4</span> Loan Originator settlement queue: the money that the platform owes to each Loan Originator.</figcaption>
       <p class="figsummary">Purchase proceeds (activated subscription principal) and servicing proceeds (the originator share of borrower payments) accrue separately. They are grouped by originator and currency and paid in one evidenced bank batch.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-loan-originator-settlement-queue.png" width="980" height="241.63230240549828" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-loan-originator-settlement-queue.png" width="980" height="244.78677110530896" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Queue</strong> Columns: Originator, Currency, Total payable, Purchase proceeds, Servicing proceeds, Settlement due. Select a row to open the settlement form.</div></li><li><span class="lnum">2</span><div><strong>Refresh</strong> Loads the queue again.</div></li></ol>
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>The system makes a task 3 days after the money came in. The settlement must occur not later than 5 calendar days after: then the task becomes urgent.</li><li>The settlement form asks for the booking date, the value date, the collection account, the bank reference, the payment reference, the evidence reference and a note. "Finalize originator batch settlement" settles the complete batch. You cannot pay a part of a batch.</li><li>When the same bank payment seems to be recorded already, the form shows "Possible duplicate payment".</li></ul></div>
@@ -413,7 +413,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 7.5</span> Lender deposit: record a bank transfer from an investor and credit the balance.</figcaption>
       <p class="figsummary">Declare only a transfer that you matched to the investor. A transfer that is not clear stays out of the balance until you checked it by hand.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-lender-deposit.png" width="640" height="689" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-lender-deposit.png" width="633" height="709" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Investor</strong> Paste the reference of the bank statement first: it usually contains the investor reference. Or search by name or email. Select the investor.</div></li><li><span class="lnum">2</span><div><strong>Amount</strong> The amount that arrived, in minor units.</div></li><li><span class="lnum">3</span><div><strong>Currency</strong> The currency that arrived. It must be an enabled currency.</div></li><li><span class="lnum">4</span><div><strong>Booking date</strong> The date when the bank booked the transfer.</div></li><li><span class="lnum">5</span><div><strong>Value date</strong> The value date of the bank. It starts the holding period of the money: the last day to invest is day 56, the return date is day 57.</div></li><li><span class="lnum">6</span><div><strong>Collection account</strong> The Garanta account that received the money.</div></li><li><span class="lnum">7</span><div><strong>Payer name</strong> The holder name on the transfer.</div></li><li><span class="lnum">8</span><div><strong>Source IBAN</strong> Necessary. The IBAN of the payer from the bank statement. The server checks the length and the checksum.</div></li><li><span class="lnum">9</span><div><strong>Payment reference</strong> The reference text of the transfer.</div></li><li><span class="lnum">10</span><div><strong>Declare deposit</strong> Credits the balance of the investor and opens a new balance lot.</div></li></ol>
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>A deposit does not make its source IBAN a return account. After the deposit, verify the account in "Verify a return account from a deposit". The message after the deposit tells you if the IBAN is already verified.</li><li>When a deposit with the same details exists, the form shows "Possible duplicate deposit". Select the check box only when the investor sent a second, separate transfer; the button then becomes "Declare repeat deposit".</li></ul></div>
@@ -421,7 +421,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 7.6</span> IBAN verification: the payout IBANs of investors.</figcaption>
       <p class="figsummary">An investor can ask for an additional payout IBAN in the portal. The request comes here and to Tasks. Only a verified IBAN can receive withdrawals and forced returns.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-iban-verification.png" width="640" height="254" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-iban-verification.png" width="633" height="262" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Status</strong> Pending verification, Verified, Rejected or Revoked. The search finds an investor, an email, a reference or an IBAN.</div></li><li><span class="lnum">2</span><div><strong>List</strong> Click a row to open the IBAN: investor, currency, IBAN, account name, status, origin (investor request or incoming deposit).</div></li></ol>
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>Verify IBAN: give the evidence reference (where the ownership proof is kept: bank letter, statement, ticket). Optional: the confirmed account name, when the evidence shows another holder name.</li><li>When the IBAN is a verified account of another investor, a warning "IBAN used by another investor" shows and an override reason is necessary.</li><li>Reject request (pending IBAN): closes the request. The investor gets a notice. Your reason stays internal.</li><li>Revoke IBAN (verified IBAN): removes the IBAN from the withdrawal choices and the forced returns of the investor. Open withdrawals to this IBAN stop: cancel them in Withdrawal execution. The investor gets a notice.</li><li>The task of an IBAN request cannot be resolved by hand. It closes when you verify or reject the IBAN.</li></ul></div>
@@ -429,7 +429,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 7.7</span> Record a returned transfer: the bank sent a withdrawal or a return back.</figcaption>
 
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-record-a-returned-transfer.png" width="640" height="498" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-record-a-returned-transfer.png" width="633" height="498" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Withdrawal</strong> The ID of the finalized withdrawal that came back.</div></li><li><span class="lnum">2</span><div><strong>Value date</strong> The value date of the money that came back.</div></li><li><span class="lnum">3</span><div><strong>Bank reason</strong> The reason of the bank: Account closed, Account number unknown, Account holder name does not match, Account blocked or restricted, Restriction at the receiving bank, Technical error, Other reason.</div></li><li><span class="lnum">4</span><div><strong>Bank text</strong> The text or the code from the message of the bank.</div></li><li><span class="lnum">5</span><div><strong>Bank reference</strong> The reference of the returned payment.</div></li><li><span class="lnum">6</span><div><strong>Evidence</strong> Where the bank message is kept.</div></li><li><span class="lnum">7</span><div><strong>Record</strong> Puts the money back on the lots that it came from, with the original age.</div></li></ol>
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>After a forced return, or when the money is due back, the system opens a failed return and a task. Otherwise the money is back on the balance and the investor can use it again.</li><li>For the reasons on the side of the investor (account closed, unknown, holder name, blocked), the system revokes the account so that nothing goes to it again.</li></ul></div>
@@ -437,7 +437,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 7.8</span> Verify a return account from a deposit: make the source account of a deposit a verified return account.</figcaption>
       <p class="figsummary">Type the investor ID and click "Show deposits". The card shows the name from the identity check (Didit) and each deposit whose source account is not verified.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-verify-a-return-account-from-a-deposit.png" width="640" height="229" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-verify-a-return-account-from-a-deposit.png" width="633" height="229" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Investor ID</strong> The ID of the investor (from Users or from the deposit).</div></li><li><span class="lnum">2</span><div><strong>Show deposits</strong> Loads the deposits from accounts that are not verified.</div></li></ol>
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>For each deposit, select both checks: "The holder of the transfer matches the name from the identity check" and "Not a collecting or intermediary account". Give the evidence reference, then verify.</li><li>The name that the investor typed at registration is not evidence. Use the legal name from the identity document. A collecting or intermediary account, or a holder that is different or not clear, needs a bank statement or a bank confirmation first.</li><li>An investor with no approved identity check has no name to compare: the card shows a warning and you cannot verify from a deposit.</li></ul></div>
@@ -445,7 +445,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 7.9</span> Settlement calendars: the closed bank days of CHF (SIX SIC) and EUR (TARGET).</figcaption>
       <p class="figsummary">The return dates and the due dates move to the business day before a closed day. The system preloads each year from a rule list. Operations check the year, add or open days, and confirm the year.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-settlement-calendars.png" width="640" height="369" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-settlement-calendars.png" width="633" height="369" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Currency and year</strong> Select the calendar. The status shows "Preloaded, not confirmed", "Changed after confirmation: confirm again" or "Not preloaded: rule days".</div></li><li><span class="lnum">2</span><div><strong>Closed day</strong> Add a closed day with its name, then click "Close this day". To remove a day, click "Open this day" on it and give a reason.</div></li><li><span class="lnum">3</span><div><strong>Confirmation note</strong> Write what you checked (for example the source of the holiday list).</div></li><li><span class="lnum">4</span><div><strong>Confirm the year</strong> Confirms the calendar of the selected currency and year.</div></li></ol>
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>From 1 November, the daily check opens a task (priority High) while the calendar of the next year is not confirmed. The task cannot be resolved by hand; it closes when you confirm the year.</li><li>A change after the confirmation needs a new confirmation.</li></ul></div>
@@ -453,7 +453,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 7.10</span> Investor balance lookup: the balance of one investor, by group.</figcaption>
       <p class="figsummary">Read only. The lookup changes no data.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-investor-balance-lookup.png" width="640" height="469" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-investor-balance-lookup.png" width="633" height="469" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Investor</strong> Search and select the investor.</div></li><li><span class="lnum">2</span><div><strong>Currency</strong> The currency of the balance.</div></li><li><span class="lnum">3</span><div><strong>Load</strong> Shows Available, Investable, Withdraw-only and Overdue (the same groups as the currency table of the dashboard).</div></li></ol>
 
@@ -461,7 +461,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 7.11</span> Balance ageing scan: run the scan of the balance lots by hand.</figcaption>
       <p class="figsummary">The scheduled jobs run this scan every day. Use the form for a check (dry run) or for a catch-up run after a problem.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-balance-ageing-scan.png" width="640" height="259" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-balance-ageing-scan.png" width="633" height="259" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>As of</strong> The time to use. Empty: now. A live run cannot use a future time; use a dry run to look ahead.</div></li><li><span class="lnum">2</span><div><strong>Currency</strong> Optional: one currency only.</div></li><li><span class="lnum">3</span><div><strong>Dry run</strong> Selected by default. A dry run only reports what the scan would do. Clear it for a live run.</div></li><li><span class="lnum">4</span><div><strong>Run</strong> Runs the scan. The message gives the number of notices and returns.</div></li></ol>
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>A live run sends the return notices 14, 10 and 3 days before the return date. On the return date (day 57 after the value date, or the business day before) it makes a forced withdrawal to the default return account of the investor.</li><li>Without a verified return account, the money stays on the balance (withdraw-only, due back). The investor gets urgent notices; there is no penalty. Compliance gets an alert when the money reaches day 59.</li><li>The scan never sends a failed return again by itself.</li></ul></div>
@@ -469,7 +469,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 7.12</span> Reconciliation snapshot: compare the bank balance with the ledger.</figcaption>
       <p class="figsummary">The snapshot calculates the balance that the ledger expects, takes it from the balance that the bank states, and keeps the difference. It moves no money.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-reconciliation-snapshot.png" width="640" height="448" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-reconciliation-snapshot.png" width="633" height="448" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Currency</strong> One currency for each snapshot.</div></li><li><span class="lnum">2</span><div><strong>As-of date</strong> The day that the snapshot is for (for example the end of the month). The figures come from the ledger at the time when you make the snapshot.</div></li><li><span class="lnum">3</span><div><strong>Bank balance</strong> The balance of the collection account from the bank, in minor units.</div></li><li><span class="lnum">4</span><div><strong>Pending exceptions</strong> Known items that are not booked yet, in minor units. Default 0.</div></li><li><span class="lnum">5</span><div><strong>Create snapshot</strong> Saves the snapshot. The message gives the difference. 0 means that the bank and the ledger agree.</div></li></ol>
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>A difference that is not zero, a bank balance that is not equal to the collection cash, or a balance lot that does not agree with the ledger makes a reconciliation break. The break shows in the dashboard queue "Reconciliation breaks". The daily job makes a task for each break.</li></ul></div>
@@ -477,7 +477,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 7.13</span> Withdrawal execution: finalize a paid withdrawal, or cancel it before the payment.</figcaption>
       <p class="figsummary">The same form is in the withdrawal drawer of the dashboard. The search shows only withdrawals in the status Requested.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-withdrawal-execution.png" width="640" height="722" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-withdrawal-execution.png" width="633" height="722" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Withdrawal</strong> Search by name, email, reference, withdrawal ID or the end of the IBAN, and select the withdrawal.</div></li><li><span class="lnum">2</span><div><strong>Dates</strong> Booking date and value date of the outgoing payment. Used only to finalize.</div></li><li><span class="lnum">3</span><div><strong>Bank reference</strong> Necessary to finalize: the reference of the executed payment.</div></li><li><span class="lnum">4</span><div><strong>Evidence reference</strong> Necessary to finalize: where the bank confirmation is kept.</div></li><li><span class="lnum">5</span><div><strong>Collection account</strong> Empty: the collection account of the currency.</div></li><li><span class="lnum">6</span><div><strong>Note or reason</strong> A note for a finalize, the reason for a cancel.</div></li><li><span class="lnum">7</span><div><strong>Finalize</strong> Records that the money left the bank. The withdrawal becomes Finalized.</div></li><li><span class="lnum">8</span><div><strong>Cancel</strong> Puts the reserved money back on the balance. The withdrawal becomes Cancelled.</div></li></ol>
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>Finalize and cancel work only on a withdrawal in the status Requested. You cannot cancel a finalized withdrawal; record a returned transfer when the bank sends the money back.</li></ul></div>
@@ -485,7 +485,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 7.14</span> Borrower disbursement: record the payout of a funded direct loan to the borrower.</figcaption>
       <p class="figsummary">Use Loans &gt; Manage &gt; Borrower disbursement when you can: it fills the amounts. After the disbursement, the loan becomes Active.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-borrower-disbursement.png" width="640" height="735" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-borrower-disbursement.png" width="633" height="735" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Loan</strong> Search and select the loan. The form fills the borrower and the currency from the loan.</div></li><li><span class="lnum">2</span><div><strong>Amount</strong> The transfer to the borrower. Default: the funded principal minus the BANXUM fee.</div></li><li><span class="lnum">3</span><div><strong>BANXUM fee</strong> Default: the funded principal multiplied by the borrower success fee of the loan. At most 10% of the funded amount.</div></li><li><span class="lnum">4</span><div><strong>Payee</strong> The holder name and the account of the borrower that received the money.</div></li><li><span class="lnum">5</span><div><strong>Override note</strong> Necessary when the amount or the fee is not the default.</div></li><li><span class="lnum">6</span><div><strong>Finalize</strong> Records the payout, books the fee as revenue and activates the loan.</div></li></ol>
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>The server refuses the disbursement when: the loan is not Funded or is already disbursed; the loan is a Loan Originator subscription; the currency or the borrower is not the one of the loan; the KYB of the borrower is not approved or the borrower has a compliance hold; amount plus fee is not equal to the open payable; the collection cash is not sufficient.</li></ul></div>
@@ -493,7 +493,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 7.15</span> FX settlement: the currency exchanges of investors and their settlement with the bank.</figcaption>
       <p class="figsummary">When investors exchange money in the portal, Garanta later settles the net amount with the bank. Load the reports for a period, compare them with the bank evidence, then declare the settlement.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-fx-settlement.png" width="980" height="836.0309278350516" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/finance-fx-settlement.png" width="980" height="853.7684943429068" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Period</strong> Start date and end date of the reports and of the settlement. The end date is also the booking date and the value date of the settlement.</div></li><li><span class="lnum">2</span><div><strong>Load reports</strong> Loads the two reports. It changes no data.</div></li><li><span class="lnum">3</span><div><strong>Internal delta</strong> The exchanges of investors that are not settled: sold amount, bought amount and fee, by currency.</div></li><li><span class="lnum">4</span><div><strong>Realized settlement</strong> The settlements that were declared: expected and actual amounts and the residual, by currency.</div></li><li><span class="lnum">5</span><div><strong>Currencies</strong> The currency that Garanta sold and the currency that it bought. They must be different and an enabled pair.</div></li><li><span class="lnum">6</span><div><strong>Amounts</strong> The actual sold and bought amounts from the bank, in minor units.</div></li><li><span class="lnum">7</span><div><strong>Declare settlement</strong> Records the two bank operations and links them to the unsettled exchanges of the period.</div></li></ol>
 
@@ -508,7 +508,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 8.1</span> The five tiles at the top of the Loans screen.</figcaption>
 
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-key-metrics.png" width="980" height="223.00309597523218" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-key-metrics.png" width="980" height="225.62255285826154" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Borrowers</strong> The number of borrowers. The small text gives the borrowers that can transact: no compliance hold and a KYB status that is not Declined or Manual review.</div></li><li><span class="lnum">2</span><div><strong>Loan Originators</strong> The number of Loan Originators and, in the small text, the active ones.</div></li><li><span class="lnum">3</span><div><strong>Loans</strong> The number of loans (direct and originator claim) and, in the small text, the published ones.</div></li><li><span class="lnum">4</span><div><strong>Committed</strong> The committed principal of all listed loans, for each currency.</div></li><li><span class="lnum">5</span><div><strong>Risk items</strong> The loans in the status Late or Defaulted.</div></li></ol>
 
@@ -516,7 +516,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 8.2</span> Loan Originators: the companies that sell existing claims through BANXUM.</figcaption>
       <p class="figsummary">The live table lists each Loan Originator with its status and its settlement account. The preview has none.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-loan-originators.png" width="980" height="211.27808988764045" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-loan-originators.png" width="980" height="213.52732434350602" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Create Loan Originator</strong> Opens the form of a new Loan Originator (next figure).</div></li><li><span class="lnum">2</span><div><strong>Refresh</strong> Loads the list again.</div></li></ol>
 
@@ -540,7 +540,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 8.5</span> Borrowers: the companies that borrow, with their KYB state.</figcaption>
 
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-borrowers.png" width="980" height="194.76123595505618" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-borrowers.png" width="980" height="196.8346344925479" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Create borrower</strong> Opens the form "Create borrower".</div></li><li><span class="lnum">2</span><div><strong>Entity</strong> The legal name and the ID of the borrower.</div></li><li><span class="lnum">3</span><div><strong>KYB</strong> The KYB status (Not started, Pending, Approved, Declined, Manual review, Expired, Re-verification required) and a compliance hold when there is one.</div></li><li><span class="lnum">4</span><div><strong>Financials</strong> The financial data of the borrower (assets and other amounts).</div></li><li><span class="lnum">5</span><div><strong>Edit</strong> Opens the edit form of the borrower.</div></li><li><span class="lnum">6</span><div><strong>Credit file</strong> Opens the credit file: financial years, existing debt, documents.</div></li><li><span class="lnum">7</span><div><strong>Preview as investor</strong> Shows the data of the borrower as investors see it.</div></li></ol>
 
@@ -558,8 +558,8 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
       <p class="figsummary">The edit form has the fields of the create form and the financial data of the last year. When you save, the form loads the saved data again from the server.</p>
       <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-edit-borrower.png" width="672" height="1080" style="max-width:100%;height:auto;"/></div>
     </div>
-    <ol class="legend"><li><span class="lnum">1</span><div><strong>Borrower</strong> The ID and the KYB status. "Preview as investor" opens the investor view of this borrower.</div></li><li><span class="lnum">2</span><div><strong>Swiss UID</strong> Add or correct the UID here. After a save with a UID, the Swiss creditor mode of the UID shows at the end of the form (live data only).</div></li><li><span class="lnum">3</span><div><strong>Last year</strong> Liabilities, revenue and profit of the last year, investor-facing.</div></li><li><span class="lnum">4</span><div><strong>Visibility</strong> Change what investors see.</div></li></ol>
-    <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>Swiss creditor mode: the mode of the UID (sandbox: total below CHF 500,000, no creditor limit; 10/20: at most 10 creditors for each financing and 20 for each borrower). The mode counts across direct loans and originator claims of the same UID. The admin who publishes confirms the mode when nobody confirmed it before.</li></ul></div>
+    <ol class="legend"><li><span class="lnum">1</span><div><strong>Borrower</strong> The ID and the KYB status. "Preview as investor" opens the investor view of this borrower.</div></li><li><span class="lnum">2</span><div><strong>Swiss UID</strong> Add or correct the UID here. After a save with a UID, the Swiss creditor mode of the UID shows at the end of the form (live data only).</div></li><li><span class="lnum">3</span><div><strong>Last year</strong> Liabilities, revenue and profit of the last year, investor-facing.</div></li><li><span class="lnum">4</span><div><strong>Visibility</strong> The check boxes decide what investors see. Change them here.</div></li></ol>
+    <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>While a financing or an external debt of the borrower is open, the server refuses to replace or remove the Swiss UID and to change the country from Switzerland. You can always add a UID that is missing. All direct loans and Loan Originator claims of the same UID count.</li><li>Swiss creditor mode: the mode of the UID (sandbox: total below CHF 500,000, no creditor limit; 10/20: at most 10 creditors for each financing and 20 for each borrower). The mode counts across direct loans and originator claims of the same UID. The admin who publishes confirms the mode when nobody confirmed it before.</li></ul></div>
   </figure><figure class="fig">
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 8.8</span> Edit borrower (end of the form): the story, the compliance hold and the reason of the change.</figcaption>
@@ -580,21 +580,29 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 8.10</span> Credit file: the financial years, the existing debt and the documents of the borrower.</figcaption>
 
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-credit-file.png" width="852" height="378" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-credit-file.png" width="852" height="513" style="max-width:100%;height:auto;"/></div>
     </div>
-    <ol class="legend"><li><span class="lnum">1</span><div><strong>Financial years</strong> One row for each year. Click "Add a financial year".</div></li><li><span class="lnum">2</span><div><strong>Existing debt</strong> The other loans of the borrower. Click "Add a facility".</div></li><li><span class="lnum">3</span><div><strong>Documents</strong> The files of the credit file.</div></li></ol>
-    <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>The checks of a loan (Manage &gt; Checks &amp; updates) also show in the credit file.</li></ul></div>
+    <ol class="legend"><li><span class="lnum">1</span><div><strong>Financial years</strong> One row for each year, with its source document. Click "Add a financial year".</div></li><li><span class="lnum">2</span><div><strong>Existing debt</strong> The other loans of the borrower, with their source document. Click "Add a facility".</div></li><li><span class="lnum">3</span><div><strong>Documents</strong> The files of the credit file, with their details and their check. Click "Upload document" to add a file (next figure).</div></li><li><span class="lnum">4</span><div><strong>Upload document</strong> Opens the upload form.</div></li></ol>
+    <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>A financial year and a facility name their source document from the Documents list. Upload the document first.</li><li>The checks of a loan (Manage &gt; Checks &amp; updates) also show in the credit file.</li></ul></div>
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.11</span> Loans: all direct loans and originator claim loans.</figcaption>
+      <figcaption><span class="figlabel">Figure 8.11</span> Credit file &gt; Upload document: add a file with its details.</figcaption>
+      <p class="figsummary">The file waits for its check. Only then it opens, counts as proof of a security and is shown to investors.</p>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-credit-file-upload.png" width="852" height="1080" style="max-width:100%;height:auto;"/></div>
+    </div>
+    <ol class="legend"><li><span class="lnum">1</span><div><strong>File</strong> A PDF, PNG or JPEG file of at most 20 MB. The server recognises the kind of file from its content.</div></li><li><span class="lnum">2</span><div><strong>Document name</strong> Necessary. The name that the credit file (and, after the check, the investors) shows.</div></li><li><span class="lnum">3</span><div><strong>Document type</strong> Borrower presentation, Financial statements, KYB/AML evidence, Borrower document or Other.</div></li><li><span class="lnum">4</span><div><strong>Details</strong> Category, document date, period, issuer, version and status: the library details of the document. You can change them later with "Edit details".</div></li><li><span class="lnum">5</span><div><strong>Show to investors</strong> Investors see the document only when this is on and the check is done.</div></li><li><span class="lnum">6</span><div><strong>Admin note</strong> Why you add the document. It goes into the borrower history.</div></li><li><span class="lnum">7</span><div><strong>Upload document</strong> Stores the file. The row shows "Waiting for check" and the SHA-256 of the uploaded copy.</div></li></ol>
+    <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>The check: scan the original file on your computer with your malware scanner, then type its SHA-256 (on a Mac: shasum -a 256 file.pdf) and how you checked it (at least 5 characters). Click "Confirm check". The server accepts the check only when the SHA-256 is equal to the uploaded copy. The row then shows "Checked".</li><li>A document cannot be deleted. It stays for the audit evidence.</li></ul></div>
+  </figure><figure class="fig">
+    <div class="figtop">
+      <figcaption><span class="figlabel">Figure 8.12</span> Loans: all direct loans and originator claim loans.</figcaption>
       <p class="figsummary">Click a row to select the loan (Servicing operations uses the selected loan). "Manage" opens the actions of the loan.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-loans.png" width="980" height="454.2134831460674" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-loans.png" width="980" height="459.04897090134847" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Create direct loan</strong> Opens the form "Create loan draft".</div></li><li><span class="lnum">2</span><div><strong>Import claim</strong> Opens the import form of a claim loan.</div></li><li><span class="lnum">3</span><div><strong>Loan</strong> The title, the borrower (or the originator and the borrower), the ID and the securities.</div></li><li><span class="lnum">4</span><div><strong>Product</strong> Direct or Originator claim.</div></li><li><span class="lnum">5</span><div><strong>Status</strong> Draft, Published, Funding close failed, Funded, Active, Late, Defaulted, Repaid, Written off or Cancelled. Notes below the status give more information (for example Coming soon).</div></li><li><span class="lnum">6</span><div><strong>Progress</strong> The committed amount against the financeable amount.</div></li><li><span class="lnum">7</span><div><strong>Rates</strong> The interest rate of the loan and the yield of the investors, per year.</div></li><li><span class="lnum">8</span><div><strong>LTV</strong> The loan-to-value from the securities that count in it.</div></li><li><span class="lnum">9</span><div><strong>Date</strong> The funding deadline, or the maturity date when there is no deadline.</div></li><li><span class="lnum">10</span><div><strong>Edit</strong> Direct loans only. Opens the edit form.</div></li><li><span class="lnum">11</span><div><strong>Manage</strong> Opens the actions of the loan.</div></li></ol>
 
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.12</span> Create loan draft: a new direct loan.</figcaption>
+      <figcaption><span class="figlabel">Figure 8.13</span> Create loan draft: a new direct loan.</figcaption>
       <p class="figsummary">A draft is not visible to investors. You can change all terms of a draft.</p>
       <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-create-direct-loan.png" width="672" height="1080" style="max-width:100%;height:auto;"/></div>
     </div>
@@ -602,7 +610,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
 
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.13</span> Edit loan: change the terms of a direct loan.</figcaption>
+      <figcaption><span class="figlabel">Figure 8.14</span> Edit loan: change the terms of a direct loan.</figcaption>
       <p class="figsummary">The top of the form shows the loan ID and the committed amount.</p>
       <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-edit-loan.png" width="672" height="1080" style="max-width:100%;height:auto;"/></div>
     </div>
@@ -610,7 +618,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>When investors have committed money, the terms cannot change. Only a lower principal is possible.</li></ul></div>
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.14</span> Edit loan: the terms of the schedule and the original loan of a refinancing.</figcaption>
+      <figcaption><span class="figlabel">Figure 8.15</span> Edit loan: the terms of the schedule and the original loan of a refinancing.</figcaption>
 
       <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-edit-loan-terms.png" width="672" height="1080" style="max-width:100%;height:auto;"/></div>
     </div>
@@ -618,7 +626,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>When the terms are not valid together, a red banner shows above the save button and the form does not save.</li></ul></div>
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.15</span> Manage: the actions of a draft loan.</figcaption>
+      <figcaption><span class="figlabel">Figure 8.16</span> Manage: the actions of a draft loan.</figcaption>
       <p class="figsummary">The top shows the funding deadline and the committed and financeable amounts. Each card is one action. The list changes with the status of the loan.</p>
       <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-manage-actions-draft.png" width="852" height="828" style="max-width:100%;height:auto;"/></div>
     </div>
@@ -626,7 +634,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
 
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.16</span> Manage: the actions of a late loan.</figcaption>
+      <figcaption><span class="figlabel">Figure 8.17</span> Manage: the actions of a late loan.</figcaption>
       <p class="figsummary">A card with "Confirmation required" asks you to confirm before it changes data.</p>
       <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-manage-actions-late.png" width="852" height="1080" style="max-width:100%;height:auto;"/></div>
     </div>
@@ -634,7 +642,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>Other actions show for other statuses: Cancel funding, Resolve funding deadline and Release an order's balance (published), Borrower disbursement (funded), Record a recovery payment (defaulted, without the interest engine).</li></ul></div>
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.17</span> Manage &gt; Publish loan: the schedule review of a refinancing.</figcaption>
+      <figcaption><span class="figlabel">Figure 8.18</span> Manage &gt; Publish loan: the schedule review of a refinancing.</figcaption>
       <p class="figsummary">For a refinancing, step 1 shows the original schedule: mark the installments that were paid before the publication. Step 2 shows the schedule of the new loan. For a normal loan, there is one schedule review.</p>
       <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-manage-publish.png" width="980" height="819.1950464396285" style="max-width:100%;height:auto;"/></div>
     </div>
@@ -642,7 +650,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>The server refuses the publication when: the loan is not a draft; the borrower has a compliance hold or a Declined or Manual review KYB; the funding deadline is missing or not valid; the loan has no security that is kept (or all securities are released); an asset counts two times in the LTV; a security has no documents or no verification; a Swiss borrower has no valid UID, or its creditor mode is not confirmed or its limit is exceeded; the schedule is not complete.</li></ul></div>
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.18</span> Manage &gt; Securities: the securities of the loan and their proof.</figcaption>
+      <figcaption><span class="figlabel">Figure 8.19</span> Manage &gt; Securities: the securities of the loan and their proof.</figcaption>
 
       <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-manage-securities.png" width="852" height="495" style="max-width:100%;height:auto;"/></div>
     </div>
@@ -650,7 +658,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>Only an admin with the Security verifier role (or its deputy) can record a verification. A superadmin gives the role in Compliance &gt; Staff roles.</li></ul></div>
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.19</span> Manage &gt; Securities &gt; Add a security.</figcaption>
+      <figcaption><span class="figlabel">Figure 8.20</span> Manage &gt; Securities &gt; Add a security.</figcaption>
 
       <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-manage-security-form.png" width="852" height="1080" style="max-width:100%;height:auto;"/></div>
     </div>
@@ -658,7 +666,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
 
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.20</span> Manage &gt; Show as Coming soon: show a draft before it opens.</figcaption>
+      <figcaption><span class="figlabel">Figure 8.21</span> Manage &gt; Show as Coming soon: show a draft before it opens.</figcaption>
       <p class="figsummary">Investors see the loan with its planned opening date and can ask for an email at the opening. Nobody can invest before the publication.</p>
       <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-manage-coming-soon.png" width="852" height="647" style="max-width:100%;height:auto;"/></div>
     </div>
@@ -666,7 +674,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
 
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.21</span> Manage &gt; Resolve funding deadline: close or cancel a campaign after its deadline.</figcaption>
+      <figcaption><span class="figlabel">Figure 8.22</span> Manage &gt; Resolve funding deadline: close or cancel a campaign after its deadline.</figcaption>
       <p class="figsummary">The daily job resolves each campaign after its deadline. Use this action when a resolution failed and the cause is repaired, or for one loan now.</p>
       <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-manage-expiry.png" width="852" height="663" style="max-width:100%;height:auto;"/></div>
     </div>
@@ -674,7 +682,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>At or above the minimum: the loan closes at the subscribed amount and becomes Funded. Below it: the campaign is cancelled and the reserved money goes back to the investors with its original age.</li></ul></div>
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.22</span> Manage &gt; Record borrower repayment (loan without the interest engine).</figcaption>
+      <figcaption><span class="figlabel">Figure 8.23</span> Manage &gt; Record borrower repayment (loan without the interest engine).</figcaption>
       <p class="figsummary">Declare a payment of the borrower that you matched on the bank statement. The schedule shows what is due.</p>
       <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-manage-servicing.png" width="852" height="1080" style="max-width:100%;height:auto;"/></div>
     </div>
@@ -682,7 +690,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>For a loan with the interest engine ("Record a borrower payment"), type any amount with its value date. The server pays expenses, penalty X, interest and principal in the order of the loan. Money beyond all that is due repays principal early, and the next installments are calculated again.</li></ul></div>
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.23</span> Manage &gt; Late payments and Default: the position of the loan.</figcaption>
+      <figcaption><span class="figlabel">Figure 8.24</span> Manage &gt; Late payments and Default: the position of the loan.</figcaption>
       <p class="figsummary">The status of the payments (Pending, Due, Late, Default), the days late of the oldest unpaid installment and the Late and Default days of the loan.</p>
       <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-manage-late-payments.png" width="852" height="449" style="max-width:100%;height:auto;"/></div>
     </div>
@@ -690,7 +698,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>When the days late reach the Default days, the banner "Default can be declared" shows and the system makes a task. Default is your decision; you can also wait. "Declare Default" stops the payment plan: the whole amount is due today, normal interest runs to today, and from tomorrow penalty X runs on the whole amount. The investors are told.</li><li>Only a superadmin can cancel a Default declaration that was a mistake, with a written reason, and only while no money was recorded after it (no payment, recovery receipt, expense or write-off). The investors get a correction.</li><li>Recovery expenses: amount, value date, invoice or reference, document and purpose. The borrower owes them and they are paid first from the next payments. An expense cannot be changed later. After an expense, a payment cannot have an earlier value date.</li></ul></div>
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.24</span> Manage &gt; Record a recovery payment (defaulted loan without the interest engine).</figcaption>
+      <figcaption><span class="figlabel">Figure 8.25</span> Manage &gt; Record a recovery payment (defaulted loan without the interest engine).</figcaption>
       <p class="figsummary">Record money recovered after a Default and distribute it to the lenders by the recovery order.</p>
       <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-manage-recovery.png" width="852" height="1080" style="max-width:100%;height:auto;"/></div>
     </div>
@@ -698,7 +706,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
 
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.25</span> Manage &gt; Late and default days.</figcaption>
+      <figcaption><span class="figlabel">Figure 8.26</span> Manage &gt; Late and default days.</figcaption>
 
       <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-manage-status-days.png" width="852" height="576" style="max-width:100%;height:auto;"/></div>
     </div>
@@ -706,7 +714,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
 
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.26</span> Manage &gt; Record contract termination.</figcaption>
+      <figcaption><span class="figlabel">Figure 8.27</span> Manage &gt; Record contract termination.</figcaption>
       <p class="figsummary">Records the date when the loan contract was terminated. The status of the loan does not change. Lenders see the date on their investment.</p>
       <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-manage-terminate.png" width="852" height="547" style="max-width:100%;height:auto;"/></div>
     </div>
@@ -714,7 +722,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
 
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.27</span> Manage &gt; Checks &amp; updates: the checks of the loan and its monitoring.</figcaption>
+      <figcaption><span class="figlabel">Figure 8.28</span> Manage &gt; Checks &amp; updates: the checks of the loan and its monitoring.</figcaption>
       <p class="figsummary">Each check has its result, source and date. The checks show in the credit file.</p>
       <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-manage-credit-checks.png" width="852" height="1080" style="max-width:100%;height:auto;"/></div>
     </div>
@@ -722,7 +730,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
 
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.28</span> Manage &gt; Recovery stages: what was done to recover the money.</figcaption>
+      <figcaption><span class="figlabel">Figure 8.29</span> Manage &gt; Recovery stages: what was done to recover the money.</figcaption>
       <p class="figsummary">Lenders see the stages on their investment. A late loan that becomes current again keeps its stages.</p>
       <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-manage-recovery-stages.png" width="852" height="692" style="max-width:100%;height:auto;"/></div>
     </div>
@@ -730,7 +738,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
 
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.29</span> Manage &gt; Repayment schedule: the current schedule, read only.</figcaption>
+      <figcaption><span class="figlabel">Figure 8.30</span> Manage &gt; Repayment schedule: the current schedule, read only.</figcaption>
 
       <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-manage-schedule.png" width="852" height="965" style="max-width:100%;height:auto;"/></div>
     </div>
@@ -738,7 +746,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
 
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.30</span> Manage &gt; Loan history: all recorded changes of the loan, newest first.</figcaption>
+      <figcaption><span class="figlabel">Figure 8.31</span> Manage &gt; Loan history: all recorded changes of the loan, newest first.</figcaption>
       <p class="figsummary">Status changes, publication and funding, late and default days, termination, Coming soon, securities, checks and recovery stages, with who did each change and why. The preview has no history.</p>
       <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-manage-history.png" width="852" height="260" style="max-width:100%;height:auto;"/></div>
     </div>
@@ -746,7 +754,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
 
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.31</span> Manage &gt; Publish a loan note: tell the lenders about a material change.</figcaption>
+      <figcaption><span class="figlabel">Figure 8.32</span> Manage &gt; Publish a loan note: tell the lenders about a material change.</figcaption>
 
       <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-manage-note.png" width="852" height="751" style="max-width:100%;height:auto;"/></div>
     </div>
@@ -754,17 +762,17 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>Loan notes are possible from the status Funded (loans in the portfolio of investors).</li></ul></div>
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.32</span> Secondary-market listings: the resale listings of investors, newest first.</figcaption>
+      <figcaption><span class="figlabel">Figure 8.33</span> Secondary-market listings: the resale listings of investors, newest first.</figcaption>
       <p class="figsummary">Late and defaulted loans cannot be listed, so normally no listing waits for an approval. You can remove an active listing.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-secondary-market-listings.png" width="980" height="227.79494382022472" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-secondary-market-listings.png" width="980" height="230.22001419446417" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Filter</strong> Filter by status: Active, Sold, Rejected, Removed, Cancelled.</div></li><li><span class="lnum">2</span><div><strong>Price</strong> The price that the seller asks.</div></li><li><span class="lnum">3</span><div><strong>DPD</strong> Days past due of the loan.</div></li><li><span class="lnum">4</span><div><strong>Reject</strong> For a listing that waits for an approval: the listing stays hidden. Give a reason.</div></li><li><span class="lnum">5</span><div><strong>Remove</strong> For an active listing: buyers do not see it again. Give the reason.</div></li></ol>
 
   </figure><figure class="fig">
     <div class="figtop">
-      <figcaption><span class="figlabel">Figure 8.33</span> Servicing operations: the status scan and the public risk note of the selected loan.</figcaption>
+      <figcaption><span class="figlabel">Figure 8.34</span> Servicing operations: the status scan and the public risk note of the selected loan.</figcaption>
 
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-servicing-operations.png" width="980" height="322.07865168539325" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/loans-servicing-operations.png" width="980" height="325.50745209368347" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Selected loan</strong> The direct loan that you selected in the Loans table.</div></li><li><span class="lnum">2</span><div><strong>Status scan</strong> "Run status scan" calculates the payment status of the loans again for this date (Pending, Due, Late). It cannot use a future date. It never declares Default; it makes a task when Default can be declared.</div></li><li><span class="lnum">3</span><div><strong>Risk note</strong> "Publish public note" adds a public risk note to the selected loan.</div></li></ol>
     <div class="notes"><div class="notes-h">Notes and rules</div><ul><li>The daily job runs the status scan for all loans. Payments are recorded in Manage, not here.</li></ul></div>
@@ -802,7 +810,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 10.1</span> QA development mode: the state of the test environment.</figcaption>
 
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/qa-qa-development-mode.png" width="980" height="314.87972508591065" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/qa-qa-development-mode.png" width="980" height="318.9904264577894" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Environment</strong> The name of the environment.</div></li><li><span class="lnum">2</span><div><strong>Mode</strong> On or off.</div></li><li><span class="lnum">3</span><div><strong>Simulated time</strong> The time that the platform uses now.</div></li><li><span class="lnum">4</span><div><strong>Snapshot and seed</strong> If a manual snapshot and the seed baseline exist.</div></li><li><span class="lnum">5</span><div><strong>Max advance</strong> The largest step of a time advance (a setting, default 120 days).</div></li></ol>
 
@@ -810,7 +818,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 10.2</span> Enable mode: turn on QA mode.</figcaption>
 
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/qa-enable-mode.png" width="640" height="229" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/qa-enable-mode.png" width="633" height="229" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Note</strong> Why you start a QA session.</div></li><li><span class="lnum">2</span><div><strong>Enable</strong> Saves the database, then fixes the time of the platform to the QA clock.</div></li></ol>
 
@@ -818,7 +826,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 10.3</span> Advance time: move the simulated time forward.</figcaption>
 
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/qa-advance-time.png" width="640" height="225" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/qa-advance-time.png" width="633" height="225" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Days</strong> Whole days. Use small steps to test changes that cannot be undone.</div></li><li><span class="lnum">2</span><div><strong>Advance</strong> Moves the clock and runs, for each business day of Zurich that it crosses, the daily jobs: balance ageing, servicing status, funding expiry, reconciliation sync and the due emails.</div></li></ol>
 
@@ -826,7 +834,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 10.4</span> Snapshots and restore.</figcaption>
 
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/qa-snapshots-and-restore.png" width="640" height="385" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/qa-snapshots-and-restore.png" width="633" height="385" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Create snapshot</strong> Replaces the manual snapshot with the current database and clock. The seed does not change.</div></li><li><span class="lnum">2</span><div><strong>Reset</strong> A restore removes all database changes after the chosen point. Sent emails and uploaded files are not undone. You can have to sign in again.</div></li><li><span class="lnum">3</span><div><strong>Confirmation</strong> Type REVERT QA DB exactly.</div></li><li><span class="lnum">4</span><div><strong>Restore</strong> "Restore snapshot" goes back to the last manual snapshot. "Restore seed" goes back to the original seeded accounts, balances, loans and clock.</div></li></ol>
 
@@ -834,7 +842,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 10.5</span> Scheduled-job replay: the result of the last time advance.</figcaption>
       <p class="figsummary">One row for each job and business date. Find the cause of a failed job before you continue the test.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/qa-scheduled-job-replay.png" width="980" height="229.00343642611685" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/qa-scheduled-job-replay.png" width="980" height="231.99303742384683" style="max-width:100%;height:auto;"/></div>
     </div>
 
 
@@ -865,7 +873,7 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
     <div class="figtop">
       <figcaption><span class="figlabel">Figure 11.3</span> Document templates: the versions of the clickwrap documents.</figcaption>
       <p class="figsummary">Investors accept these documents in the portal. A published version cannot change: it is the evidence of what the investor accepted.</p>
-      <div class="figcanvas"><img class="figsvg" src="figures/annotated/settings-document-templates.png" width="980" height="198.69415807560136" style="max-width:100%;height:auto;"/></div>
+      <div class="figcanvas"><img class="figsvg" src="figures/annotated/settings-document-templates.png" width="980" height="205.4295532646048" style="max-width:100%;height:auto;"/></div>
     </div>
     <ol class="legend"><li><span class="lnum">1</span><div><strong>Category</strong> Filter the templates by category. The search finds a title, a key, a legal reference, a hash or an ID.</div></li><li><span class="lnum">2</span><div><strong>Version</strong> The version number, the status, the publication time and the hash of each version.</div></li><li><span class="lnum">3</span><div><strong>Create version</strong> Makes a new draft version.</div></li><li><span class="lnum">4</span><div><strong>Publish / clone</strong> Publishes a draft version, or makes a new draft from a published version.</div></li></ol>
 
@@ -960,9 +968,9 @@ figcaption { font-size:15.4px; font-weight:600; margin-bottom:3px; break-after:a
       <div class="flow-head"><span class="flow-n">10</span><h3>Make a borrower and add its Swiss UID</h3></div>
       <p class="flow-goal"><strong>Goal:</strong> Make a borrower record that can be used for a loan. &nbsp;·&nbsp; <strong>Who:</strong> Loans admin</p>
       <div class="flow-pre"><strong>Before you start:</strong><ul><li>Garanta completed the KYB of the company offline.</li><li>You have the legal data, the financial data and, for a Swiss company, the Swiss UID.</li></ul></div>
-      <ol class="flow-steps"><li><span class="step-screen">Loans &gt; Borrowers</span><div><span class="step-action">Click "Create borrower" and fill the form.</span><div class="step-detail">Select the check boxes of the data that investors can see.</div></div></li><li><span class="step-screen">Loans &gt; Borrowers &gt; Edit</span><div><span class="step-action">When the UID was not known, add it later in "Swiss UID" and save.</span><div class="step-detail">The server checks the check digit. The form loads the saved data again.</div></div></li><li><span class="step-screen">Loans &gt; Borrowers &gt; Edit</span><div><span class="step-action">Write the story ("Borrower story") and save with an admin note.</span></div></li><li><span class="step-screen">Loans &gt; Borrowers &gt; Preview as investor</span><div><span class="step-action">Check what investors will see.</span></div></li><li><span class="step-screen">Loans &gt; Borrowers &gt; Credit file</span><div><span class="step-action">Add the financial years, the existing debt and the documents.</span></div></li></ol>
+      <ol class="flow-steps"><li><span class="step-screen">Loans &gt; Borrowers</span><div><span class="step-action">Click "Create borrower" and fill the form.</span><div class="step-detail">Select the check boxes of the data that investors can see.</div></div></li><li><span class="step-screen">Loans &gt; Borrowers &gt; Edit</span><div><span class="step-action">When the UID was not known, add it later in "Swiss UID" and save.</span><div class="step-detail">The server checks the check digit. The form loads the saved data again.</div></div></li><li><span class="step-screen">Loans &gt; Borrowers &gt; Edit</span><div><span class="step-action">Write the story ("Borrower story") and save with an admin note.</span></div></li><li><span class="step-screen">Loans &gt; Borrowers &gt; Preview as investor</span><div><span class="step-action">Check what investors will see.</span></div></li><li><span class="step-screen">Loans &gt; Borrowers &gt; Credit file</span><div><span class="step-action">Add the financial years and the existing debt. Click "Upload document" for each file, with its details.</span><div class="step-detail">Confirm the check of each file (the SHA-256 of the scanned original). Then name it as the source of a year or a facility.</div></div></li></ol>
       <p class="flow-out"><strong>Result:</strong> The borrower can be used for a loan. A Swiss borrower has its UID.</p>
-      <div class="flow-pit"><strong>Be careful</strong><ul><li>A compliance hold or the KYB status Declined or Manual review stops the borrower.</li><li>When a loan of a Swiss borrower has no UID, a task "Record the Swiss UID of the borrower of ..." opens.</li></ul></div>
+      <div class="flow-pit"><strong>Be careful</strong><ul><li>A compliance hold or the KYB status Declined or Manual review stops the borrower.</li><li>When a loan of a Swiss borrower has no UID, a task "Record the Swiss UID of the borrower of ..." opens.</li><li>While a financing or an external debt is open, the Swiss UID cannot be replaced or removed.</li></ul></div>
     </div>
     <div class="flow">
       <div class="flow-head"><span class="flow-n">11</span><h3>Make, check and publish a direct loan</h3></div>
