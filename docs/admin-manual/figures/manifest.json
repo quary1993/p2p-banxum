@@ -7,7 +7,7 @@
         "id": "dashboard-key-metrics",
         "kind": "kpi",
         "title": "Key metrics",
-        "cssWidth": 1477,
+        "cssWidth": 1492,
         "cssHeight": 71,
         "scale": 2,
         "items": [
@@ -16,31 +16,31 @@
             "text": "Open queue items",
             "x": 0,
             "y": 0,
-            "w": 360,
+            "w": 364,
             "h": 17
           },
           {
             "role": "label",
             "text": "High priority",
-            "x": 372,
+            "x": 376,
             "y": 0,
-            "w": 360,
+            "w": 364,
             "h": 17
           },
           {
             "role": "label",
             "text": "Overdue SLA",
-            "x": 745,
+            "x": 752,
             "y": 0,
-            "w": 360,
+            "w": 364,
             "h": 17
           },
           {
             "role": "label",
             "text": "Finance actions",
-            "x": 1117,
+            "x": 1128,
             "y": 0,
-            "w": 360,
+            "w": 364,
             "h": 17
           }
         ]
@@ -49,7 +49,7 @@
         "id": "dashboard-daily-dashboard-queues",
         "kind": "queue",
         "title": "Daily dashboard queues",
-        "cssWidth": 1477,
+        "cssWidth": 1492,
         "cssHeight": 749,
         "scale": 2,
         "items": [
@@ -66,47 +66,47 @@
             "text": "Item",
             "x": 299,
             "y": 74,
-            "w": 446,
+            "w": 451,
             "h": 34
           },
           {
             "role": "column",
             "text": "Status",
-            "x": 745,
+            "x": 750,
             "y": 74,
-            "w": 108,
+            "w": 109,
             "h": 34
           },
           {
             "role": "column",
             "text": "Priority",
-            "x": 852,
+            "x": 860,
             "y": 74,
-            "w": 103,
+            "w": 105,
             "h": 34
           },
           {
             "role": "column",
             "text": "Due",
-            "x": 956,
+            "x": 964,
             "y": 74,
-            "w": 202,
+            "w": 205,
             "h": 34
           },
           {
             "role": "column",
             "text": "Amount",
-            "x": 1158,
+            "x": 1169,
             "y": 74,
-            "w": 146,
+            "w": 148,
             "h": 34
           },
           {
             "role": "column",
             "text": "Object",
-            "x": 1304,
+            "x": 1317,
             "y": 74,
-            "w": 158,
+            "w": 160,
             "h": 34
           },
           {
@@ -232,7 +232,7 @@
           {
             "role": "status",
             "text": "2 open",
-            "x": 1408,
+            "x": 1423,
             "y": 28,
             "w": 54,
             "h": 21
@@ -240,7 +240,7 @@
           {
             "role": "status",
             "text": "Open",
-            "x": 755,
+            "x": 760,
             "y": 118,
             "w": 59,
             "h": 21
@@ -248,7 +248,7 @@
           {
             "role": "status",
             "text": "High",
-            "x": 862,
+            "x": 870,
             "y": 118,
             "w": 43,
             "h": 21
@@ -256,7 +256,7 @@
           {
             "role": "status",
             "text": "Open",
-            "x": 755,
+            "x": 760,
             "y": 176,
             "w": 59,
             "h": 21
@@ -264,7 +264,7 @@
           {
             "role": "status",
             "text": "Urgent",
-            "x": 862,
+            "x": 870,
             "y": 176,
             "w": 56,
             "h": 21
@@ -389,7 +389,7 @@
         "id": "dashboard-admin-tasks",
         "kind": "card",
         "title": "Admin tasks",
-        "cssWidth": 1193,
+        "cssWidth": 1208,
         "cssHeight": 749,
         "scale": 2,
         "items": [
@@ -406,47 +406,47 @@
             "text": "Item",
             "x": 15,
             "y": 74,
-            "w": 446,
+            "w": 451,
             "h": 34
           },
           {
             "role": "column",
             "text": "Status",
-            "x": 461,
+            "x": 466,
             "y": 74,
-            "w": 108,
+            "w": 109,
             "h": 34
           },
           {
             "role": "column",
             "text": "Priority",
-            "x": 568,
+            "x": 576,
             "y": 74,
-            "w": 103,
+            "w": 105,
             "h": 34
           },
           {
             "role": "column",
             "text": "Due",
-            "x": 672,
+            "x": 680,
             "y": 74,
-            "w": 202,
+            "w": 205,
             "h": 34
           },
           {
             "role": "column",
             "text": "Amount",
-            "x": 874,
+            "x": 885,
             "y": 74,
-            "w": 146,
+            "w": 148,
             "h": 34
           },
           {
             "role": "column",
             "text": "Object",
-            "x": 1020,
+            "x": 1033,
             "y": 74,
-            "w": 158,
+            "w": 160,
             "h": 34
           },
           {
@@ -468,7 +468,7 @@
           {
             "role": "status",
             "text": "2 open",
-            "x": 1124,
+            "x": 1139,
             "y": 28,
             "w": 54,
             "h": 21
@@ -476,7 +476,7 @@
           {
             "role": "status",
             "text": "Open",
-            "x": 471,
+            "x": 476,
             "y": 118,
             "w": 59,
             "h": 21
@@ -484,7 +484,7 @@
           {
             "role": "status",
             "text": "High",
-            "x": 578,
+            "x": 586,
             "y": 118,
             "w": 43,
             "h": 21
@@ -492,7 +492,7 @@
           {
             "role": "status",
             "text": "Open",
-            "x": 471,
+            "x": 476,
             "y": 176,
             "w": 59,
             "h": 21
@@ -500,7 +500,7 @@
           {
             "role": "status",
             "text": "Urgent",
-            "x": 578,
+            "x": 586,
             "y": 176,
             "w": 56,
             "h": 21
@@ -511,7 +511,7 @@
         "id": "dashboard-card-2",
         "kind": "card",
         "title": "",
-        "cssWidth": 1477,
+        "cssWidth": 1492,
         "cssHeight": 214,
         "scale": 2,
         "items": [
@@ -520,79 +520,79 @@
             "text": "Currency",
             "x": 1,
             "y": 13,
-            "w": 101,
+            "w": 103,
             "h": 34
           },
           {
             "role": "column",
             "text": "Available",
-            "x": 102,
+            "x": 104,
             "y": 13,
-            "w": 140,
+            "w": 141,
             "h": 34
           },
           {
             "role": "column",
             "text": "Investable",
-            "x": 242,
+            "x": 245,
             "y": 13,
-            "w": 140,
+            "w": 141,
             "h": 34
           },
           {
             "role": "column",
             "text": "Withdraw-only",
-            "x": 382,
+            "x": 386,
             "y": 13,
-            "w": 149,
+            "w": 150,
             "h": 34
           },
           {
             "role": "column",
             "text": "Overdue",
-            "x": 531,
+            "x": 536,
             "y": 13,
-            "w": 131,
+            "w": 132,
             "h": 34
           },
           {
             "role": "column",
             "text": "Frozen",
-            "x": 662,
+            "x": 668,
             "y": 13,
-            "w": 131,
+            "w": 132,
             "h": 34
           },
           {
             "role": "column",
             "text": "Penalty",
-            "x": 792,
+            "x": 800,
             "y": 13,
-            "w": 131,
+            "w": 132,
             "h": 34
           },
           {
             "role": "column",
             "text": "Pending withdrawals",
-            "x": 923,
+            "x": 932,
             "y": 13,
-            "w": 198,
+            "w": 200,
             "h": 34
           },
           {
             "role": "column",
             "text": "Pending bank ops",
-            "x": 1121,
+            "x": 1132,
             "y": 13,
-            "w": 162,
+            "w": 164,
             "h": 34
           },
           {
             "role": "column",
             "text": "FX unsettled",
-            "x": 1283,
+            "x": 1296,
             "y": 13,
-            "w": 193,
+            "w": 195,
             "h": 34
           },
           {
@@ -634,7 +634,7 @@
             "text": "Execute or cancel withdrawal",
             "x": 21,
             "y": 480,
-            "w": 503,
+            "w": 518,
             "h": 20
           },
           {
@@ -642,15 +642,15 @@
             "text": "Withdrawal request",
             "x": 21,
             "y": 553,
-            "w": 246,
+            "w": 253,
             "h": 18
           },
           {
             "role": "field",
             "text": "Booking date",
-            "x": 279,
+            "x": 286,
             "y": 553,
-            "w": 246,
+            "w": 253,
             "h": 18
           },
           {
@@ -658,15 +658,15 @@
             "text": "Value date",
             "x": 21,
             "y": 624,
-            "w": 246,
+            "w": 253,
             "h": 18
           },
           {
             "role": "field",
             "text": "Bank reference",
-            "x": 279,
+            "x": 286,
             "y": 624,
-            "w": 246,
+            "w": 253,
             "h": 18
           },
           {
@@ -674,15 +674,15 @@
             "text": "Evidence reference",
             "x": 21,
             "y": 734,
-            "w": 246,
+            "w": 253,
             "h": 18
           },
           {
             "role": "field",
             "text": "Payment reference",
-            "x": 279,
+            "x": 286,
             "y": 734,
-            "w": 246,
+            "w": 253,
             "h": 18
           },
           {
@@ -690,7 +690,7 @@
             "text": "Collection account",
             "x": 21,
             "y": 843,
-            "w": 246,
+            "w": 253,
             "h": 18
           },
           {
@@ -698,13 +698,13 @@
             "text": "Admin note / cancel reason",
             "x": 21,
             "y": 954,
-            "w": 503,
+            "w": 518,
             "h": 18
           },
           {
             "role": "button",
             "text": "Close",
-            "x": 494,
+            "x": 509,
             "y": 17,
             "w": 30,
             "h": 30
@@ -1523,7 +1523,7 @@
         "id": "users-user-accounts",
         "kind": "card",
         "title": "User accounts",
-        "cssWidth": 1477,
+        "cssWidth": 1492,
         "cssHeight": 1194,
         "scale": 2,
         "items": [
@@ -1540,21 +1540,21 @@
             "text": "Name",
             "x": 19,
             "y": 160,
-            "w": 150,
+            "w": 153,
             "h": 34
           },
           {
             "role": "column",
             "text": "Email",
-            "x": 169,
+            "x": 172,
             "y": 160,
-            "w": 190,
+            "w": 191,
             "h": 34
           },
           {
             "role": "column",
             "text": "User ID",
-            "x": 360,
+            "x": 362,
             "y": 160,
             "w": 258,
             "h": 34
@@ -1562,7 +1562,7 @@
           {
             "role": "column",
             "text": "Reference",
-            "x": 618,
+            "x": 621,
             "y": 160,
             "w": 88,
             "h": 34
@@ -1570,7 +1570,7 @@
           {
             "role": "column",
             "text": "Type",
-            "x": 706,
+            "x": 708,
             "y": 160,
             "w": 238,
             "h": 34
@@ -1578,7 +1578,7 @@
           {
             "role": "column",
             "text": "Status",
-            "x": 944,
+            "x": 946,
             "y": 160,
             "w": 116,
             "h": 34
@@ -1586,7 +1586,7 @@
           {
             "role": "column",
             "text": "Phone verification",
-            "x": 1060,
+            "x": 1062,
             "y": 160,
             "w": 143,
             "h": 34
@@ -1594,17 +1594,17 @@
           {
             "role": "column",
             "text": "Created",
-            "x": 1203,
+            "x": 1205,
             "y": 160,
-            "w": 81,
+            "w": 82,
             "h": 34
           },
           {
             "role": "column",
             "text": "Actions",
-            "x": 1283,
+            "x": 1287,
             "y": 160,
-            "w": 175,
+            "w": 186,
             "h": 34
           },
           {
@@ -1612,15 +1612,15 @@
             "text": "Account type",
             "x": 19,
             "y": 89,
-            "w": 714,
+            "w": 721,
             "h": 18
           },
           {
             "role": "field",
             "text": "Account status",
-            "x": 745,
+            "x": 752,
             "y": 89,
-            "w": 714,
+            "w": 721,
             "h": 18
           },
           {
@@ -1628,21 +1628,21 @@
             "text": "Account type",
             "x": 19,
             "y": 112,
-            "w": 714,
+            "w": 721,
             "h": 36
           },
           {
             "role": "input",
             "text": "Account status",
-            "x": 745,
+            "x": 752,
             "y": 112,
-            "w": 714,
+            "w": 721,
             "h": 36
           },
           {
             "role": "button",
             "text": "Create admin",
-            "x": 1339,
+            "x": 1354,
             "y": 61,
             "w": 119,
             "h": 28
@@ -1650,7 +1650,7 @@
           {
             "role": "button",
             "text": "Access controls",
-            "x": 1293,
+            "x": 1297,
             "y": 204,
             "w": 110,
             "h": 28
@@ -1658,7 +1658,7 @@
           {
             "role": "button",
             "text": "Documents",
-            "x": 1293,
+            "x": 1297,
             "y": 240,
             "w": 87,
             "h": 28
@@ -1666,7 +1666,7 @@
           {
             "role": "button",
             "text": "Help messages",
-            "x": 1293,
+            "x": 1297,
             "y": 276,
             "w": 107,
             "h": 28
@@ -1674,7 +1674,7 @@
           {
             "role": "button",
             "text": "Read-only view",
-            "x": 1293,
+            "x": 1297,
             "y": 312,
             "w": 107,
             "h": 28
@@ -1682,7 +1682,7 @@
           {
             "role": "button",
             "text": "Access controls",
-            "x": 1293,
+            "x": 1297,
             "y": 361,
             "w": 110,
             "h": 28
@@ -1690,7 +1690,7 @@
           {
             "role": "button",
             "text": "Documents",
-            "x": 1293,
+            "x": 1297,
             "y": 397,
             "w": 87,
             "h": 28
@@ -1698,7 +1698,7 @@
           {
             "role": "button",
             "text": "Help messages",
-            "x": 1293,
+            "x": 1297,
             "y": 433,
             "w": 107,
             "h": 28
@@ -1706,7 +1706,7 @@
           {
             "role": "button",
             "text": "Read-only view",
-            "x": 1293,
+            "x": 1297,
             "y": 469,
             "w": 107,
             "h": 28
@@ -1714,7 +1714,7 @@
           {
             "role": "button",
             "text": "Access controls",
-            "x": 1293,
+            "x": 1297,
             "y": 518,
             "w": 110,
             "h": 28
@@ -1722,7 +1722,7 @@
           {
             "role": "button",
             "text": "Documents",
-            "x": 1293,
+            "x": 1297,
             "y": 554,
             "w": 87,
             "h": 28
@@ -1730,7 +1730,7 @@
           {
             "role": "button",
             "text": "Help messages",
-            "x": 1293,
+            "x": 1297,
             "y": 590,
             "w": 107,
             "h": 28
@@ -1738,7 +1738,7 @@
           {
             "role": "button",
             "text": "Read-only view",
-            "x": 1293,
+            "x": 1297,
             "y": 626,
             "w": 107,
             "h": 28
@@ -1746,7 +1746,7 @@
           {
             "role": "button",
             "text": "Access controls",
-            "x": 1293,
+            "x": 1297,
             "y": 675,
             "w": 110,
             "h": 28
@@ -1754,7 +1754,7 @@
           {
             "role": "button",
             "text": "Documents",
-            "x": 1293,
+            "x": 1297,
             "y": 711,
             "w": 87,
             "h": 28
@@ -1762,7 +1762,7 @@
           {
             "role": "button",
             "text": "Help messages",
-            "x": 1293,
+            "x": 1297,
             "y": 747,
             "w": 107,
             "h": 28
@@ -1770,7 +1770,7 @@
           {
             "role": "button",
             "text": "Read-only view",
-            "x": 1293,
+            "x": 1297,
             "y": 783,
             "w": 107,
             "h": 28
@@ -1778,7 +1778,7 @@
           {
             "role": "button",
             "text": "Access controls",
-            "x": 1293,
+            "x": 1297,
             "y": 832,
             "w": 110,
             "h": 28
@@ -1786,7 +1786,7 @@
           {
             "role": "button",
             "text": "Documents",
-            "x": 1293,
+            "x": 1297,
             "y": 868,
             "w": 87,
             "h": 28
@@ -1794,7 +1794,7 @@
           {
             "role": "button",
             "text": "Help messages",
-            "x": 1293,
+            "x": 1297,
             "y": 904,
             "w": 107,
             "h": 28
@@ -1802,7 +1802,7 @@
           {
             "role": "button",
             "text": "Read-only view",
-            "x": 1293,
+            "x": 1297,
             "y": 940,
             "w": 107,
             "h": 28
@@ -1810,7 +1810,7 @@
           {
             "role": "button",
             "text": "Access controls",
-            "x": 1293,
+            "x": 1297,
             "y": 989,
             "w": 110,
             "h": 28
@@ -1818,7 +1818,7 @@
           {
             "role": "button",
             "text": "Documents",
-            "x": 1293,
+            "x": 1297,
             "y": 1025,
             "w": 87,
             "h": 28
@@ -1826,7 +1826,7 @@
           {
             "role": "button",
             "text": "Help messages",
-            "x": 1293,
+            "x": 1297,
             "y": 1061,
             "w": 107,
             "h": 28
@@ -1834,7 +1834,7 @@
           {
             "role": "button",
             "text": "Read-only view",
-            "x": 1293,
+            "x": 1297,
             "y": 1097,
             "w": 107,
             "h": 28
@@ -1842,7 +1842,7 @@
           {
             "role": "button",
             "text": "Previous",
-            "x": 1258,
+            "x": 1273,
             "y": 1147,
             "w": 70,
             "h": 28
@@ -1850,7 +1850,7 @@
           {
             "role": "button",
             "text": "Next",
-            "x": 1409,
+            "x": 1424,
             "y": 1147,
             "w": 49,
             "h": 28
@@ -1858,7 +1858,7 @@
           {
             "role": "status",
             "text": "Natural Person Lender",
-            "x": 716,
+            "x": 718,
             "y": 204,
             "w": 149,
             "h": 21
@@ -1866,7 +1866,7 @@
           {
             "role": "status",
             "text": "Active",
-            "x": 954,
+            "x": 956,
             "y": 204,
             "w": 63,
             "h": 21
@@ -1874,7 +1874,7 @@
           {
             "role": "status",
             "text": "Phone verified",
-            "x": 1070,
+            "x": 1072,
             "y": 204,
             "w": 107,
             "h": 21
@@ -1882,7 +1882,7 @@
           {
             "role": "status",
             "text": "Natural Person Lender",
-            "x": 716,
+            "x": 718,
             "y": 361,
             "w": 149,
             "h": 21
@@ -1890,7 +1890,7 @@
           {
             "role": "status",
             "text": "Active",
-            "x": 954,
+            "x": 956,
             "y": 361,
             "w": 63,
             "h": 21
@@ -1898,7 +1898,7 @@
           {
             "role": "status",
             "text": "Phone verified",
-            "x": 1070,
+            "x": 1072,
             "y": 361,
             "w": 107,
             "h": 21
@@ -1906,7 +1906,7 @@
           {
             "role": "status",
             "text": "Natural Person Lender",
-            "x": 716,
+            "x": 718,
             "y": 518,
             "w": 149,
             "h": 21
@@ -1914,7 +1914,7 @@
           {
             "role": "status",
             "text": "Pending Kyc",
-            "x": 954,
+            "x": 956,
             "y": 518,
             "w": 96,
             "h": 21
@@ -1922,7 +1922,7 @@
           {
             "role": "status",
             "text": "Phone unverified",
-            "x": 1070,
+            "x": 1072,
             "y": 518,
             "w": 121,
             "h": 21
@@ -1930,7 +1930,7 @@
           {
             "role": "status",
             "text": "Legal Entity Lender Representative",
-            "x": 716,
+            "x": 718,
             "y": 675,
             "w": 218,
             "h": 21
@@ -1938,7 +1938,7 @@
           {
             "role": "status",
             "text": "Restricted",
-            "x": 954,
+            "x": 956,
             "y": 675,
             "w": 85,
             "h": 21
@@ -1946,7 +1946,7 @@
           {
             "role": "status",
             "text": "Phone verified",
-            "x": 1070,
+            "x": 1072,
             "y": 675,
             "w": 107,
             "h": 21
@@ -1954,7 +1954,7 @@
           {
             "role": "status",
             "text": "Admin",
-            "x": 716,
+            "x": 718,
             "y": 832,
             "w": 65,
             "h": 21
@@ -1962,7 +1962,7 @@
           {
             "role": "status",
             "text": "Active",
-            "x": 954,
+            "x": 956,
             "y": 832,
             "w": 63,
             "h": 21
@@ -1970,7 +1970,7 @@
           {
             "role": "status",
             "text": "Phone unverified",
-            "x": 1070,
+            "x": 1072,
             "y": 832,
             "w": 121,
             "h": 21
@@ -1978,7 +1978,7 @@
           {
             "role": "status",
             "text": "Superadmin",
-            "x": 716,
+            "x": 718,
             "y": 989,
             "w": 96,
             "h": 21
@@ -1986,7 +1986,7 @@
           {
             "role": "status",
             "text": "Active",
-            "x": 954,
+            "x": 956,
             "y": 989,
             "w": 63,
             "h": 21
@@ -1994,7 +1994,7 @@
           {
             "role": "status",
             "text": "Phone unverified",
-            "x": 1070,
+            "x": 1072,
             "y": 989,
             "w": 121,
             "h": 21
@@ -2251,7 +2251,7 @@
         "id": "compliance-key-metrics",
         "kind": "kpi",
         "title": "Key metrics",
-        "cssWidth": 1017,
+        "cssWidth": 1032,
         "cssHeight": 113,
         "scale": 2,
         "items": []
@@ -2260,7 +2260,7 @@
         "id": "compliance-card",
         "kind": "card",
         "title": "",
-        "cssWidth": 245,
+        "cssWidth": 249,
         "cssHeight": 113,
         "scale": 2,
         "items": []
@@ -2269,7 +2269,7 @@
         "id": "compliance-card-2",
         "kind": "card",
         "title": "",
-        "cssWidth": 245,
+        "cssWidth": 249,
         "cssHeight": 113,
         "scale": 2,
         "items": []
@@ -2278,7 +2278,7 @@
         "id": "compliance-card-3",
         "kind": "card",
         "title": "",
-        "cssWidth": 245,
+        "cssWidth": 249,
         "cssHeight": 113,
         "scale": 2,
         "items": []
@@ -2287,7 +2287,7 @@
         "id": "compliance-card-4",
         "kind": "card",
         "title": "",
-        "cssWidth": 245,
+        "cssWidth": 249,
         "cssHeight": 113,
         "scale": 2,
         "items": []
@@ -2296,8 +2296,8 @@
         "id": "compliance-kyc-manual-review",
         "kind": "card",
         "title": "KYC manual review",
-        "cssWidth": 1017,
-        "cssHeight": 779,
+        "cssWidth": 1032,
+        "cssHeight": 771,
         "scale": 2,
         "items": [
           {
@@ -2305,7 +2305,7 @@
             "text": "KYC manual review",
             "x": 19,
             "y": 19,
-            "w": 880,
+            "w": 895,
             "h": 30
           },
           {
@@ -2359,7 +2359,7 @@
           {
             "role": "button",
             "text": "Refresh",
-            "x": 911,
+            "x": 926,
             "y": 41,
             "w": 87,
             "h": 28
@@ -2367,16 +2367,16 @@
           {
             "role": "button",
             "text": "Previous",
-            "x": 796,
-            "y": 732,
+            "x": 811,
+            "y": 724,
             "w": 70,
             "h": 28
           },
           {
             "role": "button",
             "text": "Next",
-            "x": 949,
-            "y": 732,
+            "x": 964,
+            "y": 724,
             "w": 49,
             "h": 28
           },
@@ -2562,7 +2562,7 @@
         "id": "compliance-record-aml-decision",
         "kind": "card",
         "title": "Record AML decision",
-        "cssWidth": 1017,
+        "cssWidth": 1032,
         "cssHeight": 761,
         "scale": 2,
         "items": [
@@ -2571,7 +2571,7 @@
             "text": "Record AML decision",
             "x": 19,
             "y": 19,
-            "w": 979,
+            "w": 994,
             "h": 30
           },
           {
@@ -2579,7 +2579,7 @@
             "text": "KYC case",
             "x": 19,
             "y": 82,
-            "w": 979,
+            "w": 994,
             "h": 18
           },
           {
@@ -2587,15 +2587,15 @@
             "text": "Decision",
             "x": 19,
             "y": 379,
-            "w": 484,
+            "w": 491,
             "h": 18
           },
           {
             "role": "field",
             "text": "Reason code",
-            "x": 515,
+            "x": 522,
             "y": 379,
-            "w": 484,
+            "w": 491,
             "h": 18
           },
           {
@@ -2603,7 +2603,7 @@
             "text": "Officer note",
             "x": 19,
             "y": 451,
-            "w": 979,
+            "w": 994,
             "h": 18
           },
           {
@@ -2611,7 +2611,7 @@
             "text": "Evidence summary",
             "x": 19,
             "y": 579,
-            "w": 979,
+            "w": 994,
             "h": 18
           },
           {
@@ -2619,15 +2619,15 @@
             "text": "Decision",
             "x": 19,
             "y": 402,
-            "w": 484,
+            "w": 491,
             "h": 36
           },
           {
             "role": "input",
             "text": "Reason code",
-            "x": 515,
+            "x": 522,
             "y": 402,
-            "w": 484,
+            "w": 491,
             "h": 36
           },
           {
@@ -2635,13 +2635,13 @@
             "text": "Submit KYC decision",
             "x": 19,
             "y": 708,
-            "w": 979,
+            "w": 994,
             "h": 34
           },
           {
             "role": "status",
             "text": "Pep Hit",
-            "x": 915,
+            "x": 930,
             "y": 197,
             "w": 68,
             "h": 21
@@ -2730,8 +2730,8 @@
         "id": "finance-pending-finance-operations",
         "kind": "card",
         "title": "Pending finance operations",
-        "cssWidth": 1017,
-        "cssHeight": 626,
+        "cssWidth": 1032,
+        "cssHeight": 618,
         "scale": 2,
         "items": [
           {
@@ -2785,7 +2785,7 @@
           {
             "role": "button",
             "text": "Refresh",
-            "x": 911,
+            "x": 926,
             "y": 32,
             "w": 87,
             "h": 28
@@ -2948,8 +2948,8 @@
         "id": "finance-withdrawals-history",
         "kind": "card",
         "title": "Withdrawals history",
-        "cssWidth": 1017,
-        "cssHeight": 445,
+        "cssWidth": 1032,
+        "cssHeight": 437,
         "scale": 2,
         "items": [
           {
@@ -2957,7 +2957,7 @@
             "text": "Withdrawals history",
             "x": 19,
             "y": 19,
-            "w": 463,
+            "w": 470,
             "h": 30
           },
           {
@@ -3011,7 +3011,7 @@
           {
             "role": "input",
             "text": "Filter withdrawal history by status",
-            "x": 813,
+            "x": 828,
             "y": 19,
             "w": 185,
             "h": 36
@@ -3019,7 +3019,7 @@
           {
             "role": "input",
             "text": "Filter withdrawal history by currency",
-            "x": 614,
+            "x": 629,
             "y": 63,
             "w": 130,
             "h": 36
@@ -3027,7 +3027,7 @@
           {
             "role": "input",
             "text": "Filter withdrawal history by type",
-            "x": 752,
+            "x": 767,
             "y": 63,
             "w": 151,
             "h": 36
@@ -3035,7 +3035,7 @@
           {
             "role": "button",
             "text": "Refresh",
-            "x": 911,
+            "x": 926,
             "y": 71,
             "w": 87,
             "h": 28
@@ -3043,16 +3043,16 @@
           {
             "role": "button",
             "text": "Previous",
-            "x": 798,
-            "y": 398,
+            "x": 813,
+            "y": 390,
             "w": 70,
             "h": 28
           },
           {
             "role": "button",
             "text": "Next",
-            "x": 949,
-            "y": 398,
+            "x": 964,
+            "y": 390,
             "w": 49,
             "h": 28
           },
@@ -3094,7 +3094,7 @@
         "id": "finance-failed-returns",
         "kind": "card",
         "title": "Failed returns",
-        "cssWidth": 1017,
+        "cssWidth": 1032,
         "cssHeight": 309,
         "scale": 2,
         "items": [
@@ -3103,13 +3103,13 @@
             "text": "Failed returns",
             "x": 19,
             "y": 19,
-            "w": 879,
+            "w": 894,
             "h": 30
           },
           {
             "role": "heading",
             "text": "No open failed returns",
-            "x": 436,
+            "x": 444,
             "y": 177,
             "w": 145,
             "h": 20
@@ -3117,7 +3117,7 @@
           {
             "role": "field",
             "text": "Show",
-            "x": 910,
+            "x": 925,
             "y": 26,
             "w": 88,
             "h": 18
@@ -3125,7 +3125,7 @@
           {
             "role": "input",
             "text": "Show",
-            "x": 910,
+            "x": 925,
             "y": 49,
             "w": 88,
             "h": 36
@@ -3136,7 +3136,7 @@
         "id": "finance-loan-originator-settlement-queue",
         "kind": "card",
         "title": "Loan Originator settlement queue",
-        "cssWidth": 1017,
+        "cssWidth": 1032,
         "cssHeight": 287,
         "scale": 2,
         "items": [
@@ -3151,7 +3151,7 @@
           {
             "role": "heading",
             "text": "No Loan Originator payables",
-            "x": 416,
+            "x": 424,
             "y": 156,
             "w": 185,
             "h": 20
@@ -3159,7 +3159,7 @@
           {
             "role": "button",
             "text": "Refresh",
-            "x": 911,
+            "x": 926,
             "y": 30,
             "w": 87,
             "h": 28
@@ -3170,8 +3170,8 @@
         "id": "finance-lender-deposit",
         "kind": "card",
         "title": "Lender deposit",
-        "cssWidth": 501,
-        "cssHeight": 709,
+        "cssWidth": 508,
+        "cssHeight": 689,
         "scale": 2,
         "items": [
           {
@@ -3179,95 +3179,95 @@
             "text": "Lender deposit",
             "x": 19,
             "y": 19,
-            "w": 463,
+            "w": 470,
             "h": 30
           },
           {
             "role": "field",
             "text": "Investor from bank reference",
             "x": 19,
-            "y": 183,
-            "w": 225,
+            "y": 163,
+            "w": 229,
             "h": 18
           },
           {
             "role": "field",
             "text": "Amount minor units",
-            "x": 256,
-            "y": 183,
-            "w": 225,
+            "x": 260,
+            "y": 163,
+            "w": 229,
             "h": 18
           },
           {
             "role": "field",
             "text": "Currency",
             "x": 19,
-            "y": 293,
-            "w": 225,
+            "y": 272,
+            "w": 229,
             "h": 18
           },
           {
             "role": "field",
             "text": "Booking date",
-            "x": 256,
-            "y": 293,
-            "w": 225,
+            "x": 260,
+            "y": 272,
+            "w": 229,
             "h": 18
           },
           {
             "role": "field",
             "text": "Value date",
             "x": 19,
-            "y": 364,
-            "w": 225,
+            "y": 344,
+            "w": 229,
             "h": 18
           },
           {
             "role": "field",
             "text": "Collection account",
-            "x": 256,
-            "y": 364,
-            "w": 225,
+            "x": 260,
+            "y": 344,
+            "w": 229,
             "h": 18
           },
           {
             "role": "field",
             "text": "Payer name",
             "x": 19,
-            "y": 458,
-            "w": 225,
+            "y": 437,
+            "w": 229,
             "h": 18
           },
           {
             "role": "field",
             "text": "Source IBAN",
-            "x": 256,
-            "y": 458,
-            "w": 225,
+            "x": 260,
+            "y": 437,
+            "w": 229,
             "h": 18
           },
           {
             "role": "field",
             "text": "Payment reference",
             "x": 19,
-            "y": 584,
-            "w": 225,
+            "y": 563,
+            "w": 229,
             "h": 18
           },
           {
             "role": "input",
             "text": "Collection account",
-            "x": 256,
-            "y": 387,
-            "w": 225,
+            "x": 260,
+            "y": 367,
+            "w": 229,
             "h": 36
           },
           {
             "role": "button",
             "text": "Declare deposit",
             "x": 19,
-            "y": 656,
-            "w": 463,
+            "y": 636,
+            "w": 470,
             "h": 34
           }
         ]
@@ -3276,8 +3276,8 @@
         "id": "finance-iban-verification",
         "kind": "card",
         "title": "IBAN verification",
-        "cssWidth": 501,
-        "cssHeight": 262,
+        "cssWidth": 508,
+        "cssHeight": 254,
         "scale": 2,
         "items": [
           {
@@ -3285,7 +3285,7 @@
             "text": "IBAN verification",
             "x": 19,
             "y": 19,
-            "w": 463,
+            "w": 470,
             "h": 30
           },
           {
@@ -3310,7 +3310,7 @@
         "id": "finance-record-a-returned-transfer",
         "kind": "card",
         "title": "Record a returned transfer",
-        "cssWidth": 501,
+        "cssWidth": 508,
         "cssHeight": 498,
         "scale": 2,
         "items": [
@@ -3319,7 +3319,7 @@
             "text": "Record a returned transfer",
             "x": 19,
             "y": 19,
-            "w": 463,
+            "w": 470,
             "h": 30
           },
           {
@@ -3327,15 +3327,15 @@
             "text": "Withdrawal request ID",
             "x": 19,
             "y": 102,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
             "role": "field",
             "text": "Value date of the returned money",
-            "x": 256,
+            "x": 260,
             "y": 102,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
@@ -3343,15 +3343,15 @@
             "text": "Bank reason",
             "x": 19,
             "y": 173,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
             "role": "field",
             "text": "Bank's text or code",
-            "x": 256,
+            "x": 260,
             "y": 173,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
@@ -3359,15 +3359,15 @@
             "text": "Bank reference",
             "x": 19,
             "y": 244,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
             "role": "field",
             "text": "Evidence reference",
-            "x": 256,
+            "x": 260,
             "y": 244,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
@@ -3375,7 +3375,7 @@
             "text": "Notes",
             "x": 19,
             "y": 316,
-            "w": 463,
+            "w": 470,
             "h": 18
           },
           {
@@ -3383,7 +3383,7 @@
             "text": "Bank reason",
             "x": 19,
             "y": 196,
-            "w": 225,
+            "w": 229,
             "h": 36
           },
           {
@@ -3391,7 +3391,7 @@
             "text": "Record returned transfer",
             "x": 19,
             "y": 445,
-            "w": 463,
+            "w": 470,
             "h": 34
           }
         ]
@@ -3400,7 +3400,7 @@
         "id": "finance-verify-a-return-account-from-a-deposit",
         "kind": "card",
         "title": "Verify a return account from a deposit",
-        "cssWidth": 501,
+        "cssWidth": 508,
         "cssHeight": 229,
         "scale": 2,
         "items": [
@@ -3409,7 +3409,7 @@
             "text": "Verify a return account from a deposit",
             "x": 19,
             "y": 19,
-            "w": 463,
+            "w": 470,
             "h": 30
           },
           {
@@ -3434,7 +3434,7 @@
         "id": "finance-settlement-calendars",
         "kind": "card",
         "title": "Settlement calendars",
-        "cssWidth": 501,
+        "cssWidth": 508,
         "cssHeight": 369,
         "scale": 2,
         "items": [
@@ -3443,7 +3443,7 @@
             "text": "Settlement calendars",
             "x": 19,
             "y": 19,
-            "w": 463,
+            "w": 470,
             "h": 30
           },
           {
@@ -3516,7 +3516,7 @@
         "id": "finance-investor-balance-lookup",
         "kind": "card",
         "title": "Investor balance lookup",
-        "cssWidth": 501,
+        "cssWidth": 508,
         "cssHeight": 469,
         "scale": 2,
         "items": [
@@ -3525,7 +3525,7 @@
             "text": "Investor balance lookup",
             "x": 19,
             "y": 19,
-            "w": 463,
+            "w": 470,
             "h": 30
           },
           {
@@ -3533,15 +3533,15 @@
             "text": "Investor",
             "x": 19,
             "y": 102,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
             "role": "field",
             "text": "Currency",
-            "x": 256,
+            "x": 260,
             "y": 102,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
@@ -3549,7 +3549,7 @@
             "text": "Load balance summary",
             "x": 19,
             "y": 213,
-            "w": 463,
+            "w": 470,
             "h": 34
           }
         ]
@@ -3558,7 +3558,7 @@
         "id": "finance-balance-ageing-scan",
         "kind": "card",
         "title": "Balance ageing scan",
-        "cssWidth": 501,
+        "cssWidth": 508,
         "cssHeight": 259,
         "scale": 2,
         "items": [
@@ -3567,7 +3567,7 @@
             "text": "Balance ageing scan",
             "x": 19,
             "y": 19,
-            "w": 463,
+            "w": 470,
             "h": 30
           },
           {
@@ -3575,15 +3575,15 @@
             "text": "As of timestamp",
             "x": 19,
             "y": 102,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
             "role": "field",
             "text": "Currency filter",
-            "x": 256,
+            "x": 260,
             "y": 102,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
@@ -3591,7 +3591,7 @@
             "text": "Dry run only.",
             "x": 19,
             "y": 174,
-            "w": 463,
+            "w": 470,
             "h": 19
           },
           {
@@ -3599,7 +3599,7 @@
             "text": "Run ageing scan",
             "x": 19,
             "y": 206,
-            "w": 463,
+            "w": 470,
             "h": 34
           }
         ]
@@ -3608,7 +3608,7 @@
         "id": "finance-reconciliation-snapshot",
         "kind": "card",
         "title": "Reconciliation snapshot",
-        "cssWidth": 501,
+        "cssWidth": 508,
         "cssHeight": 448,
         "scale": 2,
         "items": [
@@ -3617,7 +3617,7 @@
             "text": "Reconciliation snapshot",
             "x": 19,
             "y": 19,
-            "w": 463,
+            "w": 470,
             "h": 30
           },
           {
@@ -3625,15 +3625,15 @@
             "text": "Currency",
             "x": 19,
             "y": 102,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
             "role": "field",
             "text": "As-of date",
-            "x": 256,
+            "x": 260,
             "y": 102,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
@@ -3641,15 +3641,15 @@
             "text": "Bank stated balance minor",
             "x": 19,
             "y": 173,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
             "role": "field",
             "text": "Pending exceptions minor",
-            "x": 256,
+            "x": 260,
             "y": 173,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
@@ -3657,7 +3657,7 @@
             "text": "Notes",
             "x": 19,
             "y": 267,
-            "w": 463,
+            "w": 470,
             "h": 18
           },
           {
@@ -3665,7 +3665,7 @@
             "text": "Create snapshot",
             "x": 19,
             "y": 395,
-            "w": 463,
+            "w": 470,
             "h": 34
           }
         ]
@@ -3674,7 +3674,7 @@
         "id": "finance-withdrawal-execution",
         "kind": "card",
         "title": "Withdrawal execution",
-        "cssWidth": 501,
+        "cssWidth": 508,
         "cssHeight": 722,
         "scale": 2,
         "items": [
@@ -3683,7 +3683,7 @@
             "text": "Withdrawal execution",
             "x": 19,
             "y": 19,
-            "w": 463,
+            "w": 470,
             "h": 30
           },
           {
@@ -3691,15 +3691,15 @@
             "text": "Requested withdrawal",
             "x": 19,
             "y": 102,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
             "role": "field",
             "text": "Booking date",
-            "x": 256,
+            "x": 260,
             "y": 102,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
@@ -3707,15 +3707,15 @@
             "text": "Value date",
             "x": 19,
             "y": 195,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
             "role": "field",
             "text": "Bank reference",
-            "x": 256,
+            "x": 260,
             "y": 195,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
@@ -3723,15 +3723,15 @@
             "text": "Evidence reference",
             "x": 19,
             "y": 304,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
             "role": "field",
             "text": "Payment reference",
-            "x": 256,
+            "x": 260,
             "y": 304,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
@@ -3739,7 +3739,7 @@
             "text": "Collection account",
             "x": 19,
             "y": 414,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
@@ -3747,7 +3747,7 @@
             "text": "Admin note / cancel reason",
             "x": 19,
             "y": 541,
-            "w": 463,
+            "w": 470,
             "h": 18
           },
           {
@@ -3772,7 +3772,7 @@
         "id": "finance-borrower-disbursement",
         "kind": "card",
         "title": "Borrower disbursement",
-        "cssWidth": 501,
+        "cssWidth": 508,
         "cssHeight": 735,
         "scale": 2,
         "items": [
@@ -3781,7 +3781,7 @@
             "text": "Borrower disbursement",
             "x": 19,
             "y": 19,
-            "w": 463,
+            "w": 470,
             "h": 30
           },
           {
@@ -3789,15 +3789,15 @@
             "text": "Loan",
             "x": 19,
             "y": 82,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
             "role": "field",
             "text": "Borrower",
-            "x": 256,
+            "x": 260,
             "y": 82,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
@@ -3805,15 +3805,15 @@
             "text": "Amount minor units",
             "x": 19,
             "y": 191,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
             "role": "field",
             "text": "BANXUM fee minor units",
-            "x": 256,
+            "x": 260,
             "y": 191,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
@@ -3821,15 +3821,15 @@
             "text": "Currency",
             "x": 19,
             "y": 284,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
             "role": "field",
             "text": "Booking date",
-            "x": 256,
+            "x": 260,
             "y": 284,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
@@ -3837,15 +3837,15 @@
             "text": "Value date",
             "x": 19,
             "y": 355,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
             "role": "field",
             "text": "Payee name",
-            "x": 256,
+            "x": 260,
             "y": 355,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
@@ -3853,7 +3853,7 @@
             "text": "Payee account",
             "x": 19,
             "y": 426,
-            "w": 225,
+            "w": 229,
             "h": 18
           },
           {
@@ -3861,7 +3861,7 @@
             "text": "Override note",
             "x": 19,
             "y": 498,
-            "w": 463,
+            "w": 470,
             "h": 18
           },
           {
@@ -3869,7 +3869,7 @@
             "text": "Finalize disbursement",
             "x": 19,
             "y": 682,
-            "w": 463,
+            "w": 470,
             "h": 34
           }
         ]
@@ -3878,8 +3878,8 @@
         "id": "finance-fx-settlement",
         "kind": "card",
         "title": "FX settlement",
-        "cssWidth": 1017,
-        "cssHeight": 1001,
+        "cssWidth": 1032,
+        "cssHeight": 993,
         "scale": 2,
         "items": [
           {
@@ -3887,7 +3887,7 @@
             "text": "FX settlement",
             "x": 19,
             "y": 19,
-            "w": 979,
+            "w": 994,
             "h": 30
           },
           {
@@ -3895,15 +3895,15 @@
             "text": "Internal delta",
             "x": 19,
             "y": 689,
-            "w": 485,
+            "w": 492,
             "h": 24
           },
           {
             "role": "heading",
             "text": "Realized settlement",
-            "x": 514,
+            "x": 521,
             "y": 689,
-            "w": 485,
+            "w": 492,
             "h": 24
           },
           {
@@ -3925,7 +3925,7 @@
           {
             "role": "column",
             "text": "Amount",
-            "x": 514,
+            "x": 521,
             "y": 745,
             "w": 358,
             "h": 34
@@ -3935,15 +3935,15 @@
             "text": "Start date",
             "x": 19,
             "y": 82,
-            "w": 484,
+            "w": 491,
             "h": 18
           },
           {
             "role": "field",
             "text": "End date",
-            "x": 515,
+            "x": 522,
             "y": 82,
-            "w": 484,
+            "w": 491,
             "h": 18
           },
           {
@@ -3951,15 +3951,15 @@
             "text": "Sold currency",
             "x": 19,
             "y": 153,
-            "w": 484,
+            "w": 491,
             "h": 18
           },
           {
             "role": "field",
             "text": "Bought currency",
-            "x": 515,
+            "x": 522,
             "y": 153,
-            "w": 484,
+            "w": 491,
             "h": 18
           },
           {
@@ -3967,15 +3967,15 @@
             "text": "Sold amount minor",
             "x": 19,
             "y": 224,
-            "w": 484,
+            "w": 491,
             "h": 18
           },
           {
             "role": "field",
             "text": "Bought amount minor",
-            "x": 515,
+            "x": 522,
             "y": 224,
-            "w": 484,
+            "w": 491,
             "h": 18
           },
           {
@@ -3983,15 +3983,15 @@
             "text": "Booking date",
             "x": 19,
             "y": 317,
-            "w": 484,
+            "w": 491,
             "h": 18
           },
           {
             "role": "field",
             "text": "Value date",
-            "x": 515,
+            "x": 522,
             "y": 317,
-            "w": 484,
+            "w": 491,
             "h": 18
           },
           {
@@ -3999,15 +3999,15 @@
             "text": "Bank reference",
             "x": 19,
             "y": 388,
-            "w": 484,
+            "w": 491,
             "h": 18
           },
           {
             "role": "field",
             "text": "Evidence reference",
-            "x": 515,
+            "x": 522,
             "y": 388,
-            "w": 484,
+            "w": 491,
             "h": 18
           },
           {
@@ -4015,7 +4015,7 @@
             "text": "Settlement notes",
             "x": 19,
             "y": 515,
-            "w": 979,
+            "w": 994,
             "h": 18
           },
           {
@@ -4046,7 +4046,7 @@
         "id": "loans-key-metrics",
         "kind": "kpi",
         "title": "Key metrics",
-        "cssWidth": 1277,
+        "cssWidth": 1292,
         "cssHeight": 238,
         "scale": 2,
         "items": []
@@ -4055,7 +4055,7 @@
         "id": "loans-card",
         "kind": "card",
         "title": "",
-        "cssWidth": 310,
+        "cssWidth": 314,
         "cssHeight": 113,
         "scale": 2,
         "items": []
@@ -4064,7 +4064,7 @@
         "id": "loans-card-2",
         "kind": "card",
         "title": "",
-        "cssWidth": 310,
+        "cssWidth": 314,
         "cssHeight": 113,
         "scale": 2,
         "items": []
@@ -4073,7 +4073,7 @@
         "id": "loans-card-3",
         "kind": "card",
         "title": "",
-        "cssWidth": 310,
+        "cssWidth": 314,
         "cssHeight": 113,
         "scale": 2,
         "items": []
@@ -4082,7 +4082,7 @@
         "id": "loans-card-4",
         "kind": "card",
         "title": "",
-        "cssWidth": 310,
+        "cssWidth": 314,
         "cssHeight": 113,
         "scale": 2,
         "items": []
@@ -4091,7 +4091,7 @@
         "id": "loans-card-5",
         "kind": "card",
         "title": "",
-        "cssWidth": 310,
+        "cssWidth": 314,
         "cssHeight": 113,
         "scale": 2,
         "items": []
@@ -4100,7 +4100,7 @@
         "id": "loans-loan-originators",
         "kind": "card",
         "title": "Loan Originators",
-        "cssWidth": 1277,
+        "cssWidth": 1292,
         "cssHeight": 307,
         "scale": 2,
         "items": [
@@ -4115,7 +4115,7 @@
           {
             "role": "heading",
             "text": "No Loan Originators",
-            "x": 573,
+            "x": 581,
             "y": 175,
             "w": 131,
             "h": 20
@@ -4123,7 +4123,7 @@
           {
             "role": "button",
             "text": "Refresh",
-            "x": 992,
+            "x": 1007,
             "y": 61,
             "w": 87,
             "h": 28
@@ -4131,7 +4131,7 @@
           {
             "role": "button",
             "text": "Create Loan Originator",
-            "x": 1087,
+            "x": 1102,
             "y": 61,
             "w": 171,
             "h": 28
@@ -4142,7 +4142,7 @@
         "id": "loans-borrowers",
         "kind": "card",
         "title": "Borrowers",
-        "cssWidth": 1277,
+        "cssWidth": 1292,
         "cssHeight": 283,
         "scale": 2,
         "items": [
@@ -4159,53 +4159,53 @@
             "text": "Entity",
             "x": 19,
             "y": 103,
-            "w": 202,
+            "w": 204,
             "h": 34
           },
           {
             "role": "column",
             "text": "Classification",
-            "x": 221,
+            "x": 223,
             "y": 103,
-            "w": 248,
+            "w": 251,
             "h": 34
           },
           {
             "role": "column",
             "text": "KYB",
-            "x": 468,
+            "x": 474,
             "y": 103,
-            "w": 141,
+            "w": 143,
             "h": 34
           },
           {
             "role": "column",
             "text": "Country",
-            "x": 609,
+            "x": 617,
             "y": 103,
-            "w": 83,
+            "w": 84,
             "h": 34
           },
           {
             "role": "column",
             "text": "Financials",
-            "x": 693,
+            "x": 701,
             "y": 103,
-            "w": 193,
+            "w": 196,
             "h": 34
           },
           {
             "role": "column",
             "text": "Actions",
-            "x": 886,
+            "x": 896,
             "y": 103,
-            "w": 372,
+            "w": 377,
             "h": 34
           },
           {
             "role": "input",
             "text": "Filter borrowers by KYB status",
-            "x": 1072,
+            "x": 1087,
             "y": 19,
             "w": 186,
             "h": 36
@@ -4213,7 +4213,7 @@
           {
             "role": "button",
             "text": "Refresh",
-            "x": 1028,
+            "x": 1043,
             "y": 63,
             "w": 87,
             "h": 28
@@ -4221,7 +4221,7 @@
           {
             "role": "button",
             "text": "Create borrower",
-            "x": 1123,
+            "x": 1138,
             "y": 63,
             "w": 135,
             "h": 28
@@ -4229,7 +4229,7 @@
           {
             "role": "button",
             "text": "Edit",
-            "x": 896,
+            "x": 906,
             "y": 147,
             "w": 44,
             "h": 28
@@ -4237,7 +4237,7 @@
           {
             "role": "button",
             "text": "Credit file",
-            "x": 948,
+            "x": 959,
             "y": 147,
             "w": 77,
             "h": 28
@@ -4245,7 +4245,7 @@
           {
             "role": "button",
             "text": "Preview as investor",
-            "x": 1033,
+            "x": 1043,
             "y": 147,
             "w": 128,
             "h": 28
@@ -4253,7 +4253,7 @@
           {
             "role": "button",
             "text": "Edit",
-            "x": 896,
+            "x": 906,
             "y": 211,
             "w": 44,
             "h": 28
@@ -4261,7 +4261,7 @@
           {
             "role": "button",
             "text": "Credit file",
-            "x": 948,
+            "x": 959,
             "y": 211,
             "w": 77,
             "h": 28
@@ -4269,7 +4269,7 @@
           {
             "role": "button",
             "text": "Preview as investor",
-            "x": 1033,
+            "x": 1043,
             "y": 211,
             "w": 128,
             "h": 28
@@ -4277,15 +4277,15 @@
           {
             "role": "status",
             "text": "Public",
-            "x": 231,
+            "x": 233,
             "y": 169,
-            "w": 228,
+            "w": 231,
             "h": 21
           },
           {
             "role": "status",
             "text": "Approved",
-            "x": 478,
+            "x": 484,
             "y": 147,
             "w": 83,
             "h": 21
@@ -4293,15 +4293,15 @@
           {
             "role": "status",
             "text": "Internal",
-            "x": 231,
+            "x": 233,
             "y": 233,
-            "w": 228,
+            "w": 231,
             "h": 21
           },
           {
             "role": "status",
             "text": "Manual Review",
-            "x": 478,
+            "x": 484,
             "y": 211,
             "w": 109,
             "h": 21
@@ -4312,7 +4312,7 @@
         "id": "loans-loans",
         "kind": "card",
         "title": "Loans",
-        "cssWidth": 1277,
+        "cssWidth": 1292,
         "cssHeight": 660,
         "scale": 2,
         "items": [
@@ -4321,7 +4321,7 @@
             "text": "Loans",
             "x": 19,
             "y": 19,
-            "w": 806,
+            "w": 815,
             "h": 30
           },
           {
@@ -4393,13 +4393,13 @@
             "text": "Actions",
             "x": 1144,
             "y": 139,
-            "w": 114,
+            "w": 129,
             "h": 34
           },
           {
             "role": "input",
             "text": "Filter loans by status",
-            "x": 1113,
+            "x": 1128,
             "y": 19,
             "w": 145,
             "h": 36
@@ -4407,7 +4407,7 @@
           {
             "role": "button",
             "text": "Refresh",
-            "x": 839,
+            "x": 848,
             "y": 63,
             "w": 87,
             "h": 28
@@ -4415,7 +4415,7 @@
           {
             "role": "button",
             "text": "Create direct loan",
-            "x": 933,
+            "x": 943,
             "y": 63,
             "w": 143,
             "h": 28
@@ -4423,7 +4423,7 @@
           {
             "role": "button",
             "text": "Import originator claim loan",
-            "x": 839,
+            "x": 848,
             "y": 99,
             "w": 198,
             "h": 28
@@ -4562,7 +4562,7 @@
         "id": "loans-secondary-market-listings",
         "kind": "card",
         "title": "Secondary-market listings",
-        "cssWidth": 1277,
+        "cssWidth": 1292,
         "cssHeight": 331,
         "scale": 2,
         "items": [
@@ -4571,7 +4571,7 @@
             "text": "Secondary-market listings",
             "x": 19,
             "y": 19,
-            "w": 865,
+            "w": 880,
             "h": 30
           },
           {
@@ -4579,37 +4579,37 @@
             "text": "Loan / listing",
             "x": 19,
             "y": 106,
-            "w": 255,
+            "w": 258,
             "h": 34
           },
           {
             "role": "column",
             "text": "Seller",
-            "x": 274,
+            "x": 277,
             "y": 106,
-            "w": 231,
+            "w": 233,
             "h": 34
           },
           {
             "role": "column",
             "text": "Price",
-            "x": 504,
+            "x": 510,
             "y": 106,
-            "w": 138,
+            "w": 140,
             "h": 34
           },
           {
             "role": "column",
             "text": "Loan status",
-            "x": 642,
+            "x": 650,
             "y": 106,
-            "w": 126,
+            "w": 128,
             "h": 34
           },
           {
             "role": "column",
             "text": "DPD",
-            "x": 768,
+            "x": 777,
             "y": 106,
             "w": 58,
             "h": 34
@@ -4617,31 +4617,31 @@
           {
             "role": "column",
             "text": "Status",
-            "x": 826,
+            "x": 836,
             "y": 106,
-            "w": 205,
+            "w": 207,
             "h": 34
           },
           {
             "role": "column",
             "text": "Created",
-            "x": 1031,
+            "x": 1043,
             "y": 106,
-            "w": 115,
+            "w": 116,
             "h": 34
           },
           {
             "role": "column",
             "text": "Actions",
-            "x": 1145,
+            "x": 1159,
             "y": 106,
-            "w": 113,
+            "w": 114,
             "h": 34
           },
           {
             "role": "input",
             "text": "Filter listings by status",
-            "x": 898,
+            "x": 913,
             "y": 19,
             "w": 360,
             "h": 36
@@ -4649,7 +4649,7 @@
           {
             "role": "button",
             "text": "Refresh",
-            "x": 1193,
+            "x": 1208,
             "y": 63,
             "w": 65,
             "h": 28
@@ -4657,7 +4657,7 @@
           {
             "role": "button",
             "text": "Reject",
-            "x": 1155,
+            "x": 1169,
             "y": 150,
             "w": 57,
             "h": 28
@@ -4665,7 +4665,7 @@
           {
             "role": "button",
             "text": "Remove",
-            "x": 1155,
+            "x": 1169,
             "y": 208,
             "w": 67,
             "h": 28
@@ -4673,7 +4673,7 @@
           {
             "role": "status",
             "text": "Late",
-            "x": 652,
+            "x": 660,
             "y": 150,
             "w": 53,
             "h": 21
@@ -4681,7 +4681,7 @@
           {
             "role": "status",
             "text": "Approval Requested",
-            "x": 836,
+            "x": 846,
             "y": 150,
             "w": 139,
             "h": 21
@@ -4689,7 +4689,7 @@
           {
             "role": "status",
             "text": "Active",
-            "x": 652,
+            "x": 660,
             "y": 208,
             "w": 63,
             "h": 21
@@ -4697,7 +4697,7 @@
           {
             "role": "status",
             "text": "Active",
-            "x": 836,
+            "x": 846,
             "y": 208,
             "w": 63,
             "h": 21
@@ -4705,7 +4705,7 @@
           {
             "role": "status",
             "text": "Active",
-            "x": 652,
+            "x": 660,
             "y": 265,
             "w": 63,
             "h": 21
@@ -4713,7 +4713,7 @@
           {
             "role": "status",
             "text": "Sold",
-            "x": 836,
+            "x": 846,
             "y": 265,
             "w": 53,
             "h": 21
@@ -4724,7 +4724,7 @@
         "id": "loans-servicing-operations",
         "kind": "card",
         "title": "Servicing operations",
-        "cssWidth": 1277,
+        "cssWidth": 1292,
         "cssHeight": 468,
         "scale": 2,
         "items": [
@@ -4733,7 +4733,7 @@
             "text": "Servicing operations",
             "x": 19,
             "y": 19,
-            "w": 1239,
+            "w": 1254,
             "h": 30
           },
           {
@@ -4741,15 +4741,15 @@
             "text": "Loan",
             "x": 19,
             "y": 117,
-            "w": 614,
+            "w": 621,
             "h": 18
           },
           {
             "role": "field",
             "text": "Status scan as-of date",
-            "x": 645,
+            "x": 652,
             "y": 117,
-            "w": 614,
+            "w": 621,
             "h": 18
           },
           {
@@ -4757,7 +4757,7 @@
             "text": "Risk note body",
             "x": 19,
             "y": 258,
-            "w": 1239,
+            "w": 1254,
             "h": 18
           },
           {
@@ -4815,7 +4815,7 @@
             "text": "Create borrower",
             "x": 21,
             "y": 84,
-            "w": 483,
+            "w": 498,
             "h": 30
           },
           {
@@ -4823,15 +4823,15 @@
             "text": "Legal name",
             "x": 21,
             "y": 138,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Year founded",
-            "x": 269,
+            "x": 276,
             "y": 138,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
@@ -4839,15 +4839,15 @@
             "text": "Entity type",
             "x": 21,
             "y": 210,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "KYB status",
-            "x": 269,
+            "x": 276,
             "y": 210,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
@@ -4855,103 +4855,103 @@
             "text": "Country",
             "x": 21,
             "y": 281,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "City",
-            "x": 269,
+            "x": 276,
             "y": 281,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Employees",
             "x": 21,
-            "y": 390,
-            "w": 236,
+            "y": 373,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Employees year",
-            "x": 269,
-            "y": 390,
-            "w": 236,
+            "x": 276,
+            "y": 373,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Registration number",
             "x": 21,
-            "y": 500,
-            "w": 236,
+            "y": 483,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Swiss UID (CHE-123.456.789)",
-            "x": 269,
-            "y": 500,
-            "w": 236,
+            "x": 276,
+            "y": 483,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Business classification",
             "x": 21,
-            "y": 609,
-            "w": 236,
+            "y": 592,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Financials currency",
-            "x": 269,
-            "y": 609,
-            "w": 236,
+            "x": 276,
+            "y": 592,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Assets minor units",
             "x": 21,
-            "y": 680,
-            "w": 236,
+            "y": 664,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Registered address",
             "x": 21,
-            "y": 806,
-            "w": 483,
+            "y": 789,
+            "w": 498,
             "h": 18
           },
           {
             "role": "field",
             "text": "Contact info",
             "x": 21,
-            "y": 966,
-            "w": 483,
+            "y": 949,
+            "w": 498,
             "h": 18
           },
           {
             "role": "check",
             "text": "Show business classification to lenders.",
             "x": 21,
-            "y": 774,
-            "w": 483,
+            "y": 757,
+            "w": 498,
             "h": 19
           },
           {
             "role": "check",
             "text": "Show registered address to lenders.",
             "x": 21,
-            "y": 934,
-            "w": 483,
+            "y": 917,
+            "w": 498,
             "h": 19
           },
           {
@@ -4959,21 +4959,21 @@
             "text": "Entity type",
             "x": 21,
             "y": 233,
-            "w": 236,
+            "w": 243,
             "h": 36
           },
           {
             "role": "input",
             "text": "KYB status",
-            "x": 269,
+            "x": 276,
             "y": 233,
-            "w": 236,
+            "w": 243,
             "h": 36
           },
           {
             "role": "button",
             "text": "Close",
-            "x": 474,
+            "x": 489,
             "y": 17,
             "w": 30,
             "h": 30
@@ -5001,15 +5001,15 @@
             "text": "Legal name",
             "x": 21,
             "y": 188,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Year founded",
-            "x": 269,
+            "x": 276,
             "y": 188,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
@@ -5017,15 +5017,15 @@
             "text": "Entity type",
             "x": 21,
             "y": 259,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "KYB status",
-            "x": 269,
+            "x": 276,
             "y": 259,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
@@ -5033,111 +5033,111 @@
             "text": "Country",
             "x": 21,
             "y": 330,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "City",
-            "x": 269,
+            "x": 276,
             "y": 330,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Employees",
             "x": 21,
-            "y": 440,
-            "w": 236,
+            "y": 423,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Employees year",
-            "x": 269,
-            "y": 440,
-            "w": 236,
+            "x": 276,
+            "y": 423,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Registration number",
             "x": 21,
-            "y": 549,
-            "w": 236,
+            "y": 533,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Swiss UID (CHE-123.456.789)",
-            "x": 269,
-            "y": 549,
-            "w": 236,
+            "x": 276,
+            "y": 533,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Business classification",
             "x": 21,
-            "y": 692,
-            "w": 236,
+            "y": 675,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Financials currency",
-            "x": 269,
-            "y": 692,
-            "w": 236,
+            "x": 276,
+            "y": 675,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Assets minor units",
             "x": 21,
-            "y": 763,
-            "w": 236,
+            "y": 746,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Liabilities minor units",
-            "x": 269,
-            "y": 763,
-            "w": 236,
+            "x": 276,
+            "y": 746,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Revenue last year minor",
             "x": 21,
-            "y": 856,
-            "w": 236,
+            "y": 839,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Profit last year minor",
-            "x": 269,
-            "y": 856,
-            "w": 236,
+            "x": 276,
+            "y": 839,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Registered address",
             "x": 21,
-            "y": 982,
-            "w": 483,
+            "y": 965,
+            "w": 498,
             "h": 18
           },
           {
             "role": "check",
             "text": "Show business classification to lenders.",
             "x": 21,
-            "y": 950,
-            "w": 483,
+            "y": 933,
+            "w": 498,
             "h": 19
           },
           {
@@ -5145,21 +5145,21 @@
             "text": "Entity type",
             "x": 21,
             "y": 282,
-            "w": 236,
+            "w": 243,
             "h": 36
           },
           {
             "role": "input",
             "text": "KYB status",
-            "x": 269,
+            "x": 276,
             "y": 282,
-            "w": 236,
+            "w": 243,
             "h": 36
           },
           {
             "role": "button",
             "text": "Close",
-            "x": 474,
+            "x": 489,
             "y": 17,
             "w": 30,
             "h": 30
@@ -5210,16 +5210,16 @@
             "role": "field",
             "text": "KYB/AML observations",
             "x": 21,
-            "y": 76,
-            "w": 483,
+            "y": 94,
+            "w": 498,
             "h": 18
           },
           {
             "role": "field",
             "text": "Financial risk",
             "x": 21,
-            "y": 226,
-            "w": 483,
+            "y": 243,
+            "w": 498,
             "h": 18
           },
           {
@@ -5227,7 +5227,7 @@
             "text": "Admin note",
             "x": 21,
             "y": 769,
-            "w": 483,
+            "w": 498,
             "h": 18
           },
           {
@@ -5235,7 +5235,7 @@
             "text": "Evidence summary",
             "x": 21,
             "y": 897,
-            "w": 483,
+            "w": 498,
             "h": 18
           },
           {
@@ -5243,13 +5243,13 @@
             "text": "Compliance hold is active.",
             "x": 21,
             "y": 737,
-            "w": 483,
+            "w": 498,
             "h": 19
           },
           {
             "role": "button",
             "text": "Close",
-            "x": 474,
+            "x": 489,
             "y": 17,
             "w": 30,
             "h": 30
@@ -5258,7 +5258,7 @@
             "role": "button",
             "text": "Add block here",
             "x": 37,
-            "y": 473,
+            "y": 490,
             "w": 26,
             "h": 26
           },
@@ -5267,7 +5267,7 @@
             "text": "Save borrower changes",
             "x": 21,
             "y": 1025,
-            "w": 483,
+            "w": 498,
             "h": 34
           }
         ]
@@ -5513,7 +5513,7 @@
             "text": "Financial years",
             "x": 21,
             "y": 72,
-            "w": 663,
+            "w": 678,
             "h": 24
           },
           {
@@ -5521,7 +5521,7 @@
             "text": "Existing debt",
             "x": 21,
             "y": 150,
-            "w": 663,
+            "w": 678,
             "h": 24
           },
           {
@@ -5529,7 +5529,7 @@
             "text": "Documents",
             "x": 21,
             "y": 228,
-            "w": 663,
+            "w": 678,
             "h": 24
           },
           {
@@ -5537,15 +5537,15 @@
             "text": "File",
             "x": 21,
             "y": 373,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Document name",
-            "x": 359,
+            "x": 366,
             "y": 373,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -5553,15 +5553,15 @@
             "text": "Document type",
             "x": 21,
             "y": 466,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Category",
-            "x": 359,
+            "x": 366,
             "y": 466,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -5569,15 +5569,15 @@
             "text": "Document date",
             "x": 21,
             "y": 575,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Period",
-            "x": 359,
+            "x": 366,
             "y": 575,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -5585,15 +5585,15 @@
             "text": "Issuer",
             "x": 21,
             "y": 668,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Version",
-            "x": 359,
+            "x": 366,
             "y": 668,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -5601,7 +5601,7 @@
             "text": "Document status",
             "x": 21,
             "y": 739,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -5609,7 +5609,7 @@
             "text": "Admin note",
             "x": 21,
             "y": 863,
-            "w": 663,
+            "w": 678,
             "h": 18
           },
           {
@@ -5617,7 +5617,7 @@
             "text": "Show to investors (after the check).",
             "x": 21,
             "y": 832,
-            "w": 663,
+            "w": 678,
             "h": 19
           },
           {
@@ -5625,13 +5625,13 @@
             "text": "Document type",
             "x": 21,
             "y": 489,
-            "w": 326,
+            "w": 333,
             "h": 36
           },
           {
             "role": "button",
             "text": "Close",
-            "x": 654,
+            "x": 669,
             "y": 17,
             "w": 30,
             "h": 30
@@ -5657,7 +5657,7 @@
             "text": "Upload document",
             "x": 21,
             "y": 979,
-            "w": 663,
+            "w": 678,
             "h": 34
           },
           {
@@ -5665,7 +5665,7 @@
             "text": "Cancel",
             "x": 21,
             "y": 1025,
-            "w": 663,
+            "w": 678,
             "h": 34
           }
         ]
@@ -5691,7 +5691,7 @@
             "text": "Create loan draft",
             "x": 21,
             "y": 84,
-            "w": 483,
+            "w": 498,
             "h": 30
           },
           {
@@ -5699,15 +5699,15 @@
             "text": "Borrower",
             "x": 21,
             "y": 193,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Title",
-            "x": 269,
+            "x": 276,
             "y": 193,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
@@ -5715,15 +5715,15 @@
             "text": "Financeable principal minor units",
             "x": 21,
             "y": 286,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Currency",
-            "x": 269,
+            "x": 276,
             "y": 286,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
@@ -5731,15 +5731,15 @@
             "text": "Interest bps",
             "x": 21,
             "y": 378,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Term months",
-            "x": 269,
+            "x": 276,
             "y": 378,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
@@ -5747,15 +5747,15 @@
             "text": "Purpose",
             "x": 21,
             "y": 449,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Repayment type",
-            "x": 269,
+            "x": 276,
             "y": 449,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
@@ -5763,15 +5763,15 @@
             "text": "Collateral type",
             "x": 21,
             "y": 521,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Collateral value minor",
-            "x": 269,
+            "x": 276,
             "y": 521,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
@@ -5779,15 +5779,15 @@
             "text": "Risk rating",
             "x": 21,
             "y": 613,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Payment frequency",
-            "x": 269,
+            "x": 276,
             "y": 613,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
@@ -5795,15 +5795,15 @@
             "text": "Planned payout day",
             "x": 21,
             "y": 685,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Grace business days",
-            "x": 269,
+            "x": 276,
             "y": 685,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
@@ -5811,31 +5811,39 @@
             "text": "Penalty X (% per day)",
             "x": 21,
             "y": 811,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Investors' share of penalty X (%)",
-            "x": 269,
+            "x": 276,
             "y": 811,
-            "w": 236,
+            "w": 243,
+            "h": 18
+          },
+          {
+            "role": "field",
+            "text": "Borrower success fee (%)",
+            "x": 21,
+            "y": 920,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Funding deadline",
-            "x": 21,
+            "x": 276,
             "y": 920,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Minimum subscription bps",
-            "x": 269,
-            "y": 920,
-            "w": 236,
+            "x": 21,
+            "y": 1046,
+            "w": 243,
             "h": 18
           },
           {
@@ -5843,15 +5851,15 @@
             "text": "Purpose",
             "x": 21,
             "y": 473,
-            "w": 236,
+            "w": 243,
             "h": 36
           },
           {
             "role": "input",
             "text": "Repayment type",
-            "x": 269,
+            "x": 276,
             "y": 473,
-            "w": 236,
+            "w": 243,
             "h": 36
           },
           {
@@ -5859,7 +5867,7 @@
             "text": "Collateral type",
             "x": 21,
             "y": 544,
-            "w": 236,
+            "w": 243,
             "h": 36
           },
           {
@@ -5867,21 +5875,21 @@
             "text": "Risk rating",
             "x": 21,
             "y": 637,
-            "w": 236,
+            "w": 243,
             "h": 36
           },
           {
             "role": "input",
             "text": "Payment frequency",
-            "x": 269,
+            "x": 276,
             "y": 637,
-            "w": 236,
+            "w": 243,
             "h": 36
           },
           {
             "role": "button",
             "text": "Close",
-            "x": 474,
+            "x": 489,
             "y": 17,
             "w": 30,
             "h": 30
@@ -5925,15 +5933,15 @@
             "text": "Title",
             "x": 21,
             "y": 152,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Financeable principal minor units",
-            "x": 269,
+            "x": 276,
             "y": 152,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
@@ -5941,15 +5949,15 @@
             "text": "Interest bps",
             "x": 21,
             "y": 261,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Term months",
-            "x": 269,
+            "x": 276,
             "y": 261,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
@@ -5957,15 +5965,15 @@
             "text": "Purpose",
             "x": 21,
             "y": 333,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Repayment type",
-            "x": 269,
+            "x": 276,
             "y": 333,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
@@ -5973,15 +5981,15 @@
             "text": "Collateral type",
             "x": 21,
             "y": 404,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Collateral value minor",
-            "x": 269,
+            "x": 276,
             "y": 404,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
@@ -5989,15 +5997,15 @@
             "text": "Risk rating",
             "x": 21,
             "y": 497,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Loan start date",
-            "x": 269,
+            "x": 276,
             "y": 497,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
@@ -6005,87 +6013,71 @@
             "text": "Funding deadline",
             "x": 21,
             "y": 606,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Minimum subscription bps",
-            "x": 269,
+            "x": 276,
             "y": 606,
-            "w": 236,
+            "w": 243,
+            "h": 18
+          },
+          {
+            "role": "field",
+            "text": "Borrower success fee (%)",
+            "x": 21,
+            "y": 749,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Payment frequency",
-            "x": 21,
-            "y": 765,
-            "w": 236,
+            "x": 276,
+            "y": 749,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Grace business days",
-            "x": 269,
-            "y": 765,
-            "w": 236,
+            "x": 21,
+            "y": 875,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Penalty X (% per day)",
-            "x": 21,
+            "x": 276,
             "y": 875,
-            "w": 236,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Investors' share of penalty X (%)",
-            "x": 269,
-            "y": 875,
-            "w": 236,
-            "h": 18
-          },
-          {
-            "role": "field",
-            "text": "Original contractual principal minor units",
             "x": 21,
-            "y": 1017,
-            "w": 236,
-            "h": 36
-          },
-          {
-            "role": "field",
-            "text": "Original interest bps",
-            "x": 269,
-            "y": 1017,
-            "w": 236,
+            "y": 984,
+            "w": 243,
             "h": 18
-          },
-          {
-            "role": "check",
-            "text": "Refinancing loan (takes over an ongoing loan contract).",
-            "x": 21,
-            "y": 985,
-            "w": 483,
-            "h": 19
           },
           {
             "role": "input",
             "text": "Purpose",
             "x": 21,
             "y": 356,
-            "w": 236,
+            "w": 243,
             "h": 36
           },
           {
             "role": "input",
             "text": "Repayment type",
-            "x": 269,
+            "x": 276,
             "y": 356,
-            "w": 236,
+            "w": 243,
             "h": 36
           },
           {
@@ -6093,7 +6085,7 @@
             "text": "Collateral type",
             "x": 21,
             "y": 427,
-            "w": 236,
+            "w": 243,
             "h": 36
           },
           {
@@ -6101,21 +6093,21 @@
             "text": "Risk rating",
             "x": 21,
             "y": 520,
-            "w": 236,
+            "w": 243,
             "h": 36
           },
           {
             "role": "input",
             "text": "Payment frequency",
-            "x": 21,
-            "y": 789,
-            "w": 236,
+            "x": 276,
+            "y": 772,
+            "w": 243,
             "h": 36
           },
           {
             "role": "button",
             "text": "Close",
-            "x": 474,
+            "x": 489,
             "y": 17,
             "w": 30,
             "h": 30
@@ -6166,15 +6158,15 @@
             "role": "heading",
             "text": "Original loan schedule (informational)",
             "x": 36,
-            "y": 647,
-            "w": 253,
-            "h": 44
+            "y": 737,
+            "w": 268,
+            "h": 22
           },
           {
             "role": "column",
             "text": "#",
             "x": 36,
-            "y": 820,
+            "y": 889,
             "w": 97,
             "h": 28
           },
@@ -6182,7 +6174,7 @@
             "role": "column",
             "text": "Due date",
             "x": 133,
-            "y": 820,
+            "y": 889,
             "w": 105,
             "h": 28
           },
@@ -6190,7 +6182,7 @@
             "role": "column",
             "text": "Principal",
             "x": 238,
-            "y": 820,
+            "y": 889,
             "w": 122,
             "h": 28
           },
@@ -6198,118 +6190,126 @@
             "role": "column",
             "text": "Interest",
             "x": 360,
-            "y": 820,
+            "y": 889,
             "w": 114,
             "h": 28
           },
           {
             "role": "field",
-            "text": "Payment frequency",
+            "text": "Borrower success fee (%)",
             "x": 21,
             "y": 70,
-            "w": 236,
+            "w": 243,
+            "h": 18
+          },
+          {
+            "role": "field",
+            "text": "Payment frequency",
+            "x": 276,
+            "y": 70,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Grace business days",
-            "x": 269,
-            "y": 70,
-            "w": 236,
+            "x": 21,
+            "y": 196,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Penalty X (% per day)",
-            "x": 21,
-            "y": 180,
-            "w": 236,
+            "x": 276,
+            "y": 196,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Investors' share of penalty X (%)",
-            "x": 269,
-            "y": 180,
-            "w": 236,
+            "x": 21,
+            "y": 305,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Original contractual principal minor units",
             "x": 21,
-            "y": 322,
-            "w": 236,
-            "h": 36
+            "y": 431,
+            "w": 243,
+            "h": 18
           },
           {
             "role": "field",
             "text": "Original interest bps",
-            "x": 269,
-            "y": 322,
-            "w": 236,
+            "x": 276,
+            "y": 431,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Original term months",
             "x": 21,
-            "y": 433,
-            "w": 236,
+            "y": 524,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Original repayment type",
-            "x": 269,
-            "y": 433,
-            "w": 236,
+            "x": 276,
+            "y": 524,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Original interest-only months",
             "x": 21,
-            "y": 504,
-            "w": 236,
+            "y": 595,
+            "w": 243,
             "h": 18
           },
           {
             "role": "field",
             "text": "Original loan start date",
-            "x": 269,
-            "y": 504,
-            "w": 236,
+            "x": 276,
+            "y": 595,
+            "w": 243,
             "h": 18
           },
           {
             "role": "check",
             "text": "Refinancing loan (takes over an ongoing loan contract).",
             "x": 21,
-            "y": 290,
-            "w": 483,
+            "y": 399,
+            "w": 498,
             "h": 19
           },
           {
             "role": "input",
             "text": "Payment frequency",
-            "x": 21,
-            "y": 94,
-            "w": 236,
+            "x": 276,
+            "y": 93,
+            "w": 243,
             "h": 36
           },
           {
             "role": "input",
             "text": "Original repayment type",
-            "x": 269,
-            "y": 456,
-            "w": 236,
+            "x": 276,
+            "y": 547,
+            "w": 243,
             "h": 36
           },
           {
             "role": "button",
             "text": "Close",
-            "x": 474,
+            "x": 489,
             "y": 17,
             "w": 30,
             "h": 30
@@ -6317,24 +6317,24 @@
           {
             "role": "status",
             "text": "24 instalments",
-            "x": 320,
-            "y": 647,
+            "x": 335,
+            "y": 737,
             "w": 109,
             "h": 21
           },
           {
             "role": "status",
             "text": "9.0%",
-            "x": 434,
-            "y": 647,
+            "x": 449,
+            "y": 737,
             "w": 55,
             "h": 21
           },
           {
             "role": "status",
             "text": "Amortizing Principal Interest",
-            "x": 305,
-            "y": 674,
+            "x": 320,
+            "y": 764,
             "w": 185,
             "h": 21
           },
@@ -6342,7 +6342,7 @@
             "role": "status",
             "text": "Due",
             "x": 53,
-            "y": 854,
+            "y": 923,
             "w": 51,
             "h": 21
           },
@@ -6350,7 +6350,7 @@
             "role": "status",
             "text": "Due",
             "x": 55,
-            "y": 888,
+            "y": 957,
             "w": 51,
             "h": 21
           },
@@ -6358,7 +6358,7 @@
             "role": "status",
             "text": "Due",
             "x": 56,
-            "y": 922,
+            "y": 991,
             "w": 51,
             "h": 21
           },
@@ -6366,7 +6366,7 @@
             "role": "status",
             "text": "Due",
             "x": 56,
-            "y": 956,
+            "y": 1025,
             "w": 51,
             "h": 21
           },
@@ -6374,23 +6374,7 @@
             "role": "status",
             "text": "Due",
             "x": 56,
-            "y": 990,
-            "w": 51,
-            "h": 21
-          },
-          {
-            "role": "status",
-            "text": "Due",
-            "x": 56,
-            "y": 1024,
-            "w": 51,
-            "h": 21
-          },
-          {
-            "role": "status",
-            "text": "Due",
-            "x": 55,
-            "y": 1058,
+            "y": 1059,
             "w": 51,
             "h": 21
           }
@@ -6417,7 +6401,7 @@
             "text": "Accounting entity, not a portal user",
             "x": 62,
             "y": 110,
-            "w": 605,
+            "w": 620,
             "h": 20
           },
           {
@@ -6425,15 +6409,15 @@
             "text": "Legal name",
             "x": 21,
             "y": 196,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Public name",
-            "x": 359,
+            "x": 366,
             "y": 196,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -6441,15 +6425,15 @@
             "text": "Registration number",
             "x": 21,
             "y": 267,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Jurisdiction",
-            "x": 359,
+            "x": 366,
             "y": 267,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -6457,15 +6441,15 @@
             "text": "Founded (year)",
             "x": 21,
             "y": 338,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "City",
-            "x": 359,
+            "x": 366,
             "y": 338,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -6473,15 +6457,15 @@
             "text": "Sector",
             "x": 21,
             "y": 431,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Status",
-            "x": 359,
+            "x": 366,
             "y": 431,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -6489,15 +6473,15 @@
             "text": "BANXUM premium share bps",
             "x": 21,
             "y": 541,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Settlement account name",
-            "x": 359,
+            "x": 366,
             "y": 541,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -6505,15 +6489,15 @@
             "text": "Settlement IBAN",
             "x": 21,
             "y": 650,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Settlement BIC",
-            "x": 359,
+            "x": 366,
             "y": 650,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -6521,7 +6505,7 @@
             "text": "Offline KYB reference (optional)",
             "x": 21,
             "y": 721,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -6529,7 +6513,7 @@
             "text": "Registered address",
             "x": 21,
             "y": 793,
-            "w": 663,
+            "w": 678,
             "h": 18
           },
           {
@@ -6537,7 +6521,7 @@
             "text": "About the originator (investor-facing, up to 1200 characters)",
             "x": 21,
             "y": 921,
-            "w": 663,
+            "w": 678,
             "h": 18
           },
           {
@@ -6545,21 +6529,21 @@
             "text": "Contact information",
             "x": 21,
             "y": 1050,
-            "w": 663,
+            "w": 678,
             "h": 18
           },
           {
             "role": "input",
             "text": "Status",
-            "x": 359,
+            "x": 366,
             "y": 454,
-            "w": 326,
+            "w": 333,
             "h": 36
           },
           {
             "role": "button",
             "text": "Close",
-            "x": 654,
+            "x": 669,
             "y": 17,
             "w": 30,
             "h": 30
@@ -6587,7 +6571,7 @@
             "text": "Full schedule replacement evidence",
             "x": 57,
             "y": 110,
-            "w": 610,
+            "w": 625,
             "h": 20
           },
           {
@@ -6595,7 +6579,7 @@
             "text": "No active Loan Originator",
             "x": 68,
             "y": 229,
-            "w": 599,
+            "w": 614,
             "h": 20
           },
           {
@@ -6603,15 +6587,15 @@
             "text": "Loan Originator",
             "x": 21,
             "y": 296,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Title",
-            "x": 359,
+            "x": 366,
             "y": 296,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -6619,15 +6603,15 @@
             "text": "Purpose",
             "x": 21,
             "y": 367,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Currency",
-            "x": 359,
+            "x": 366,
             "y": 367,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -6635,15 +6619,15 @@
             "text": "Original final-borrower principal minor units",
             "x": 21,
             "y": 438,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Underlying borrower coupon bps",
-            "x": 359,
+            "x": 366,
             "y": 438,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -6651,15 +6635,15 @@
             "text": "Minimum investment minor units",
             "x": 21,
             "y": 531,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Funding deadline",
-            "x": 359,
+            "x": 366,
             "y": 531,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -6667,15 +6651,15 @@
             "text": "Day-count convention of the claim",
             "x": 21,
             "y": 657,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Investor interest participation bps",
-            "x": 359,
+            "x": 366,
             "y": 657,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -6683,15 +6667,15 @@
             "text": "Investor penalty participation bps",
             "x": 21,
             "y": 783,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Repayment type",
-            "x": 359,
+            "x": 366,
             "y": 783,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -6699,15 +6683,15 @@
             "text": "Interest-only months",
             "x": 21,
             "y": 910,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Collateral type",
-            "x": 359,
+            "x": 366,
             "y": 910,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -6715,15 +6699,15 @@
             "text": "Collateral value minor units",
             "x": 21,
             "y": 981,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Risk rating",
-            "x": 359,
+            "x": 366,
             "y": 981,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -6731,7 +6715,7 @@
             "text": "Loan Originator",
             "x": 21,
             "y": 319,
-            "w": 326,
+            "w": 333,
             "h": 36
           },
           {
@@ -6739,15 +6723,15 @@
             "text": "Purpose",
             "x": 21,
             "y": 390,
-            "w": 326,
+            "w": 333,
             "h": 36
           },
           {
             "role": "input",
             "text": "Currency",
-            "x": 359,
+            "x": 366,
             "y": 390,
-            "w": 326,
+            "w": 333,
             "h": 36
           },
           {
@@ -6755,37 +6739,37 @@
             "text": "Day-count convention of the claim",
             "x": 21,
             "y": 680,
-            "w": 326,
+            "w": 333,
             "h": 36
           },
           {
             "role": "input",
             "text": "Repayment type",
-            "x": 359,
+            "x": 366,
             "y": 807,
-            "w": 326,
+            "w": 333,
             "h": 36
           },
           {
             "role": "input",
             "text": "Collateral type",
-            "x": 359,
+            "x": 366,
             "y": 933,
-            "w": 326,
+            "w": 333,
             "h": 36
           },
           {
             "role": "input",
             "text": "Risk rating",
-            "x": 359,
+            "x": 366,
             "y": 1004,
-            "w": 326,
+            "w": 333,
             "h": 36
           },
           {
             "role": "button",
             "text": "Close",
-            "x": 654,
+            "x": 669,
             "y": 17,
             "w": 30,
             "h": 30
@@ -6983,7 +6967,7 @@
             "text": "Securities",
             "x": 36,
             "y": 221,
-            "w": 633,
+            "w": 648,
             "h": 20
           },
           {
@@ -6991,7 +6975,7 @@
             "text": "Record borrower repayment",
             "x": 36,
             "y": 316,
-            "w": 633,
+            "w": 648,
             "h": 20
           },
           {
@@ -6999,7 +6983,7 @@
             "text": "Late payments and Default",
             "x": 36,
             "y": 410,
-            "w": 633,
+            "w": 648,
             "h": 20
           },
           {
@@ -7007,7 +6991,7 @@
             "text": "Late and default days",
             "x": 36,
             "y": 504,
-            "w": 633,
+            "w": 648,
             "h": 20
           },
           {
@@ -7015,7 +6999,7 @@
             "text": "Record contract terminationConfirmation required",
             "x": 36,
             "y": 599,
-            "w": 633,
+            "w": 648,
             "h": 21
           },
           {
@@ -7023,45 +7007,45 @@
             "text": "Checks & updates",
             "x": 36,
             "y": 695,
-            "w": 633,
+            "w": 648,
             "h": 20
           },
           {
             "role": "action",
             "text": "Recovery stages",
             "x": 36,
-            "y": 789,
-            "w": 633,
+            "y": 772,
+            "w": 648,
             "h": 20
           },
           {
             "role": "action",
             "text": "Repayment schedule",
             "x": 36,
-            "y": 883,
-            "w": 633,
+            "y": 866,
+            "w": 648,
             "h": 20
           },
           {
             "role": "action",
             "text": "Loan history",
             "x": 36,
-            "y": 960,
-            "w": 633,
+            "y": 943,
+            "w": 648,
             "h": 20
           },
           {
             "role": "action",
             "text": "Publish a loan note",
             "x": 36,
-            "y": 1055,
-            "w": 633,
+            "y": 1037,
+            "w": 648,
             "h": 20
           },
           {
             "role": "button",
             "text": "Close",
-            "x": 654,
+            "x": 669,
             "y": 17,
             "w": 30,
             "h": 30
@@ -7071,7 +7055,7 @@
             "text": "SecuritiesRecord each security of the loan on its own: asset or right, owner or guarantor,",
             "x": 21,
             "y": 208,
-            "w": 663,
+            "w": 678,
             "h": 84
           },
           {
@@ -7079,7 +7063,7 @@
             "text": "Record borrower repaymentDeclare a matched incoming borrower payment against the next due ",
             "x": 21,
             "y": 303,
-            "w": 663,
+            "w": 678,
             "h": 84
           },
           {
@@ -7087,7 +7071,7 @@
             "text": "Late payments and DefaultStatus (Pending, Due, Late, Default), penalty X and expenses owed",
             "x": 21,
             "y": 397,
-            "w": 663,
+            "w": 678,
             "h": 84
           },
           {
@@ -7095,7 +7079,7 @@
             "text": "Late and default daysUse the contract's own days for Late and Default, or the platform day",
             "x": 21,
             "y": 491,
-            "w": 663,
+            "w": 678,
             "h": 84
           },
           {
@@ -7103,7 +7087,7 @@
             "text": "Record contract terminationConfirmation requiredRecord the date the loan contract was term",
             "x": 21,
             "y": 586,
-            "w": 663,
+            "w": 678,
             "h": 86
           },
           {
@@ -7111,31 +7095,31 @@
             "text": "Checks & updatesRecord each check with its result, source and date, and how the loan is fo",
             "x": 21,
             "y": 682,
-            "w": 663,
-            "h": 84
+            "w": 678,
+            "h": 67
           },
           {
             "role": "button",
             "text": "Recovery stagesRecord what was done with its real date and, when it is known, what comes n",
             "x": 21,
-            "y": 776,
-            "w": 663,
+            "y": 759,
+            "w": 678,
             "h": 84
           },
           {
             "role": "button",
             "text": "Repayment scheduleThe current schedule of the loan: each instalment with its due date, pri",
             "x": 21,
-            "y": 870,
-            "w": 663,
+            "y": 853,
+            "w": 678,
             "h": 67
           },
           {
             "role": "button",
             "text": "Loan historyEvery recorded change of the loan, newest first: status changes, publication a",
             "x": 21,
-            "y": 947,
-            "w": 663,
+            "y": 930,
+            "w": 678,
             "h": 84
           },
           {
@@ -7149,7 +7133,7 @@
           {
             "role": "status",
             "text": "Confirmation required",
-            "x": 520,
+            "x": 535,
             "y": 599,
             "w": 149,
             "h": 21
@@ -7193,7 +7177,7 @@
             "text": "Original loan schedule review",
             "x": 36,
             "y": 249,
-            "w": 757,
+            "w": 768,
             "h": 22
           },
           {
@@ -7201,7 +7185,7 @@
             "text": "Financeable principal exceeds remaining outstanding",
             "x": 83,
             "y": 449,
-            "w": 1009,
+            "w": 1024,
             "h": 20
           },
           {
@@ -7217,53 +7201,53 @@
             "text": "Due date",
             "x": 92,
             "y": 546,
-            "w": 147,
+            "w": 149,
             "h": 28
           },
           {
             "role": "column",
             "text": "Paid",
-            "x": 239,
+            "x": 242,
             "y": 546,
-            "w": 141,
+            "w": 143,
             "h": 28
           },
           {
             "role": "column",
             "text": "Instalment",
-            "x": 380,
+            "x": 385,
             "y": 546,
-            "w": 171,
+            "w": 174,
             "h": 28
           },
           {
             "role": "column",
             "text": "Principal",
-            "x": 551,
+            "x": 558,
             "y": 546,
-            "w": 171,
+            "w": 174,
             "h": 28
           },
           {
             "role": "column",
             "text": "Interest",
-            "x": 722,
+            "x": 732,
             "y": 546,
-            "w": 160,
+            "w": 163,
             "h": 28
           },
           {
             "role": "column",
             "text": "Outstanding after",
-            "x": 883,
+            "x": 895,
             "y": 546,
-            "w": 226,
+            "w": 229,
             "h": 28
           },
           {
             "role": "check",
             "text": "Paid",
-            "x": 249,
+            "x": 252,
             "y": 580,
             "w": 54,
             "h": 22
@@ -7271,7 +7255,7 @@
           {
             "role": "check",
             "text": "Paid",
-            "x": 249,
+            "x": 252,
             "y": 618,
             "w": 54,
             "h": 22
@@ -7279,7 +7263,7 @@
           {
             "role": "check",
             "text": "Paid",
-            "x": 249,
+            "x": 252,
             "y": 655,
             "w": 54,
             "h": 22
@@ -7287,7 +7271,7 @@
           {
             "role": "check",
             "text": "Paid",
-            "x": 249,
+            "x": 252,
             "y": 692,
             "w": 54,
             "h": 22
@@ -7295,7 +7279,7 @@
           {
             "role": "check",
             "text": "Paid",
-            "x": 249,
+            "x": 252,
             "y": 729,
             "w": 54,
             "h": 22
@@ -7303,7 +7287,7 @@
           {
             "role": "check",
             "text": "Paid",
-            "x": 249,
+            "x": 252,
             "y": 766,
             "w": 54,
             "h": 22
@@ -7311,7 +7295,7 @@
           {
             "role": "check",
             "text": "Paid",
-            "x": 249,
+            "x": 252,
             "y": 803,
             "w": 54,
             "h": 22
@@ -7319,7 +7303,7 @@
           {
             "role": "check",
             "text": "Paid",
-            "x": 249,
+            "x": 252,
             "y": 840,
             "w": 54,
             "h": 22
@@ -7327,7 +7311,7 @@
           {
             "role": "check",
             "text": "Paid",
-            "x": 249,
+            "x": 252,
             "y": 877,
             "w": 54,
             "h": 22
@@ -7335,7 +7319,7 @@
           {
             "role": "check",
             "text": "Paid",
-            "x": 249,
+            "x": 252,
             "y": 915,
             "w": 54,
             "h": 22
@@ -7343,7 +7327,7 @@
           {
             "role": "check",
             "text": "Paid",
-            "x": 249,
+            "x": 252,
             "y": 952,
             "w": 54,
             "h": 22
@@ -7351,7 +7335,7 @@
           {
             "role": "check",
             "text": "Paid",
-            "x": 249,
+            "x": 252,
             "y": 989,
             "w": 54,
             "h": 22
@@ -7359,7 +7343,7 @@
           {
             "role": "check",
             "text": "Paid",
-            "x": 249,
+            "x": 252,
             "y": 1026,
             "w": 54,
             "h": 22
@@ -7367,7 +7351,7 @@
           {
             "role": "button",
             "text": "Close",
-            "x": 1094,
+            "x": 1109,
             "y": 17,
             "w": 30,
             "h": 30
@@ -7407,7 +7391,7 @@
           {
             "role": "status",
             "text": "24 instalments",
-            "x": 940,
+            "x": 955,
             "y": 249,
             "w": 109,
             "h": 21
@@ -7415,7 +7399,7 @@
           {
             "role": "status",
             "text": "9.0%",
-            "x": 1054,
+            "x": 1069,
             "y": 249,
             "w": 55,
             "h": 21
@@ -7423,7 +7407,7 @@
           {
             "role": "status",
             "text": "Amortizing Principal Interest",
-            "x": 925,
+            "x": 940,
             "y": 276,
             "w": 185,
             "h": 21
@@ -7431,7 +7415,7 @@
           {
             "role": "status",
             "text": "Started 31 Oct 2025",
-            "x": 974,
+            "x": 989,
             "y": 303,
             "w": 135,
             "h": 21
@@ -7557,15 +7541,15 @@
             "text": "Security type",
             "x": 21,
             "y": 70,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Owner / rights holder",
-            "x": 359,
+            "x": 366,
             "y": 70,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -7573,15 +7557,15 @@
             "text": "Rank",
             "x": 21,
             "y": 141,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Status",
-            "x": 359,
+            "x": 366,
             "y": 141,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -7589,7 +7573,7 @@
             "text": "Description",
             "x": 21,
             "y": 234,
-            "w": 663,
+            "w": 678,
             "h": 18
           },
           {
@@ -7597,7 +7581,7 @@
             "text": "Public asset name",
             "x": 21,
             "y": 361,
-            "w": 663,
+            "w": 678,
             "h": 18
           },
           {
@@ -7605,15 +7589,15 @@
             "text": "Valuation currency",
             "x": 21,
             "y": 454,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Value minor units",
-            "x": 359,
+            "x": 366,
             "y": 454,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -7621,15 +7605,15 @@
             "text": "Valuation date",
             "x": 21,
             "y": 547,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Valuation basis",
-            "x": 359,
+            "x": 366,
             "y": 547,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -7637,15 +7621,15 @@
             "text": "Appraiser",
             "x": 21,
             "y": 618,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Prior-ranking debt minor units",
-            "x": 359,
+            "x": 366,
             "y": 618,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -7653,7 +7637,7 @@
             "text": "Insurance",
             "x": 21,
             "y": 711,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -7661,15 +7645,15 @@
             "text": "Asset reference",
             "x": 21,
             "y": 838,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "check",
             "text": "Counts in the loan-to-value (a documented valuation of a distinct asset)",
-            "x": 359,
+            "x": 366,
             "y": 711,
-            "w": 326,
+            "w": 333,
             "h": 115
           },
           {
@@ -7677,21 +7661,21 @@
             "text": "Security type",
             "x": 21,
             "y": 93,
-            "w": 326,
+            "w": 333,
             "h": 36
           },
           {
             "role": "input",
             "text": "Status",
-            "x": 359,
+            "x": 366,
             "y": 164,
-            "w": 326,
+            "w": 333,
             "h": 36
           },
           {
             "role": "button",
             "text": "Close",
-            "x": 654,
+            "x": 669,
             "y": 17,
             "w": 30,
             "h": 30
@@ -7970,54 +7954,54 @@
             "role": "field",
             "text": "Amount minor units",
             "x": 21,
-            "y": 804,
-            "w": 326,
+            "y": 796,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Payer name",
-            "x": 359,
-            "y": 804,
-            "w": 326,
+            "x": 366,
+            "y": 796,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Payer account",
             "x": 21,
-            "y": 913,
-            "w": 326,
+            "y": 905,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Booking date",
-            "x": 359,
-            "y": 913,
-            "w": 326,
+            "x": 366,
+            "y": 905,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Value date",
             "x": 21,
-            "y": 1022,
-            "w": 326,
+            "y": 1014,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Bank reference",
-            "x": 359,
-            "y": 1022,
-            "w": 326,
+            "x": 366,
+            "y": 1014,
+            "w": 333,
             "h": 18
           },
           {
             "role": "button",
             "text": "Close",
-            "x": 654,
+            "x": 669,
             "y": 17,
             "w": 30,
             "h": 30
@@ -8033,7 +8017,7 @@
           {
             "role": "button",
             "text": "Refresh",
-            "x": 582,
+            "x": 597,
             "y": 322,
             "w": 87,
             "h": 28
@@ -8183,15 +8167,15 @@
             "text": "Gross recovered",
             "x": 21,
             "y": 307,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Externally deducted costs",
-            "x": 359,
+            "x": 366,
             "y": 307,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -8199,7 +8183,7 @@
             "text": "Third-party costs (from received)",
             "x": 21,
             "y": 401,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -8207,15 +8191,15 @@
             "text": "Outstanding default/penalty interest",
             "x": 21,
             "y": 545,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Outstanding other penalties",
-            "x": 359,
+            "x": 366,
             "y": 545,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -8223,7 +8207,7 @@
             "text": "Outstanding contractual interest",
             "x": 21,
             "y": 639,
-            "w": 663,
+            "w": 678,
             "h": 18
           },
           {
@@ -8231,15 +8215,15 @@
             "text": "Booking date",
             "x": 21,
             "y": 851,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Value date",
-            "x": 359,
+            "x": 366,
             "y": 851,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
@@ -8247,21 +8231,21 @@
             "text": "Payer name",
             "x": 21,
             "y": 962,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "field",
             "text": "Payer account",
-            "x": 359,
+            "x": 366,
             "y": 962,
-            "w": 326,
+            "w": 333,
             "h": 18
           },
           {
             "role": "button",
             "text": "Close",
-            "x": 654,
+            "x": 669,
             "y": 17,
             "w": 30,
             "h": 30
@@ -8565,7 +8549,7 @@
             "text": "Monitoring",
             "x": 21,
             "y": 351,
-            "w": 663,
+            "w": 678,
             "h": 24
           },
           {
@@ -8573,7 +8557,7 @@
             "text": "Source of repayment",
             "x": 21,
             "y": 734,
-            "w": 663,
+            "w": 678,
             "h": 24
           },
           {
@@ -8581,7 +8565,7 @@
             "text": "Reporting over the loan term",
             "x": 21,
             "y": 968,
-            "w": 663,
+            "w": 678,
             "h": 24
           },
           {
@@ -8589,7 +8573,7 @@
             "text": "How often",
             "x": 21,
             "y": 388,
-            "w": 663,
+            "w": 678,
             "h": 18
           },
           {
@@ -8597,7 +8581,7 @@
             "text": "What is followed",
             "x": 21,
             "y": 537,
-            "w": 663,
+            "w": 678,
             "h": 18
           },
           {
@@ -8605,13 +8589,13 @@
             "text": "Source of repayment",
             "x": 21,
             "y": 771,
-            "w": 663,
+            "w": 678,
             "h": 18
           },
           {
             "role": "button",
             "text": "Close",
-            "x": 654,
+            "x": 669,
             "y": 17,
             "w": 30,
             "h": 30
@@ -8629,7 +8613,7 @@
             "text": "Add a check",
             "x": 21,
             "y": 304,
-            "w": 663,
+            "w": 678,
             "h": 34
           },
           {
@@ -8637,7 +8621,7 @@
             "text": "Save monitoring",
             "x": 21,
             "y": 687,
-            "w": 663,
+            "w": 678,
             "h": 34
           },
           {
@@ -8645,7 +8629,7 @@
             "text": "Save source of repayment",
             "x": 21,
             "y": 921,
-            "w": 663,
+            "w": 678,
             "h": 34
           },
           {
@@ -9406,7 +9390,7 @@
         "id": "qa-qa-development-mode",
         "kind": "card",
         "title": "QA development mode",
-        "cssWidth": 1017,
+        "cssWidth": 1032,
         "cssHeight": 374,
         "scale": 2,
         "items": [
@@ -9488,7 +9472,7 @@
         "id": "qa-enable-mode",
         "kind": "card",
         "title": "Enable mode",
-        "cssWidth": 501,
+        "cssWidth": 508,
         "cssHeight": 229,
         "scale": 2,
         "items": [
@@ -9505,7 +9489,7 @@
             "text": "QA session note",
             "x": 19,
             "y": 72,
-            "w": 463,
+            "w": 470,
             "h": 18
           },
           {
@@ -9522,7 +9506,7 @@
         "id": "qa-advance-time",
         "kind": "card",
         "title": "Advance time",
-        "cssWidth": 501,
+        "cssWidth": 508,
         "cssHeight": 225,
         "scale": 2,
         "items": [
@@ -9531,7 +9515,7 @@
             "text": "Advance time",
             "x": 19,
             "y": 19,
-            "w": 463,
+            "w": 470,
             "h": 30
           },
           {
@@ -9539,7 +9523,7 @@
             "text": "Days to advance",
             "x": 19,
             "y": 91,
-            "w": 463,
+            "w": 470,
             "h": 18
           },
           {
@@ -9556,7 +9540,7 @@
         "id": "qa-snapshots-and-restore",
         "kind": "card",
         "title": "Snapshots and restore",
-        "cssWidth": 501,
+        "cssWidth": 508,
         "cssHeight": 385,
         "scale": 2,
         "items": [
@@ -9565,7 +9549,7 @@
             "text": "Snapshots and restore",
             "x": 19,
             "y": 19,
-            "w": 463,
+            "w": 470,
             "h": 30
           },
           {
@@ -9573,7 +9557,7 @@
             "text": "Destructive QA reset",
             "x": 56,
             "y": 139,
-            "w": 409,
+            "w": 416,
             "h": 20
           },
           {
@@ -9581,7 +9565,7 @@
             "text": "Confirmation",
             "x": 19,
             "y": 251,
-            "w": 463,
+            "w": 470,
             "h": 18
           },
           {
@@ -9614,7 +9598,7 @@
         "id": "qa-scheduled-job-replay",
         "kind": "card",
         "title": "Scheduled-job replay",
-        "cssWidth": 1017,
+        "cssWidth": 1032,
         "cssHeight": 272,
         "scale": 2,
         "items": [
@@ -9629,7 +9613,7 @@
           {
             "role": "heading",
             "text": "No replay history",
-            "x": 453,
+            "x": 461,
             "y": 158,
             "w": 110,
             "h": 20
@@ -9723,7 +9707,7 @@
         "kind": "card",
         "title": "Document templates",
         "cssWidth": 1032,
-        "cssHeight": 244,
+        "cssHeight": 236,
         "scale": 2,
         "items": [
           {

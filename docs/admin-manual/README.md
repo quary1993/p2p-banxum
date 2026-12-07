@@ -26,6 +26,7 @@ against the code of the branch `fix/qa-dec4-edit-forms`:
   Late from day 5 and Default from day 16, the account access form on Compliance, the approval of secondary listings.
 - `flows.json` has 19 procedures; `primer.json` and `glossary.json` were written again.
 - Updated 7 December 2026 (QA): Credit file > Documents has "Upload document" (new figure `loans-credit-file-upload`) and the check of a document; the Swiss UID of a borrower with an open financing or external debt cannot be replaced or removed. All figures were captured again (89).
+- Updated 7 December 2026 (owner decisions): "Create loan draft" and "Edit loan" show "Borrower success fee (%)" (0% to 10%, standard 2%, changeable while the loan is a draft). All figures were captured again (89).
 - The PDF was built on Linux (`CHROME=/usr/bin/google-chrome bash scripts/build.sh`, `MANUAL_DATE="4 December
   2026"`). Liberation Sans has the same metrics as Helvetica, so the layout is the same as a build on a Mac.
 

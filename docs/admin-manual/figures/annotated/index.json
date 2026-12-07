@@ -2,12 +2,12 @@
   {
     "id": "dashboard-key-metrics",
     "w": 980,
-    "h": 84
+    "h": 83
   },
   {
     "id": "dashboard-daily-dashboard-queues",
     "w": 980,
-    "h": 456
+    "h": 452
   },
   {
     "id": "dashboard-withdrawal-drawer",
@@ -17,7 +17,7 @@
   {
     "id": "dashboard-card-2",
     "w": 980,
-    "h": 130
+    "h": 129
   },
   {
     "id": "tasks-key-metrics",
@@ -52,7 +52,7 @@
   {
     "id": "users-user-accounts",
     "w": 980,
-    "h": 727
+    "h": 721
   },
   {
     "id": "users-access-controls",
@@ -77,102 +77,102 @@
   {
     "id": "compliance-key-metrics",
     "w": 980,
-    "h": 163
+    "h": 160
   },
   {
     "id": "compliance-kyc-manual-review",
     "w": 980,
-    "h": 664
+    "h": 649
   },
   {
     "id": "compliance-record-aml-decision",
     "w": 980,
-    "h": 649
+    "h": 641
   },
   {
     "id": "finance-pending-finance-operations",
     "w": 980,
-    "h": 534
+    "h": 520
   },
   {
     "id": "finance-withdrawals-history",
     "w": 980,
-    "h": 380
+    "h": 368
   },
   {
     "id": "finance-failed-returns",
     "w": 980,
-    "h": 264
+    "h": 260
   },
   {
     "id": "finance-loan-originator-settlement-queue",
     "w": 980,
-    "h": 245
+    "h": 242
   },
   {
     "id": "finance-lender-deposit",
-    "w": 633,
-    "h": 709
+    "w": 640,
+    "h": 689
   },
   {
     "id": "finance-iban-verification",
-    "w": 633,
-    "h": 262
+    "w": 640,
+    "h": 254
   },
   {
     "id": "finance-record-a-returned-transfer",
-    "w": 633,
+    "w": 640,
     "h": 498
   },
   {
     "id": "finance-verify-a-return-account-from-a-deposit",
-    "w": 633,
+    "w": 640,
     "h": 229
   },
   {
     "id": "finance-settlement-calendars",
-    "w": 633,
+    "w": 640,
     "h": 369
   },
   {
     "id": "finance-investor-balance-lookup",
-    "w": 633,
+    "w": 640,
     "h": 469
   },
   {
     "id": "finance-balance-ageing-scan",
-    "w": 633,
+    "w": 640,
     "h": 259
   },
   {
     "id": "finance-reconciliation-snapshot",
-    "w": 633,
+    "w": 640,
     "h": 448
   },
   {
     "id": "finance-withdrawal-execution",
-    "w": 633,
+    "w": 640,
     "h": 722
   },
   {
     "id": "finance-borrower-disbursement",
-    "w": 633,
+    "w": 640,
     "h": 735
   },
   {
     "id": "finance-fx-settlement",
     "w": 980,
-    "h": 854
+    "h": 836
   },
   {
     "id": "loans-key-metrics",
     "w": 980,
-    "h": 226
+    "h": 223
   },
   {
     "id": "loans-loan-originators",
     "w": 980,
-    "h": 214
+    "h": 211
   },
   {
     "id": "loans-create-loan-originator",
@@ -187,7 +187,7 @@
   {
     "id": "loans-borrowers",
     "w": 980,
-    "h": 197
+    "h": 195
   },
   {
     "id": "loans-create-borrower",
@@ -222,7 +222,7 @@
   {
     "id": "loans-loans",
     "w": 980,
-    "h": 459
+    "h": 454
   },
   {
     "id": "loans-create-direct-loan",
@@ -327,12 +327,12 @@
   {
     "id": "loans-secondary-market-listings",
     "w": 980,
-    "h": 230
+    "h": 228
   },
   {
     "id": "loans-servicing-operations",
     "w": 980,
-    "h": 326
+    "h": 322
   },
   {
     "id": "reports-report-generation",
@@ -347,27 +347,27 @@
   {
     "id": "qa-qa-development-mode",
     "w": 980,
-    "h": 319
+    "h": 315
   },
   {
     "id": "qa-enable-mode",
-    "w": 633,
+    "w": 640,
     "h": 229
   },
   {
     "id": "qa-advance-time",
-    "w": 633,
+    "w": 640,
     "h": 225
   },
   {
     "id": "qa-snapshots-and-restore",
-    "w": 633,
+    "w": 640,
     "h": 385
   },
   {
     "id": "qa-scheduled-job-replay",
     "w": 980,
-    "h": 232
+    "h": 229
   },
   {
     "id": "settings-platform-features",
@@ -382,7 +382,7 @@
   {
     "id": "settings-document-templates",
     "w": 980,
-    "h": 205
+    "h": 199
   },
   {
     "id": "settings-user-account-administration",

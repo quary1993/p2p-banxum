@@ -571,6 +571,12 @@
           "text": "The rest of penalty X goes to Garanta."
         },
         {
+          "target": "Borrower success fee (%)",
+          "role": "field",
+          "label": "Success fee",
+          "text": "The BANXUM fee of the borrower, taken from the payout. 0% to 10%, with at most 2 decimals. Standard 2%."
+        },
+        {
           "target": "Funding deadline",
           "role": "field",
           "label": "Funding deadline",
@@ -608,10 +614,16 @@
           "text": "The funding deadline and the minimum subscription can change only while the loan is a draft."
         },
         {
-          "target": "Refinancing loan (takes over an ongoing loan contract).",
-          "role": "check",
-          "label": "Refinancing",
-          "text": "Select it when the loan takes over an existing loan contract. The form then asks for the original terms (next figure)."
+          "target": "Borrower success fee (%)",
+          "role": "field",
+          "label": "Success fee",
+          "text": "Can change only while the loan is a draft (0% to 10%). After the publication, it is read-only. The payout uses this fee by default."
+        },
+        {
+          "target": "Payment frequency",
+          "role": "field",
+          "label": "Schedule terms",
+          "text": "Frequency, grace days, penalty X and the investors' share. They can change only while the loan is a draft. The check box \"Refinancing loan\" and the original terms are lower in the form (next figure)."
         }
       ],
       "notes": [

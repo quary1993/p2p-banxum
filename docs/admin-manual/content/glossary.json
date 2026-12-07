@@ -214,7 +214,7 @@
     },
     {
       "term": "BANXUM fee (borrower success fee)",
-      "definition": "The fee that the borrower pays at the disbursement, as a share of the funded principal (at most 10%)."
+      "definition": "The fee that the borrower pays at the disbursement, as a share of the funded principal (at most 10%). You set it in \"Create loan draft\" (standard 2%) and can change it while the loan is a draft."
     },
     {
       "term": "Interest engine",
