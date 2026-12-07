@@ -463,3 +463,11 @@ Each entry should include:
 - Manual check (important): create a borrower with no Swiss UID, save, open "Edit", enter a UID, save, open "Edit" again: the UID is there in its standard form (CHE-123.456.789). Put a borrower on compliance hold: it stays in Loans > Borrowers.
 - Manual check: change only the city of a borrower with no country or financial currency. Both fields must stay empty. In a quarterly draft, change only the investor penalty share to 80.01%. The schedule version and dates must stay the same. A share of 80.019% must not save.
 - Priority: normal.
+
+## 2026-12-07: Credit file documents (upload, check, source of a year or a facility)
+
+- Screen or component: Loans > Borrowers > Credit file > Documents (`AdminModulePanels.tsx`: `BorrowerCreditFileEditor`); server `backend/apps/entities/borrower_documents.py`.
+- Current first-version behavior: "Upload document" takes a PDF, PNG or JPEG (at most 20 MB), a name, the document type, "Show to investors" and the details (category, document date, period, issuer, version, status). The row shows "Waiting for check" with the SHA-256 of the uploaded copy; "Confirm check" needs the SHA-256 of the scanned original and a note. A financial year and a facility can name a document as their source, and their tables show it.
+- Required admin-console improvement: open a checked document from the credit file (today it opens only from a security proof); change "Show to investors" after the upload; replace a document with a new version and keep the old one in the history; remove a document that is not used by a year, a facility or a security.
+- Manual check (important): upload a PDF with all details and "Show to investors". The row must show the details and "Waiting for check", and the investor preview of the borrower must not list it. Confirm the check with a wrong SHA-256 (refused), then with the right one: the row shows "Checked" and the investor preview lists it. Link it to a financial year and to a facility: both tables show it as the source.
+- Priority: important.

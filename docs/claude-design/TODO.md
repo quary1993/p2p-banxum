@@ -980,3 +980,11 @@ Before launch, Claude Design should produce or implement:
 - Current behavior: all dropdowns have the design's chevron in the colour of the theme (`--u33-chevron` in `u33-overrides.css`); the design had the browser's arrow in some places, no arrow in the "Add a bank account" dialog and a dark arrow on the dark theme. The neutral notices have dark colours on the dark theme (the design has dark colours for warning, danger and success only).
 - Suggested improvement: one dropdown component in the design (size, radius and fill for a toolbar, a form and a dialog), and a designed neutral notice for the dark theme.
 - Priority: nice-to-have.
+
+## 2026-12-07: Notification Bell, PDF Reader Zoom And Report Months (QA)
+
+- Screen or component: the bell of the header and its menu (`portal/shell/NotificationsMenu.tsx`), the PDF reader (`portal/components/PdfReader.tsx`), Create report (`portal/screens/wallet/ReportsScreen.tsx`); styles in `u33-overrides.css`.
+- Current behavior: unread notifications show a filled green dot on the bell in both themes (the design's dark theme painted it near-black); when all are read the bell shows an outlined ring. The bell menu has "Clear" next to "Mark all as read": it removes the listed notifications and the unread count becomes 0. The PDF reader scrolls a zoomed page (above 100%) to every edge, and its box fits in the window, so the toolbar and the buttons stay in view. Create report keeps the design's month pickers and adds a note: a report uses whole months, with the exact first and last day.
+- Suggested improvement: a designed read state of the bell (the design has only the unread dot), a designed "Clear" action with an undo toast, a "fit to width" button in the PDF reader, and a decision whether Create report needs day-level dates (it would change the agreed month range of 18.3).
+- Suggested check: on the phone and the desktop, Light and Dark: the green dot and the ring are easy to see; at 200% the left and the right edge of a page can be reached and the toolbar does not move; the note of Create report names 1 Jan to 31 Mar for January to March.
+- Priority: normal.
