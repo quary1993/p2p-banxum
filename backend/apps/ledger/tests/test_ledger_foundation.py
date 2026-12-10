@@ -1877,6 +1877,31 @@ def test_admin_finalizes_withdrawal_and_reconciliation_reflects_cash_out(
 
 
 @pytest.mark.django_db
+def test_late_borrower_payout_requires_recorded_explanation(admin_user: Model) -> None:
+    loan_id, borrower_id = _closed_primary_loan_funding(admin_user)
+    command = replace(
+        _disbursement_command(
+            admin_user,
+            loan_id,
+            borrower_id,
+            amount_minor=98_000_00,
+            fee_minor=2_000_00,
+            idempotency_key="late-payout",
+        ),
+        value_date=date(2026, 3, 2),
+        booking_date=date(2026, 3, 2),
+    )
+    with pytest.raises(LedgerValidationError, match="closing deadline"):
+        finalize_borrower_disbursement(command)
+    reason = "The bank processed the transfer late."
+    result = finalize_borrower_disbursement(replace(command, admin_notes=reason))
+    for metadata in (result.bank_operation.metadata, result.journal_entry.metadata):
+        assert metadata["payout_after_deadline"] is True
+        assert metadata["closing_deadline"] == "2026-02-06"
+        assert metadata["late_payout_reason"] == reason
+
+
+@pytest.mark.django_db
 def test_borrower_disbursement_finalization_clears_payable(admin_user: Model) -> None:
     loan_id, borrower_id = _closed_primary_loan_funding(admin_user)
 

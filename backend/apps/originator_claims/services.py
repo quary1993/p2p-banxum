@@ -190,6 +190,19 @@ class CreateOriginatorLoanCommand:
     pricing_rule: str | None = None
     interest_convention: str = ""
     historical_boundary_offer: bool = False
+    # Register 07.6 (owner, 10 December 2026): the legacy yield-priced claim is removed for new
+    # offers. It stays readable for the offers created before; a new one needs
+    # ``historical_legacy_offer`` (a controlled import of such an older offer).
+    historical_legacy_offer: bool = False
+    # Register 07.18: the two creditor solidarity choices of the claim, "No" by default.
+    solidarity_originator_garanta: bool = False
+    solidarity_originator_investors: bool = False
+
+
+LEGACY_YIELD_OFFER_REMOVED_MESSAGE = (
+    "New Loan Originator offers are subscriptions at par with component participation; the "
+    "legacy yield-priced claim is only kept for offers created before 10 December 2026."
+)
 
 
 def _resolve_pricing_rule(
@@ -1525,6 +1538,11 @@ def create_originator_loan(command: CreateOriginatorLoanCommand) -> OriginatorLo
         distribution_model = OriginatorDistributionModel(command.distribution_model)
     except ValueError as exc:
         raise OriginatorClaimsValidationError("Unsupported originator distribution model.") from exc
+    if (
+        distribution_model == OriginatorDistributionModel.LEGACY_YIELD_V1
+        and not command.historical_legacy_offer
+    ):
+        raise OriginatorClaimsValidationError(LEGACY_YIELD_OFFER_REMOVED_MESSAGE)
     pricing_rule = _resolve_pricing_rule(command)
     accrued_terms: AccruedPriceTerms | None = None
     if (
@@ -1655,6 +1673,8 @@ def create_originator_loan(command: CreateOriginatorLoanCommand) -> OriginatorLo
         loan=loan,
         originator=originator,
         distribution_model=distribution_model,
+        solidarity_originator_garanta=bool(command.solidarity_originator_garanta),
+        solidarity_originator_investors=bool(command.solidarity_originator_investors),
         target_yield_bps=display_yield_bps,
         minimum_investment_minor=_positive_minor(
             command.minimum_investment_minor, "Minimum investment"
@@ -1899,6 +1919,11 @@ def get_originator_admin_loan_payload(*, actor: Model, loan_id: str) -> dict[str
         "distribution_model": str(profile.distribution_model),
         "minimum_investment_minor": int(profile.minimum_investment_minor),
         "premium_fee_bps": int(profile.premium_fee_bps),
+        "solidarity_originator_garanta": bool(profile.solidarity_originator_garanta),
+        "solidarity_originator_investors": bool(profile.solidarity_originator_investors),
+        "annex_reference": str(profile.annex_reference),
+        "annex_signed_on": profile.annex_signed_on,
+        "annex_confirmed_at": profile.annex_confirmed_at,
         "funding_deadline": profile.funding_deadline,
         "entitlement_start_date": profile.entitlement_start_date,
         "pricing_rule": str(profile.pricing_rule),
@@ -2122,6 +2147,8 @@ def replace_originator_loan_draft(
 
     profile.originator = originator
     profile.distribution_model = distribution_model
+    profile.solidarity_originator_garanta = bool(command.solidarity_originator_garanta)
+    profile.solidarity_originator_investors = bool(command.solidarity_originator_investors)
     profile.target_yield_bps = display_yield_bps
     profile.minimum_investment_minor = _positive_minor(
         command.minimum_investment_minor, "Minimum investment"
@@ -2711,7 +2738,10 @@ def _close_originator_subscription_round_locked(
         raise OriginatorClaimsValidationError(
             "Subscribed principal exceeds the Loan Originator claim available for sale."
         )
-    fully_subscribed = subscribed_principal == sellable_principal
+    # Register 04.11 (owner, 10 December 2026): when less than the minimum investment is left,
+    # the round counts as fully subscribed and the Loan Originator keeps the rest.
+    unsold_rest = sellable_principal - subscribed_principal
+    fully_subscribed = unsold_rest == 0 or unsold_rest < int(profile.minimum_investment_minor)
     deadline_passed = command.as_of_date > profile.funding_deadline
     if not fully_subscribed and not deadline_passed:
         raise OriginatorClaimsValidationError(
@@ -2724,6 +2754,8 @@ def _close_originator_subscription_round_locked(
             "Only an admin can close a partially subscribed originator round."
         )
 
+    if _annex_missing(profile):
+        raise OriginatorClaimsValidationError(ANNEX_NOT_CONFIRMED_MESSAGE.format(title=loan.title))
     closed_at = now_utc()
     pending_ids: list[str] = []
     for order in pending_orders:
@@ -2763,6 +2795,7 @@ def _close_originator_subscription_round_locked(
         "subscribed_principal_minor": subscribed_principal,
         "sellable_principal_minor": sellable_principal,
         "fully_subscribed": fully_subscribed,
+        "unsold_rest_minor": unsold_rest,
         "allocated_order_ids": [str(order.id) for order in allocated_orders],
         "pending_order_ids_closed_not_invested": pending_ids,
         "paused_round_closed_by_admin": paused,
@@ -3037,6 +3070,8 @@ def _activate_funded_subscription(
     )
     if existing is not None:
         return existing
+    if _annex_missing(profile):
+        raise OriginatorClaimsValidationError(ANNEX_NOT_CONFIRMED_MESSAGE.format(title=loan.title))
     notes = "Investment activated automatically at funding close."
     allocated_orders, pending_orders = _subscription_orders_for_update(str(loan.id))
     if pending_orders:
@@ -3962,9 +3997,10 @@ def resume_originator_subscription(
         raise OriginatorClaimsValidationError(
             "Legacy originator opportunities do not use subscription rounds."
         )
-    if profile.opportunity_status != OriginatorOpportunityStatus.OPEN or str(
-        loan.status
-    ) not in {"published", "funding_close_failed"}:
+    if profile.opportunity_status != OriginatorOpportunityStatus.OPEN or str(loan.status) not in {
+        "published",
+        "funding_close_failed",
+    }:
         raise OriginatorClaimsValidationError("Only an open subscription round can be resumed.")
     if not _has_explicit_subscription_hold(profile, str(loan.status)):
         raise OriginatorClaimsValidationError("This subscription round is not paused.")
@@ -4536,7 +4572,6 @@ def get_originator_holding_schedule_payloads(
                 "Originator claim schedule does not fully amortize current ownership."
             )
     return payloads
-
 
 
 def _covered_term_months(rows: Sequence[Any], *, maturity_date: date, as_of_date: date) -> int:
@@ -5787,9 +5822,7 @@ def _originator_payment_waterfall(
 
     settled = _schedule_amounts_settled(rows=rows, prior_payments=prior_payments)
     fee_due = max(0, sum(int(row.fee_minor) for row in due_rows) - settled["fee_minor"])
-    penalty_due = max(
-        0, sum(int(row.penalty_minor) for row in due_rows) - settled["penalty_minor"]
-    )
+    penalty_due = max(0, sum(int(row.penalty_minor) for row in due_rows) - settled["penalty_minor"])
     interest_due = max(
         0, sum(int(row.interest_minor) for row in due_rows) - settled["interest_minor"]
     )
@@ -6544,6 +6577,93 @@ def record_originator_borrower_repayment(
     return cast(OriginatorBorrowerRepayment, repayment)
 
 
+@dataclass(frozen=True, slots=True)
+class ConfirmClaimPurchaseAnnexCommand:
+    actor: Model
+    loan_id: str
+    annex_reference: str
+    annex_signed_on: date
+
+
+ANNEX_NOT_CONFIRMED_MESSAGE = (
+    'The Claim Purchase Annex of {title} is not confirmed. Record "Claim Purchase Annex '
+    'signed, formalities done" with its reference and date before closing or paying the round.'
+)
+
+
+def confirm_claim_purchase_annex(
+    command: ConfirmClaimPurchaseAnnexCommand,
+) -> OriginatorLoanProfile:
+    """Register 04.19: record that the Claim Purchase Annex is signed and its formalities done.
+
+    Recorded once for each funding round (Loan Originator loan). A repeat with the same reference
+    and date returns the record; a different one is refused (the record is evidence).
+    """
+    _require_admin(command.actor)
+    reference = _required(command.annex_reference, "Annex reference")
+    if len(reference) > 128:
+        raise OriginatorClaimsValidationError(
+            "The Annex reference can have at most 128 characters."
+        )
+    today = business_date(now_utc())
+    if command.annex_signed_on > today:
+        raise OriginatorClaimsValidationError(
+            f"The Annex signature date cannot be in the future (today is {today.isoformat()})."
+        )
+    with transaction.atomic():
+        profile = _locked_profile_for_loan(command.loan_id, "originator")
+        if not _is_par_subscription(profile):
+            raise OriginatorClaimsValidationError(
+                "Only a Loan Originator funding round (subscription) has a Claim Purchase Annex."
+            )
+        if profile.opportunity_status == OriginatorOpportunityStatus.DRAFT:
+            raise OriginatorClaimsValidationError(
+                "Publish the final loan revision before confirming its Claim Purchase Annex."
+            )
+        if profile.annex_confirmed_at is not None:
+            if (
+                profile.annex_reference == reference
+                and profile.annex_signed_on == command.annex_signed_on
+            ):
+                return profile
+            raise OriginatorClaimsValidationError(
+                "The Claim Purchase Annex is already confirmed for this loan "
+                f"({profile.annex_reference}, signed {profile.annex_signed_on})."
+            )
+        profile.annex_reference = reference
+        profile.annex_signed_on = command.annex_signed_on
+        profile.annex_confirmed_at = now_utc()
+        profile.annex_confirmed_by_admin_id = command.actor.pk
+        profile.save(
+            update_fields=[
+                "annex_reference",
+                "annex_signed_on",
+                "annex_confirmed_at",
+                "annex_confirmed_by_admin_id",
+                "updated_at",
+            ]
+        )
+        _record_event(
+            actor=command.actor,
+            event_type=OriginatorClaimEventType.CLAIM_PURCHASE_ANNEX_CONFIRMED,
+            originator=profile.originator,
+            loan_id=profile.loan_id,
+            metadata={
+                "annex_reference": reference,
+                "annex_signed_on": command.annex_signed_on.isoformat(),
+                "originator_id": str(profile.originator_id),
+                "loan_import_id": str(profile.current_import_id),
+                "schedule_revision": profile.schedule_revision,
+            },
+        )
+    return profile
+
+
+def _annex_missing(profile: OriginatorLoanProfile) -> bool:
+    """Register 04.19: a subscription round's purchases wait for the Annex confirmation."""
+    return _is_par_subscription(profile) and profile.annex_confirmed_at is None
+
+
 def list_outstanding_originator_settlements(*, actor: Model) -> list[dict[str, Any]]:
     _require_admin(actor)
     purchases = (
@@ -6570,12 +6690,16 @@ def list_outstanding_originator_settlements(*, actor: Model) -> list[dict[str, A
                 "oldest_purchased_at": purchase.purchased_at,
                 "settlement_due_at": purchase.purchased_at + timedelta(days=5),
                 "task_due_at": purchase.purchased_at + timedelta(days=3),
+                "annex_missing_loan_ids": [],
             },
         )
         row["amount_minor"] += int(purchase.originator_payable_minor)
         row["purchase_amount_minor"] += int(purchase.originator_payable_minor)
         row["purchase_count"] += 1
         row["purchase_ids"].append(str(purchase.id))
+        loan_key = str(purchase.loan_profile.loan_id)
+        if _annex_missing(purchase.loan_profile) and loan_key not in row["annex_missing_loan_ids"]:
+            row["annex_missing_loan_ids"].append(loan_key)
     repayments = (
         OriginatorBorrowerRepayment.objects.filter(
             settlement_link__isnull=True,
@@ -6602,6 +6726,7 @@ def list_outstanding_originator_settlements(*, actor: Model) -> list[dict[str, A
                 "oldest_purchased_at": repayment.created_at,
                 "settlement_due_at": repayment.created_at + timedelta(days=5),
                 "task_due_at": repayment.created_at + timedelta(days=3),
+                "annex_missing_loan_ids": [],
             },
         )
         row["amount_minor"] += int(repayment.originator_payable_minor)
@@ -6684,9 +6809,9 @@ def finalize_originator_settlement(
         # Otherwise the new items would look settled while they are not.
         replay_purchase_amount = sum(
             int(amount)
-            for amount in OriginatorClaimPurchase.objects.filter(
-                id__in=requested_ids
-            ).values_list("originator_payable_minor", flat=True)
+            for amount in OriginatorClaimPurchase.objects.filter(id__in=requested_ids).values_list(
+                "originator_payable_minor", flat=True
+            )
         )
         replay_servicing_amount = sum(
             int(amount)
@@ -6743,6 +6868,12 @@ def finalize_originator_settlement(
             )
         if OriginatorSettlementPurchase.objects.filter(purchase=purchase).exists():
             raise OriginatorClaimsValidationError("A selected purchase is already settled.")
+        if _annex_missing(purchase.loan_profile):
+            raise OriginatorClaimsValidationError(
+                ANNEX_NOT_CONFIRMED_MESSAGE.format(
+                    title=str(cast(Any, purchase.loan_profile.loan).title)
+                )
+            )
     repayments = list(
         OriginatorBorrowerRepayment.objects.select_for_update()
         .select_related("loan_profile", "currency")
@@ -7138,11 +7269,7 @@ def _ensure_paused_round_task_if_paused(
     profile_id: str,
     as_of_date: date,
 ) -> dict[str, str] | None:
-    profile = (
-        OriginatorLoanProfile.objects.select_related("loan")
-        .filter(id=profile_id)
-        .first()
-    )
+    profile = OriginatorLoanProfile.objects.select_related("loan").filter(id=profile_id).first()
     if profile is None or not _has_explicit_subscription_hold(profile, str(profile.loan.status)):
         return None
     loan = profile.loan

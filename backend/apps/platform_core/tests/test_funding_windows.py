@@ -185,7 +185,7 @@ def test_f01_direct_loans_need_the_payout_margin_before_day_56() -> None:
     schedule = _schedule(day_zero)
     as_of = _at(day_zero + timedelta(days=1))
 
-    def fits(deadline: date, margin: int = 3) -> bool:
+    def fits(deadline: date, margin: int = 5) -> bool:
         return direct_funding_fits(
             schedule=schedule,
             funding_deadline=deadline,
@@ -194,15 +194,13 @@ def test_f01_direct_loans_need_the_payout_margin_before_day_56() -> None:
             payout_margin_business_days=margin,
         )
 
-    # Close Wednesday 28 Oct + 3 business days = Monday 2 Nov (day 56): fits.
-    assert fits(date(2026, 10, 27))
-    # Close Thursday 29 Oct + 3 = Tuesday 3 Nov (day 57): too late.
-    assert not fits(date(2026, 10, 28))
-    # A deadline on Friday (close Saturday) pays out on Wednesday.
+    # Monday plus five settlement days is day 56. Tuesday is one day too late.
+    assert fits(date(2026, 10, 26))
+    assert not fits(date(2026, 10, 27))
     assert not fits(date(2026, 10, 30))
     assert direct_funding_until(
-        schedule=schedule, as_of=as_of, calendar=CHF, payout_margin_business_days=3
-    ) == date(2026, 10, 27)
+        schedule=schedule, as_of=as_of, calendar=CHF, payout_margin_business_days=5
+    ) == date(2026, 10, 26)
     assert direct_funding_until(
         schedule=schedule, as_of=as_of, calendar=CHF, payout_margin_business_days=0
     ) == date(2026, 11, 1)
@@ -212,7 +210,7 @@ def test_f01_direct_loans_need_the_payout_margin_before_day_56() -> None:
             schedule=schedule,
             as_of=_at(date(2026, 10, 28)),
             calendar=CHF,
-            payout_margin_business_days=3,
+            payout_margin_business_days=5,
         )
         is None
     )

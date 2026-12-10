@@ -4,6 +4,8 @@
 > documented in `NOTICE.md`.
 
 Status: Implementation blueprint, agent-optimized.
+
+Contract rules, 10 December 2026: see `plan/23_legal_reconciliation_platform_changes.md` for the five-settlement-day deadline, the signed Annex before assignment, and the primary and resale acceptance records. These rules replace older conflicting descriptions.
 Last updated: 2026-06-06.
 
 This document turns the completed `/plan` documentation into an engineering implementation plan for the first production version of BANXUM.

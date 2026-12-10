@@ -206,7 +206,8 @@ export function Acceptances({
   onRisks,
   disabled,
   templateNote,
-  termsLabel
+  termsLabel,
+  risksLabel
 }: {
   terms: boolean;
   risks: boolean;
@@ -215,6 +216,8 @@ export function Acceptances({
   disabled?: boolean;
   templateNote?: string;
   termsLabel: string;
+  /** Register 04.22: the IAA's box 2 names the risk clause; other flows keep the general text. */
+  risksLabel?: string;
 }) {
   const t = useT();
   return (
@@ -232,7 +235,7 @@ export function Acceptances({
       <div className="custom-control custom-checkbox mb-2">
         <input checked={risks} className="custom-control-input" disabled={disabled} id="ack-risks" onChange={(event) => onRisks(event.target.checked)} type="checkbox" />
         <label className="custom-control-label" htmlFor="ack-risks">
-          {t("I have read the risk information and understand that I can lose part or all of this amount.")}
+          {risksLabel ?? t("I have read the risk information and understand that I can lose part or all of this amount.")}
         </label>
       </div>
       <div className="rd98-links">

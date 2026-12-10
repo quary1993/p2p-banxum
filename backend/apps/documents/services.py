@@ -42,6 +42,7 @@ from backend.apps.documents.models import (
     DocumentTemplateVersion,
     DocumentTemplateVersionStatus,
 )
+from backend.apps.documents.transaction_consent import CONSENT_REVISION, STATEMENTS
 from backend.apps.platform_core.domain.access import (
     actor_ref_for_user,
     is_admin_actor,
@@ -749,6 +750,13 @@ def _primary_order_context_snapshot(*, context_type: str, context_id: str) -> di
             "assignor_name": str(originator_ref.legal_name),
             "servicer_name": str(settings.LEGAL_OPERATOR_NAME),
             "recourse_or_buyback": "None",
+            # Register 07.18: the creditor solidarity particulars of the claim.
+            "solidarity_originator_garanta": bool(
+                getattr(profile_ref, "solidarity_originator_garanta", False)
+            ),
+            "solidarity_originator_investors": bool(
+                getattr(profile_ref, "solidarity_originator_investors", False)
+            ),
             "accrual_starts_at": (
                 profile_ref.entitlement_start_date.isoformat()
                 if profile_ref.entitlement_start_date is not None
@@ -1362,7 +1370,10 @@ def seed_placeholder_legal_templates() -> list[DocumentTemplateVersion]:
         if template.current_published_version_id is not None:
             continue
 
-        checkbox_labels = _clean_checkbox_labels(cast(list[str], definition["checkbox_labels"]))
+        checkbox_labels = list(
+            STATEMENTS.get(category)
+            or _clean_checkbox_labels(cast(list[str], definition["checkbox_labels"]))
+        )
         variable_schema = default_variable_schema(category_value)
         body = _clean_required(str(definition["body"]), "Body")
         title = _clean_required(str(definition["title"]), "Title")
@@ -3026,8 +3037,12 @@ def create_document_template_version(
     name = _clean_required(command.name, "Name")
     title = _clean_required(command.title, "Title")
     body = _clean_required(command.body, "Body")
-    checkbox_labels = _clean_checkbox_labels(
-        command.checkbox_labels, allow_empty=category in READ_ONLY_DOCUMENT_CATEGORIES
+    checkbox_labels = (
+        list(STATEMENTS[category])
+        if category in STATEMENTS
+        else _clean_checkbox_labels(
+            command.checkbox_labels, allow_empty=category in READ_ONLY_DOCUMENT_CATEGORIES
+        )
     )
     if category in READ_ONLY_DOCUMENT_CATEGORIES and checkbox_labels:
         raise DocumentValidationError("This document is published for reading only: no checkbox.")
@@ -3378,9 +3393,10 @@ def accept_document_terms(command: AcceptDocumentTermsCommand) -> DocumentAccept
     ):
         raise DocumentValidationError("Accepted template version is not current.")
     accepted_labels = _clean_checkbox_labels(command.accepted_checkbox_labels)
-    required_labels = list(cast(list[str], template_version.checkbox_labels))
+    statements = STATEMENTS.get(category)
+    required_labels = list(statements or cast(list[str], template_version.checkbox_labels))
     missing = [label for label in required_labels if label not in accepted_labels]
-    if missing:
+    if missing or (statements and accepted_labels != required_labels):
         raise DocumentValidationError("All required checkbox labels must be accepted.")
     context_id = _clean_context(command.context_id, "Context id")
     raw_data_snapshot = command.data_snapshot or {}
@@ -3394,6 +3410,8 @@ def accept_document_terms(command: AcceptDocumentTermsCommand) -> DocumentAccept
         context_type=context_type,
         context_id=context_id,
     )
+    if statements:
+        data_snapshot["consent_statement_revision"] = CONSENT_REVISION
     _assert_json_payload_size(data_snapshot, "Data snapshot")
     if command.metadata is not None and not isinstance(command.metadata, dict):
         raise DocumentValidationError("Metadata must be an object.")

@@ -559,6 +559,9 @@ const directMarketplaceLoansFixture: DirectMarketplaceFixtureInput[] = [
     interest_rate_bps: 740,
     term_months: 24,
     funding_deadline: "2026-06-19",
+    // Register 04.17 and 06.4: the close is on Saturday 20 June; three settlement days later.
+    campaign_expires_at: "2026-06-19T23:59:00+02:00",
+    closing_deadline: "2026-06-24",
     status: "published",
     currency: "CHF",
     principal_minor: amount(1450000),

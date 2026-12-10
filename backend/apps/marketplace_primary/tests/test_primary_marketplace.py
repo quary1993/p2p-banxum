@@ -322,6 +322,7 @@ def _create_originator_batch_loan(admin_user: Model, *, suffix: str) -> Model:
             interest_rate_bps=1_200,
             target_yield_bps=800,
             distribution_model="legacy_yield_v1",
+            historical_legacy_offer=True,
             minimum_investment_minor=100_000,
             repayment_type="equal_installments",
             interest_only_months=0,
@@ -558,7 +559,8 @@ def test_primary_order_create_enforces_minimum_and_capacity(
             )
         )
 
-    with pytest.raises(MarketplacePrimaryValidationError, match="remaining loan capacity"):
+    # Register 04.11: the refusal states the amount still open.
+    with pytest.raises(MarketplacePrimaryValidationError) as above_open:
         create_primary_investment_order(
             CreatePrimaryInvestmentOrderCommand(
                 actor=investor,
@@ -567,6 +569,8 @@ def test_primary_order_create_enforces_minimum_and_capacity(
                 idempotency_key="market-order-over-capacity",
             )
         )
+    assert "exceeds the amount still open in this loan" in str(above_open.value)
+    assert "10'000.00" in str(above_open.value) or "10,000.00" in str(above_open.value)
 
 
 @pytest.mark.django_db
@@ -798,9 +802,11 @@ def test_allocation_refuses_a_partial_fill_below_the_minimum_order(
     assert allocated.status == PrimaryInvestmentOrderStatus.CLOSED_NOT_INVESTED
     assert allocated.allocated_amount_minor == 0
     assert allocated.reservation_journal_entry_id is None
+    # Register 04.11: no partial allocation; the result states the amount still open.
     assert cast(dict[str, Any], allocated.metadata)["closed_reason"] == (
-        "Remaining loan capacity was below the minimum order."
+        "The order was larger than the amount still open in this loan."
     )
+    assert cast(dict[str, Any], allocated.metadata)["open_amount_at_close_minor"] == 500_00
     assert deposit.balance_lot.available_amount_minor == 2_000_00
     assert cast(Any, loan).committed_principal_minor == 10_000_00
     # A retry of the same request returns the same result and still moves nothing.
@@ -812,51 +818,16 @@ def test_allocation_refuses_a_partial_fill_below_the_minimum_order(
 
 
 @pytest.mark.django_db
-def test_allocation_keeps_a_partial_fill_that_reaches_the_minimum_order(
+def test_allocation_never_reserves_less_than_the_confirmed_amount(
     admin_user: Model,
     investor: Model,
 ) -> None:
-    _approve_financial_access(investor)
-    loan = _create_published_loan(admin_user, principal_minor=11_000_00)
-    deposit = _declare_deposit(admin_user, investor, amount_minor=5_000_00)
-    order = create_primary_investment_order(
-        CreatePrimaryInvestmentOrderCommand(
-            actor=investor,
-            loan_id=str(loan.pk),
-            amount_minor=4_500_00,
-            idempotency_key="market-order-fill-at-minimum",
-        )
-    )
-    cast(Any, loan).committed_principal_minor = 10_000_00
-    loan.save(update_fields=["committed_principal_minor"])
-    acceptance = _create_primary_acceptance(
-        investor,
-        order_id=str(order.id),
-        idempotency_key="market-accept-fill-at-minimum",
-    )
+    """Register 04.11 (owner, 10 December 2026): refuse, never fill a part.
 
-    allocated = allocate_primary_order_from_balance(
-        AllocatePrimaryInvestmentOrderCommand(
-            actor=investor,
-            order_id=str(order.id),
-            **_sandbox_ack(order),
-            document_acceptance_id=str(acceptance.pk),
-            idempotency_key="market-allocate-fill-at-minimum",
-            **_sensitive_code_payload(investor, "primary_investment"),
-        )
-    )
-    deposit.balance_lot.refresh_from_db()
-
-    assert allocated.status == PrimaryInvestmentOrderStatus.PARTIALLY_ALLOCATED
-    assert allocated.allocated_amount_minor == 1_000_00
-    assert deposit.balance_lot.available_amount_minor == 4_000_00
-
-
-@pytest.mark.django_db
-def test_allocation_uses_remaining_capacity_and_leaves_excess_balance_available(
-    admin_user: Model,
-    investor: Model,
-) -> None:
+    Another investor took CHF 10,000 of the CHF 20,000 that was open when the order was
+    placed. The order closes as not invested, nothing is reserved, and the result states the
+    CHF 10,000 still open. A new order for that amount is then allocated in full.
+    """
     _approve_financial_access(investor)
     loan = _create_published_loan(admin_user, principal_minor=30_000_00)
     deposit = _declare_deposit(admin_user, investor, amount_minor=30_000_00)
@@ -876,7 +847,7 @@ def test_allocation_uses_remaining_capacity_and_leaves_excess_balance_available(
         idempotency_key="market-accept-partial",
     )
 
-    allocated = allocate_primary_order_from_balance(
+    refused = allocate_primary_order_from_balance(
         AllocatePrimaryInvestmentOrderCommand(
             actor=investor,
             order_id=str(order.id),
@@ -889,7 +860,39 @@ def test_allocation_uses_remaining_capacity_and_leaves_excess_balance_available(
     deposit.balance_lot.refresh_from_db()
     loan.refresh_from_db()
 
-    assert allocated.status == PrimaryInvestmentOrderStatus.PARTIALLY_ALLOCATED
+    assert refused.status == PrimaryInvestmentOrderStatus.CLOSED_NOT_INVESTED
+    assert refused.allocated_amount_minor == 0
+    assert refused.reservation_journal_entry_id is None
+    assert cast(dict[str, Any], refused.metadata)["open_amount_at_close_minor"] == 10_000_00
+    assert deposit.balance_lot.available_amount_minor == 30_000_00
+    assert cast(Any, loan).committed_principal_minor == 20_000_00
+
+    second = create_primary_investment_order(
+        CreatePrimaryInvestmentOrderCommand(
+            actor=investor,
+            loan_id=str(loan.pk),
+            amount_minor=10_000_00,
+            idempotency_key="market-order-open-amount",
+        )
+    )
+    second_acceptance = _create_primary_acceptance(
+        investor,
+        order_id=str(second.id),
+        idempotency_key="market-accept-open-amount",
+    )
+    allocated = allocate_primary_order_from_balance(
+        AllocatePrimaryInvestmentOrderCommand(
+            actor=investor,
+            order_id=str(second.id),
+            **_sandbox_ack(second),
+            document_acceptance_id=str(second_acceptance.pk),
+            idempotency_key="market-allocate-open-amount",
+            **_sensitive_code_payload(investor, "primary_investment"),
+        )
+    )
+    deposit.balance_lot.refresh_from_db()
+    loan.refresh_from_db()
+    assert allocated.status == PrimaryInvestmentOrderStatus.BALANCE_ALLOCATED
     assert allocated.allocated_amount_minor == 10_000_00
     assert deposit.balance_lot.available_amount_minor == 20_000_00
     assert cast(Any, loan).committed_principal_minor == 30_000_00
@@ -1263,9 +1266,11 @@ def test_order_api_reports_closed_orders_clearly(
     assert below_minimum.status_code == 200
     assert below_minimum.json()["status"] == "closed_not_invested"
     assert below_minimum.json()["allocated_amount_minor"] == 0
+    # Register 04.11: the order was larger than the CHF 500 still open; the API states it.
     assert below_minimum.json()["closed_reason"] == (
-        "Remaining loan capacity was below the minimum order."
+        "The order was larger than the amount still open in this loan."
     )
+    assert below_minimum.json()["open_amount_minor"] == 500_00
     assert "metadata" not in below_minimum.json()
 
 
@@ -2729,11 +2734,7 @@ def test_historical_primary_order_batch_keeps_app_and_db_append_only_guards(
             cursor.execute(
                 "UPDATE marketplace_primary_primaryinvestmentorderbatch "
                 "SET order_count = 2 WHERE id = %s",
-                [
-                    str(batch.id).replace("-", "")
-                    if connection.vendor == "sqlite"
-                    else batch.id
-                ],
+                [str(batch.id).replace("-", "") if connection.vendor == "sqlite" else batch.id],
             )
 
 

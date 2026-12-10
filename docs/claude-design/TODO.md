@@ -1,5 +1,9 @@
 # Claude Design TODO
 
+## 2026-12-10: Investment confirmations
+
+- Primary and resale orders show two agreement statements. Check line wrapping for both at phone width and at 200% zoom. Keep the approved words unchanged. Priority: important.
+
 ## 2026-12-02 — Verification history and Smart Invest
 
 - Verification history identifies the declared person and relationship. It shows the provider check date and the manual approval date separately when evidence is available. The Smart Invest count includes guarantees, even when the loan has no stated loan-to-value.

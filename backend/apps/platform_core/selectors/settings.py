@@ -70,7 +70,7 @@ def bank_cutoff_time() -> time:
 
 
 def payout_margin_business_days() -> int:
-    """F01: business days between a direct loan's funding close and the payout (default 3)."""
+    """F01: settlement days after the last subscription date (contract default: five)."""
     return normalized_business_days(
         get_platform_setting_value(
             "funding.payout_margin_business_days", DEFAULT_PAYOUT_MARGIN_BUSINESS_DAYS

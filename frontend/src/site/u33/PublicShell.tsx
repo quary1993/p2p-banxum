@@ -496,6 +496,12 @@ function PublicFooter({ inert, onCookieSettings }: { inert: boolean; onCookieSet
           uid: company.uid
         })}
       </p>
+      {/* 2026-12-10 (Terms of Use v2.4 clause 1.3, register 01.2): visitors accept by conduct only
+          after a clear notice, so every public page carries this line. */}
+      <p className="footer-terms-notice">
+        {t("Use of this website is subject to the")}{" "}
+        <PublicLink href="/legal/terms">{t("Terms of Use")}</PublicLink>.
+      </p>
       <div className="footer-bottom">
         <span>{t("© {year} Banxum", { year: new Date().getFullYear() })}</span>
         <nav aria-label={t("Legal information")}>

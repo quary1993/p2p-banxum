@@ -242,7 +242,7 @@ function HowStep({ index, title, children }: { index: string; title: string; chi
  * Q24 (2026-11-13): the content of the retired How it works page, in the document card layout.
  * The texts follow the current rules: confirmation with the email code and the PIN or the
  * authenticator code (D-1), funding close with the minimum subscription, the 56-day return,
- * resale at 0-102% with the capped 2% fee (U33-DEC-06/07), no signature step before D-12.
+ * resale above 0% and up to 102% in 0.1-point steps (register 05.5) with the capped 2% fee (U33-DEC-06/07), no signature step before D-12.
  */
 function HowItWorksPart() {
   const t = useT();
@@ -328,7 +328,7 @@ function HowItWorksPart() {
             <h2>{t("Selling early: the resale market")}</h2>
             <p>
               {t(
-                "You can offer your whole share of a loan that is paid on time to other investors, at a price from 0% to 102% of the outstanding principal (a discount, or at most a 2% premium). The buyer also pays the interest accrued since the last payment. A sale is not guaranteed: someone has to buy."
+                "You can offer your whole share of a loan that is paid on time to other investors, at a price above 0% and up to 102% of the outstanding principal, in steps of 0.1 points (a discount, or at most a 2% premium). The buyer also pays the interest accrued since the last payment. A sale is not guaranteed: someone has to buy."
               )}
             </p>
           </div>

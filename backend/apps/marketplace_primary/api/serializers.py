@@ -331,6 +331,20 @@ class MarketplaceLoanPreviewSerializer(serializers.Serializer[Any]):
     repayment_type = serializers.CharField(required=False, allow_blank=True, default="")
     remaining_term_days = serializers.IntegerField(allow_null=True)
     funding_deadline = serializers.DateField(allow_null=True)
+    # Register 04.17 and 06.4 (owner, 10 December 2026).
+    campaign_expires_at = serializers.DateTimeField(
+        allow_null=True,
+        required=False,
+        help_text="Campaign expiry: 23:59 Europe/Zurich on the funding deadline; null without one.",
+    )
+    closing_deadline = serializers.DateField(
+        allow_null=True,
+        required=False,
+        help_text=(
+            "Closing deadline, also the final disbursement deadline: the day after the funding "
+            "deadline plus the payout margin in settlement days; null without a funding deadline."
+        ),
+    )
     maturity_date = serializers.DateField(allow_null=True)
     status = serializers.CharField()
     loan_status = serializers.CharField()
@@ -668,10 +682,21 @@ class PrimaryInvestmentOrderSerializer(serializers.Serializer[Any]):
     closed_at = serializers.DateTimeField(allow_null=True)
     closed_by_admin_id = serializers.UUIDField(allow_null=True)
     closed_reason = serializers.SerializerMethodField()
+    # Register 04.11: the amount still open when an order larger than it was refused.
+    open_amount_minor = serializers.SerializerMethodField()
     notes = serializers.CharField()
     admin_notes = serializers.CharField()
     created_at = serializers.DateTimeField()
     updated_at = serializers.DateTimeField()
+
+    @extend_schema_field(serializers.IntegerField(allow_null=True))
+    def get_open_amount_minor(self, order: Any) -> int | None:
+        """The amount still open when the order was refused as larger than it, else null."""
+        metadata = getattr(order, "metadata", None)
+        if not isinstance(metadata, dict) or str(order.status) != "closed_not_invested":
+            return None
+        value = metadata.get("open_amount_at_close_minor")
+        return int(value) if isinstance(value, int) else None
 
     @extend_schema_field(serializers.IntegerField())
     def get_accrued_interest_minor(self, order: Any) -> int:

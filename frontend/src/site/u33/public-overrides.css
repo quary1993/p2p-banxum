@@ -204,6 +204,20 @@ html.bxp .closing-footer .footer-identity {
   color: #6b747c;
 }
 
+/* Footer: the Terms of Use notice for visitors (Terms of Use 1.3, register 01.2). */
+html.bxp .closing-footer .footer-terms-notice {
+  margin: 0;
+  padding: 0 0 16px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #6b747c;
+}
+
+html.bxp .closing-footer .footer-terms-notice a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 /* Cookie notice (the design has none): a white U33 panel at the bottom left. */
 html.bxp .bxp-cookie {
   position: fixed;

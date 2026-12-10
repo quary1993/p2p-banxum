@@ -130,12 +130,21 @@ export function primaryOrderOutcome(order: PrimaryInvestmentOrder, loan: Marketp
   const priceNote = accruedMinor > 0
     ? ` ${t("This is {principal} of principal and {accrued} of accrued interest in the price. The accrued interest comes back with the next payment; it is not earnings.", { principal: money(order.allocated_amount_minor), accrued: money(accruedMinor) })}`
     : "";
+  if (order.status === "closed_not_invested" && order.open_amount_minor != null) {
+    // Register 04.11: an order larger than the amount still open is refused, never filled in part.
+    return {
+      kind: "refused",
+      title: t("Investment not placed"),
+      text: `${t("Other investors took part of this loan first. Only {amount} is still open.", { amount: money(order.open_amount_minor) })} ${t("Nothing was invested and no money moved.")} ${t("You can place a new order for at most {amount}.", { amount: money(order.open_amount_minor) })}`
+    };
+  }
   if (order.status === "closed_not_invested") {
     const reason = order.closed_reason.toLowerCase().includes("minimum")
       ? t("Less than the minimum order of {amount} was left in this loan.", { amount: money(loan.minimum_investment_minor) })
       : t("Other investors took the rest of this loan first.");
     return { kind: "refused", title: t("Investment not placed"), text: `${reason} ${t("Nothing was invested and no money moved.")}` };
   }
+  // Orders allocated before register 04.11 (10 December 2026) can still be partly reserved.
   if (order.status === "partially_allocated") {
     return {
       kind: "partial",

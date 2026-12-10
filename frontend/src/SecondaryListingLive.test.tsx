@@ -157,9 +157,11 @@ test("U33-DEC-06/07: a premium of up to 2% with the capped fee; above it shows a
   const dialog = await openSellDialog();
   expect(within(dialog).getByText("Up to 2% premium")).toBeInTheDocument();
   const slider = within(dialog).getByRole("slider", { name: "Selling price" });
-  expect(slider).toHaveAttribute("min", "0");
+  // Register 05.5: the lowest price is 0.1% (a price of 0% is refused), in steps of 0.1 points.
+  expect(slider).toHaveAttribute("min", "0.1");
+  expect(slider).toHaveAttribute("step", "0.1");
   expect(slider).toHaveAttribute("max", "102");
-  expect(within(dialog).getByText("100% discount")).toBeInTheDocument();
+  expect(within(dialog).getByText("99,9% discount")).toBeInTheDocument();
   expect(within(dialog).getByText("2% premium")).toBeInTheDocument();
   await waitFor(() => expect(calls.previews).toHaveLength(1));
 
@@ -178,11 +180,16 @@ test("U33-DEC-06/07: a premium of up to 2% with the capped fee; above it shows a
   expect(calls.previews.at(-1)).toEqual({ priceBps: 10_200 });
   await waitFor(() => expect(within(dialog).getByRole("button", { name: "Review listing" })).toBeEnabled());
 
-  // A principal price of zero is allowed: no fee, the buyer pays the accrued interest.
+  // Register 05.5: a price of zero is refused and no server pricing is asked for it.
+  const previewsBefore = calls.previews.length;
   typePrice(dialog, "0");
-  await waitFor(() => expect(within(dialog).getByText("100,0% discount", { selector: ".s106-adjustment" })).toBeInTheDocument());
-  await waitFor(() => expect(reviewValue("You receive if sold")).toMatch(/CHF 7,89/));
-  expect(calls.previews.at(-1)).toEqual({ priceBps: 0 });
+  expect(await within(dialog).findByText("Enter a price above zero.")).toBeInTheDocument();
+  expect(within(dialog).getByRole("button", { name: "Review listing" })).toBeDisabled();
+  expect(calls.previews.slice(previewsBefore).some((preview) => Number(preview.priceBps) === 0)).toBe(false);
+
+  // A typed amount between two steps becomes the nearest 0.1-point step: 5.995 of 6.000 is 99,917%.
+  typePrice(dialog, "5995");
+  await waitFor(() => expect(calls.previews.at(-1)).toEqual({ priceBps: 9_990 }));
 }, 30_000);
 
 test("A-36: a new price after a failed confirm gets a new acceptance for that price and new keys", async () => {

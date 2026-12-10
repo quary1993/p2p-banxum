@@ -242,7 +242,7 @@ DEFAULT_PLATFORM_SETTINGS = (
         "funding.payout_margin_business_days",
         DEFAULT_PAYOUT_MARGIN_BUSINESS_DAYS,
         "integer",
-        "F01: money can fund a direct loan only if the funding close plus this many business "
+        "F01: money can fund a direct loan only if the funding deadline plus this many settlement "
         "days (signing and payment) is on or before day 56 of the money (0 to 10).",
     ),
     SettingDefinition(

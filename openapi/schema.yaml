@@ -7086,6 +7086,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/PrimaryLoanClose'
           description: ''
+  /api/v1/marketplace/primary/admin/loans/{loan_id}/sandbox-confirmations.csv:
+    get:
+      operationId: marketplace_primary_admin_loans_sandbox_confirmations
+      description: 'Register 06.12: the sandbox notice confirmations of one loan (admin
+        CSV).'
+      parameters:
+      - in: path
+        name: loan_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+          description: ''
   /api/v1/marketplace/primary/admin/loans/expiry-scan/:
     post:
       operationId: v1_marketplace_primary_admin_loans_expiry_scan_create
@@ -7901,6 +7924,64 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OriginatorLoanProfileResponse'
+          description: ''
+  /api/v1/originator-claims/admin/loans/{loan_id}/assignment-register.csv:
+    get:
+      operationId: originator_claims_admin_loans_assignment_register
+      description: 'Register 07.12: the Assignment Register of one Loan Originator
+        loan (admin CSV).'
+      parameters:
+      - in: path
+        name: loan_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+          description: ''
+  /api/v1/originator-claims/admin/loans/{loan_id}/claim-purchase-annex/:
+    post:
+      operationId: originator_claims_admin_loans_claim_purchase_annex
+      description: 'Register 04.19: "Claim Purchase Annex signed, formalities done"
+        (admin).'
+      parameters:
+      - in: path
+        name: loan_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OriginatorClaimPurchaseAnnexRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OriginatorClaimPurchaseAnnexRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OriginatorClaimPurchaseAnnexRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OriginatorAdminLoanDetailResponse'
           description: ''
   /api/v1/originator-claims/admin/loans/{loan_id}/funding-close/:
     post:
@@ -18844,6 +18925,19 @@ components:
           type: string
           format: date
           nullable: true
+        campaign_expires_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: 'Campaign expiry: 23:59 Europe/Zurich on the funding deadline;
+            null without one.'
+        closing_deadline:
+          type: string
+          format: date
+          nullable: true
+          description: 'Closing deadline, also the final disbursement deadline: the
+            day after the funding deadline plus the payout margin in settlement days;
+            null without a funding deadline.'
         maturity_date:
           type: string
           format: date
@@ -19144,6 +19238,19 @@ components:
           type: string
           format: date
           nullable: true
+        campaign_expires_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: 'Campaign expiry: 23:59 Europe/Zurich on the funding deadline;
+            null without one.'
+        closing_deadline:
+          type: string
+          format: date
+          nullable: true
+          description: 'Closing deadline, also the final disbursement deadline: the
+            day after the funding deadline plus the payout margin in settlement days;
+            null without a funding deadline.'
         maturity_date:
           type: string
           format: date
@@ -19994,6 +20101,20 @@ components:
           type: integer
         collateral_description:
           type: string
+        solidarity_originator_garanta:
+          type: boolean
+        solidarity_originator_investors:
+          type: boolean
+        annex_reference:
+          type: string
+        annex_signed_on:
+          type: string
+          format: date
+          nullable: true
+        annex_confirmed_at:
+          type: string
+          format: date-time
+          nullable: true
         risk_rating:
           type: string
         maturity_date:
@@ -20028,6 +20149,9 @@ components:
           type: boolean
       required:
       - activation_outstanding_principal_minor
+      - annex_confirmed_at
+      - annex_reference
+      - annex_signed_on
       - borrower_snapshot
       - collateral_description
       - collateral_type
@@ -20068,6 +20192,8 @@ components:
       - schedule_revision
       - sellable_principal_minor
       - skin_in_the_game_bps
+      - solidarity_originator_garanta
+      - solidarity_originator_investors
       - source_filename
       - source_sha256
       - status
@@ -20208,6 +20334,20 @@ components:
       - present_value_minor
       - principal_minor
       - total_minor
+    OriginatorClaimPurchaseAnnexRequest:
+      type: object
+      description: 'Register 04.19: the admin confirms the Claim Purchase Annex of
+        a funding round.'
+      properties:
+        annex_reference:
+          type: string
+          maxLength: 128
+        annex_signed_on:
+          type: string
+          format: date
+      required:
+      - annex_reference
+      - annex_signed_on
     OriginatorClaimPurchaseRequest:
       type: object
       properties:
@@ -20500,6 +20640,15 @@ components:
           maximum: 9999
           minimum: 0
           default: 0
+        solidarity_originator_garanta:
+          type: boolean
+          default: false
+          description: Creditor solidarity between the Loan Originator and Garanta.
+        solidarity_originator_investors:
+          type: boolean
+          default: false
+          description: Direct creditor solidarity between the Loan Originator and
+            the investors.
       required:
       - as_of_date
       - borrower_snapshot
@@ -20874,8 +21023,14 @@ components:
         task_due_at:
           type: string
           format: date-time
+        annex_missing_loan_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
       required:
       - amount_minor
+      - annex_missing_loan_ids
       - currency
       - oldest_purchased_at
       - originator_id
@@ -21467,6 +21622,15 @@ components:
           maximum: 9999
           minimum: 0
           default: 0
+        solidarity_originator_garanta:
+          type: boolean
+          default: false
+          description: Creditor solidarity between the Loan Originator and Garanta.
+        solidarity_originator_investors:
+          type: boolean
+          default: false
+          description: Direct creditor solidarity between the Loan Originator and
+            the investors.
     PaymentFrequencyEnum:
       enum:
       - monthly
@@ -22246,6 +22410,10 @@ components:
         closed_reason:
           type: string
           readOnly: true
+        open_amount_minor:
+          type: integer
+          nullable: true
+          readOnly: true
         notes:
           type: string
         admin_notes:
@@ -22273,6 +22441,7 @@ components:
       - loan_id
       - lot_allocations
       - notes
+      - open_amount_minor
       - release_journal_entry_id
       - released_at
       - requested_amount_minor

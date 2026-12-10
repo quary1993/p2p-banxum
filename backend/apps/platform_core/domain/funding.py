@@ -30,7 +30,7 @@ DEFAULT_BANK_PROCESSING_BUSINESS_DAYS = 1
 DEFAULT_BANK_CUTOFF_TIME = "12:00"
 # F01: money that funds a direct loan must reach the borrower by day 56 of its lot; the close
 # leaves this many business days for signing and payment (setting).
-DEFAULT_PAYOUT_MARGIN_BUSINESS_DAYS = 3
+DEFAULT_PAYOUT_MARGIN_BUSINESS_DAYS = 5
 DIRECT_LOAN_PAYOUT_LAST_DAY = 56
 # Q02: compliance takes a failed return after this many calendar days, and at once when the
 # lot is at day 57 or later.
@@ -38,6 +38,9 @@ DEFAULT_RETURN_FAILURE_COMPLIANCE_AFTER_DAYS = 5
 RETURN_FAILURE_COMPLIANCE_HOLDING_DAY = 57
 # Bound for the day searches below.
 _MAX_SCHEDULE_STEPS = 40
+# Register 04.17 (owner, 10 December 2026): a campaign expires at 23:59 Europe/Zurich on its last
+# subscription day (the funding deadline).
+CAMPAIGN_EXPIRY_TIME = time(23, 59)
 
 
 class SettlementCalendar(Protocol):
@@ -205,16 +208,38 @@ def direct_funding_fits(
 ) -> bool:
     """F01: funding close + the payout margin (business days) <= day 56 of the lot.
 
-    The close runs the day after the last subscription date; the margin is counted in the
-    settlement days of the loan's currency. The general rule (before the last day) applies too.
+    Count the settlement days of the loan currency after the last subscription date.
+    The general rule (before the last day) also applies.
     """
     if not balance_covers_funding(
         schedule=schedule, funding_deadline=funding_deadline, as_of=as_of
     ):
         return False
-    close_date = funding_deadline + timedelta(days=1)
-    payout_by = calendar.add(close_date, payout_margin_business_days)
+    payout_by = closing_deadline(
+        funding_deadline=funding_deadline,
+        calendar=calendar,
+        payout_margin_business_days=payout_margin_business_days,
+    )
     return payout_by <= direct_loan_payout_limit(schedule)
+
+
+def campaign_expires_at(funding_deadline: date) -> datetime:
+    """Register 04.17: the campaign expiry, 23:59 Europe/Zurich on the funding deadline."""
+    return datetime.combine(funding_deadline, CAMPAIGN_EXPIRY_TIME, tzinfo=business_timezone())
+
+
+def closing_deadline(
+    *,
+    funding_deadline: date,
+    calendar: SettlementCalendar,
+    payout_margin_business_days: int,
+) -> date:
+    """Register 04.17 and 06.4: the Closing deadline, also the final disbursement deadline.
+
+    Start counting after the last subscription date, not after the scheduled close job.
+    F01 uses this same limit when it checks day 56 of each lot.
+    """
+    return calendar.add(funding_deadline, payout_margin_business_days)
 
 
 def direct_funding_until(

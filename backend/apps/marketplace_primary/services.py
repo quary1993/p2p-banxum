@@ -9,7 +9,7 @@ import logging
 import re
 from dataclasses import asdict, dataclass
 from dataclasses import field as dataclass_field
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from importlib import import_module
 from typing import Any, NoReturn, cast
 
@@ -36,6 +36,7 @@ from backend.apps.platform_core.domain.access import (
     user_can_access_financial_features,
 )
 from backend.apps.platform_core.domain.actors import ActorRef
+from backend.apps.platform_core.domain.funding import campaign_expires_at
 from backend.apps.platform_core.domain.investor_limit import (
     SWISS_INVESTOR_LIMIT_CODE,
     InvestorLimit,
@@ -307,7 +308,10 @@ def _resolve_fully_subscribed_originator_round(*, actor: Model, loan_id: str) ->
     profile_ref = cast(Any, profile)
     if bool(profile_ref.is_on_hold) or str(profile_ref.opportunity_status) != "open":
         return
-    if _loan_remaining_capacity_minor(cast(Model, loan)) != 0:
+    # Register 04.11 (owner, 10 December 2026): a rest below the minimum investment counts as
+    # funded at once; the Loan Originator keeps it.
+    remaining = _loan_remaining_capacity_minor(cast(Model, loan))
+    if remaining != 0 and remaining >= int(profile_ref.minimum_investment_minor):
         return
 
     originator = _originator_services()
@@ -317,7 +321,12 @@ def _resolve_fully_subscribed_originator_round(*, actor: Model, loan_id: str) ->
                 actor=actor,
                 loan_id=loan_id,
                 as_of_date=business_date(now_utc()),
-                close_reason="Loan Originator subscription fully allocated.",
+                close_reason=(
+                    "Loan Originator subscription fully allocated."
+                    if remaining == 0
+                    # OriginatorFundingRoundClose.close_reason holds 64 characters.
+                    else "Rest below the minimum investment; the Originator keeps it."
+                ),
                 idempotency_key=f"originator-round-auto-close:{loan_id}",
             )
         )
@@ -430,19 +439,20 @@ def creditor_mode_fields(loan: Model) -> dict[str, Any]:
     }
 
 
-def _assert_sandbox_notice_confirmed(loan: Model, command: Any) -> None:
+def _assert_sandbox_notice_confirmed(loan: Model, command: Any) -> dict[str, Any] | None:
     """E-03 / F06.2: a borrower in sandbox mode needs the investor's explicit confirmation of the
     notice (the version shown), recorded with the order."""
     regimes = import_module("backend.apps.marketplace_primary.creditor_regime")
     notice = regimes.sandbox_notice(loan, borrower_name=_borrower_public_name(loan))
     if notice is None:
-        return
+        return None
     if not bool(getattr(command, "sandbox_notice_confirmed", False)) or str(
         getattr(command, "sandbox_notice_version", "") or ""
     ) != str(notice["version"]):
         raise MarketplacePrimaryValidationError(
             "Confirm that you read the sandbox notice of this borrower before investing."
         )
+    return cast(dict[str, Any], notice)
 
 
 def _borrower_public_name(loan: Model) -> str:
@@ -474,6 +484,20 @@ def _swiss_new_investor_minimum_message(loan: Model, limit: InvestorLimit, minim
     return (
         f"This loan to a Swiss company can have at most {limit.max_investors} investors, "
         f"so the minimum for a new investor is now {amount}. Invest at least {amount}."
+    )
+
+
+# Register 04.11 (owner, 10 December 2026): an order above the amount still open is refused and
+# the message states that amount. The platform never reserves an amount other than the one the
+# investor confirmed (no partial allocation).
+ORDER_ABOVE_OPEN_AMOUNT_REASON = "The order was larger than the amount still open in this loan."
+
+
+def _amount_above_open_amount_message(loan: Model, open_amount_minor: int) -> str:
+    amount = format_amount_minor(open_amount_minor, str(cast(Any, loan).currency_id))
+    return (
+        f"Investment amount exceeds the amount still open in this loan: {amount}. "
+        f"Invest at most {amount}."
     )
 
 
@@ -938,7 +962,7 @@ def create_primary_investment_order(
         raise MarketplacePrimaryValidationError("Loan has no remaining investment capacity.")
     if amount_minor > remaining_capacity:
         raise MarketplacePrimaryValidationError(
-            "Investment amount exceeds remaining loan capacity."
+            _amount_above_open_amount_message(loan, remaining_capacity)
         )
     request_fingerprint = _order_request_fingerprint(
         command,
@@ -1193,7 +1217,7 @@ def _allocate_primary_order_from_balance_after_sensitive_code(
     _lock_borrower_regime(loan)
     _require_no_compliance_block_locked(command.actor)
     _require_verified_securities(loan)
-    _assert_sandbox_notice_confirmed(loan, command)
+    sandbox_notice = _assert_sandbox_notice_confirmed(loan, command)
     investor_limit = _loan_investor_limit(loan)
     _assert_order_within_investor_limit(
         loan=loan,
@@ -1203,15 +1227,43 @@ def _allocate_primary_order_from_balance_after_sensitive_code(
     )
     subscription_profile = _originator_subscription_profile(loan)
     minimum_order_minor = _loan_minimum_investment_minor(loan)
-    # A partial allocation must still reach the loan's minimum order. Direct loans
-    # follow the Loan Originator rule: when another investor took the capacity and
-    # less than the minimum is left, the order closes as not invested and no money
-    # moves (no allocation below the minimum). On a Swiss-borrower loan an order may
-    # ask for exactly the remaining capacity below the minimum; only a partial fill
-    # below the minimum closes.
-    partial_fill = remaining_capacity < order.requested_amount_minor
-    below_minimum = remaining_capacity < minimum_order_minor and (
-        partial_fill or (subscription_profile is not None and not investor_limit.applies)
+    # Register 04.11 (owner, 10 December 2026): no partial allocation. When other investors
+    # took part of the open amount after this order was placed, the order closes as not
+    # invested, no money moves, and the result states the amount still open so the investor
+    # can confirm a new order for it.
+    if remaining_capacity < order.requested_amount_minor:
+        previous_status = str(order.status)
+        order.status = PrimaryInvestmentOrderStatus.CLOSED_NOT_INVESTED
+        order.closed_at = now_utc()
+        order.metadata = {
+            **metadata,
+            ALLOCATION_IDEMPOTENCY_METADATA_KEY: idempotency_key,
+            ALLOCATION_FINGERPRINT_METADATA_KEY: allocation_fingerprint,
+            "closed_reason": ORDER_ABOVE_OPEN_AMOUNT_REASON,
+            "remaining_capacity_at_allocation_minor": remaining_capacity,
+            "open_amount_at_close_minor": remaining_capacity,
+            "minimum_order_minor": minimum_order_minor,
+        }
+        order.save(update_fields=["status", "closed_at", "metadata", "updated_at"])
+        _record_order_event(
+            order=order,
+            actor=command.actor,
+            event_type=PrimaryInvestmentOrderEventType.CLOSED_NOT_INVESTED,
+            previous_status=previous_status,
+            new_status=order.status,
+            metadata={
+                "reason": "order_above_open_amount",
+                "open_amount_minor": remaining_capacity,
+            },
+        )
+        return order
+    # The order fits the open amount. On a Loan Originator offer an order below the minimum
+    # (only possible when less than the minimum was open at placement) closes as not invested;
+    # on a Swiss-borrower loan an order may ask for exactly the open amount below the minimum.
+    below_minimum = (
+        remaining_capacity < minimum_order_minor
+        and subscription_profile is not None
+        and not investor_limit.applies
     )
     if below_minimum:
         previous_status = str(order.status)
@@ -1239,7 +1291,7 @@ def _allocate_primary_order_from_balance_after_sensitive_code(
             metadata={"reason": "remaining_capacity_below_loan_minimum"},
         )
         return order
-    amount_to_allocate = min(order.requested_amount_minor, remaining_capacity)
+    amount_to_allocate = int(order.requested_amount_minor)
     # 18.7 (Q09, F02): an offer priced as principal + accrued interest reserves the whole price,
     # fixed for the planned settlement day (no maximum price, no reconfirmation).
     accrued_interest_minor = 0
@@ -1273,11 +1325,9 @@ def _allocate_primary_order_from_balance_after_sensitive_code(
         raise MarketplacePrimaryValidationError(str(exc)) from exc
     previous_status = str(order.status)
     allocated_at = now_utc()
-    order.status = (
-        PrimaryInvestmentOrderStatus.BALANCE_ALLOCATED
-        if amount_to_allocate == order.requested_amount_minor
-        else PrimaryInvestmentOrderStatus.PARTIALLY_ALLOCATED
-    )
+    # Register 04.11: the whole confirmed amount, never a part (PARTIALLY_ALLOCATED stays only
+    # for orders allocated before 10 December 2026).
+    order.status = PrimaryInvestmentOrderStatus.BALANCE_ALLOCATED
     order.allocated_amount_minor = amount_to_allocate
     order.document_acceptance_id = cast(Any, acceptance).id
     order.reservation_journal_entry = reservation_result.journal_entry
@@ -1293,10 +1343,17 @@ def _allocate_primary_order_from_balance_after_sensitive_code(
     if accrued_interest_minor:
         order.metadata["price_accrued_interest_minor"] = accrued_interest_minor
         order.metadata["reserved_amount_minor"] = reserved_amount_minor
-    if getattr(command, "sandbox_notice_confirmed", False):
-        # E-03: proof of the notice version the investor confirmed.
-        order.metadata["sandbox_notice_version"] = str(command.sandbox_notice_version)
-        order.metadata["sandbox_notice_confirmed_at"] = now_utc().isoformat()
+    confirmation = None
+    if sandbox_notice is not None:
+        confirmation = {
+            "sandbox_notice_version": sandbox_notice["version"],
+            "sandbox_notice_text": sandbox_notice["text"],
+            "sandbox_notice_confirmed_at": allocated_at.isoformat(),
+            "investor_name": str(getattr(command.actor, "full_name", "") or ""),
+            "investor_account_id": str(getattr(command.actor, "investor_reference", "") or ""),
+        }
+        order.metadata["sandbox_notice_version"] = confirmation["sandbox_notice_version"]
+        order.metadata["sandbox_notice_confirmed_at"] = confirmation["sandbox_notice_confirmed_at"]
     order.save(
         update_fields=[
             "status",
@@ -1328,7 +1385,10 @@ def _allocate_primary_order_from_balance_after_sensitive_code(
         event_type=PrimaryInvestmentOrderEventType.BALANCE_ALLOCATED,
         previous_status=previous_status,
         new_status=order.status,
-        metadata=event_metadata,
+        metadata={
+            **event_metadata,
+            **({"sandbox_confirmation": confirmation} if confirmation else {}),
+        },
     )
     _record_audit_and_domain(
         actor=command.actor,
@@ -2749,9 +2809,39 @@ def banxum_invests_loan_ids(loan_ids: list[str]) -> set[str]:
 
 def _with_banxum_invests(payloads: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ids = banxum_invests_loan_ids([str(payload["loan_id"]) for payload in payloads])
+    calendars = settlement_calendar_services().SettlementCalendars()
     for payload in payloads:
         payload["banxum_invests"] = str(payload["loan_id"]) in ids
+        _add_campaign_dates(payload, calendars=calendars)
     return payloads
+
+
+def _add_campaign_dates(payload: dict[str, Any], *, calendars: Any) -> None:
+    """Register 04.17 and 06.4 (owner, 10 December 2026): the campaign expiry (23:59
+    Europe/Zurich on the funding deadline) and the Closing deadline (also the final
+    disbursement deadline) of every marketplace payload."""
+    deadline = _payload_deadline(payload.get("funding_deadline"))
+    payload["campaign_expires_at"] = (
+        campaign_expires_at(deadline).isoformat() if deadline is not None else None
+    )
+    closing = settlement_calendar_services().loan_closing_deadline(
+        deadline, str(payload.get("currency") or ""), calendars=calendars
+    )
+    payload["closing_deadline"] = closing.isoformat() if closing is not None else None
+
+
+def _payload_deadline(value: Any) -> date | None:
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    if isinstance(value, str) and value:
+        return date.fromisoformat(value[:10])
+    return None
+
+
+def settlement_calendar_services() -> Any:
+    return import_module("backend.apps.platform_core.services.settlement_calendar")
 
 
 def list_investor_marketplace_loans(*, actor: Model, limit: int = 100) -> list[dict[str, Any]]:

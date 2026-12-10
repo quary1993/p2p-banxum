@@ -1,5 +1,9 @@
 # Admin Console UI/UX TODO
 
+## 2026-12-10: Loan closing and disbursements
+
+- Manage loan records the signed Annex for a published LO round. The Direct payout form asks for a reason if the bank was late. Check both messages at phone width with a long reference. Priority: nice-to-have.
+
 ## 2026-12-02 — Declaration decisions and settlement tasks
 
 - The decision form clears when the officer changes investor or declaration version. An outdated decision offers a reload. Finance opens the originator and currency from the task. If the batch has closed, the settlement form is unavailable.

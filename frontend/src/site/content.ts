@@ -183,7 +183,7 @@ export const siteFaq: FaqGroup[] = [
     items: [
       {
         q: "Can I sell an investment before it ends?",
-        a: "<p>Yes, on the secondary market, if the loan is paid on time and no instalment is due. You sell your whole share at a price from 0% to 102% of the outstanding principal (a discount, or at most a 2% premium); the buyer also pays the interest accrued since the last payment. The seller pays 2% of the price, at most 2% of the outstanding principal; the buyer pays no fee. A sale is not guaranteed: someone has to buy.</p>"
+        a: "<p>Yes, on the secondary market, if the loan is paid on time and no instalment is due. You sell your whole share at a price above 0% and up to 102% of the outstanding principal, in steps of 0.1 points (a discount, or at most a 2% premium); the buyer also pays the interest accrued since the last payment. The seller pays 2% of the price, at most 2% of the outstanding principal; the buyer pays no fee. A sale is not guaranteed: someone has to buy.</p>"
       }
     ]
   },

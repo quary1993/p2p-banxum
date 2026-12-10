@@ -5,6 +5,8 @@ from typing import Any, cast
 
 from django.core.cache import cache
 from django.db.models import Model
+from django.http import HttpResponse
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.exceptions import NotFound
@@ -47,6 +49,10 @@ from backend.apps.marketplace_primary.public_site import (
     get_public_statistics,
     list_public_originators,
     list_public_projects,
+)
+from backend.apps.marketplace_primary.sandbox_export import (
+    SandboxExportError,
+    export_sandbox_confirmations_csv,
 )
 from backend.apps.marketplace_primary.services import (
     AllocatePrimaryInvestmentOrderCommand,
@@ -233,6 +239,29 @@ class MarketplaceOpportunityListView(APIView):
         except MarketplacePrimaryAuthorizationError as exc:
             return _error_response(exc)
         return Response(payload, status=status.HTTP_200_OK)
+
+
+class PrimaryLoanSandboxConfirmationsExportView(APIView):
+    """Register 06.12: the sandbox notice confirmations of one loan (admin CSV)."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        operation_id="marketplace_primary_admin_loans_sandbox_confirmations",
+        responses={(200, "text/csv"): OpenApiTypes.STR},
+    )
+    def get(self, request: Request, loan_id: str) -> HttpResponse | Response:
+        try:
+            content = export_sandbox_confirmations_csv(
+                actor=cast(Model, request.user), loan_id=str(loan_id)
+            )
+        except SandboxExportError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        response = HttpResponse(content, content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = (
+            f'attachment; filename="sandbox-confirmations-{loan_id}.csv"'
+        )
+        return response
 
 
 class MarketplaceLoanDetailView(APIView):

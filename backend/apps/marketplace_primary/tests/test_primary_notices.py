@@ -58,7 +58,7 @@ def _other_investor(email: str) -> Model:
 
 
 @override_settings(PUBLIC_APP_BASE_URL="https://app.banxum.test")
-def test_allocated_orders_send_one_notice_with_the_amount_actually_reserved(
+def test_allocated_orders_send_one_notice_and_a_refused_order_sends_none(
     admin_user: Model,  # noqa: F811
     investor: Model,  # noqa: F811
 ) -> None:
@@ -68,7 +68,8 @@ def test_allocated_orders_send_one_notice_with_the_amount_actually_reserved(
     _declare_deposit(admin_user, other, amount_minor=25_000_00, idempotency_key="alloc-dep-o")
     _declare_deposit(admin_user, investor, amount_minor=20_000_00, idempotency_key="alloc-dep-i")
     # The investor's order is created while the loan still has room; another investor then
-    # takes most of it, so only CHF 5'000.00 of the CHF 10'000.00 can be reserved.
+    # takes most of it, so only CHF 5'000.00 of the CHF 10'000.00 is still open. Register 04.11:
+    # the order is refused (nothing reserved), so only the full placement sends a notice.
     pending = create_primary_investment_order(
         CreatePrimaryInvestmentOrderCommand(
             actor=investor,
@@ -92,24 +93,16 @@ def test_allocated_orders_send_one_notice_with_the_amount_actually_reserved(
         **_sensitive_code_payload(investor, "primary_investment"),
     )
     order = allocate_primary_order_from_balance(allocate)
-    # Replaying the same allocation does not send a second notice.
     allocate_primary_order_from_balance(allocate)
 
-    assert order.allocated_amount_minor == 5_000_00
+    assert order.allocated_amount_minor == 0
+    assert str(order.status) == "closed_not_invested"
     full = only_notice(other, "email.primary_investment_confirmation")
     assert full.payload["subject"] == "Investment placed: CHF 25'000.00 in Real estate bridge loan"
     assert full.payload["status_label"] == "Placed"
-
-    partial = only_notice(investor, "email.primary_investment_confirmation")
-    body = partial.payload["body_text"]
-    assert partial.payload["status_label"] == "Partly placed"
-    assert "We reserved CHF 5'000.00" in body
-    assert "You asked for CHF 10'000.00" in body
-    deadline = cast(Any, loan).funding_deadline.isoformat()
-    assert f"Funding closes after {deadline}" in body
-    assert partial.payload["metadata"]["allocated_amount_minor"] == 5_000_00
-    assert partial.payload["metadata"]["navigation_target"] == "portfolio"
-    assert_renders_to(partial, investor, "CHF 5'000.00", "CHF 10'000.00")
+    assert full.payload["metadata"]["allocated_amount_minor"] == 25_000_00
+    assert_renders_to(full, other, "CHF 25'000.00")
+    assert investor_notices(investor, "email.primary_investment_confirmation") == []
 
 
 def test_full_and_partial_funding_close_notify_each_holder_once(
@@ -368,9 +361,12 @@ def test_transactions_page_filters_pages_and_shows_the_available_balance_after_e
             "withdrawn_minor": 0,
         }
     ]
-    assert import_module("backend.apps.investor_portal.transactions").activity_group(
-        {"activity_type": "withdrawal_request", "metadata": {"is_forced": True}}
-    ) == "return"
+    assert (
+        import_module("backend.apps.investor_portal.transactions").activity_group(
+            {"activity_type": "withdrawal_request", "metadata": {"is_forced": True}}
+        )
+        == "return"
+    )
 
 
 def test_balances_show_the_reserved_part_of_each_lot(

@@ -8,9 +8,11 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
+from importlib import import_module
 from pathlib import Path
 from typing import Any
 
+from django.apps import apps
 from django.conf import settings
 from django.core import serializers
 from django.core.cache import cache
@@ -215,7 +217,10 @@ def _create_database_snapshot(*, created_at: datetime) -> str:
 def _restore_database_snapshot(snapshot_path: str, *, seed: bool = False) -> None:
     _assert_qa_allowed()
     try:
-        content = validate_snapshot_file(snapshot_path, migrations=_schema_signature())
+        missing: set[str] = set()
+        content = validate_snapshot_file(
+            snapshot_path, migrations=_schema_signature(), missing_migrations=missing
+        )
         # Check model/field names and fixture structure before touching live rows.
         objects = list(serializers.deserialize("json", content.decode("utf-8")))
         fixture_content, history = partition_validated_snapshot(content, objects)
@@ -258,6 +263,10 @@ def _restore_database_snapshot(snapshot_path: str, *, seed: bool = False) -> Non
             validated.flush()
             call_command("loaddata", validated.name, verbosity=0)
         restore_snapshot_history(history)
+        if "platform_core.0014_contract_payout_margin" in missing:
+            import_module(
+                "backend.apps.platform_core.migrations.0014_contract_payout_margin"
+            ).set_contract_margin(apps, connection.alias)
         if (
             seed
             and QaDevModeState.objects.filter(

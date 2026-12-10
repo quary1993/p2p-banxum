@@ -1,7 +1,7 @@
 // IP of Webby-Soft SRL.
 // "Sell investment" (design data-action="market-sell", dialog .s106-modal), "Edit listing" and "Cancel
-// listing". U33-DEC-06/07: the whole position, a price of 0-102% of the outstanding principal (a premium of
-// at most 2%), in whole basis points; the seller fee is min(2% x price, 2% x outstanding principal) and
+// listing". U33-DEC-06/07: the whole position, a price above 0% and at most 102% of the outstanding principal
+// (a premium of at most 2%), in steps of 0.1 points (register 05.5); the seller fee is min(2% x price, 2% x outstanding principal) and
 // accrued interest has no fee ("No fees" next to it). Fee, accrued interest and the net come from the
 // server's quote. Discount warnings above 10% and from 20% never block. The seller accepts the listing
 // terms and confirms with the email code + PIN.
@@ -30,7 +30,7 @@ import { confirmationReady, useActionConfirmation } from "./parts/confirmation";
 import { TermsLink } from "./parts/documents";
 import { errorMessage, idempotencyKey, templateLabels } from "./parts/errors";
 import { HelpWithThisStep } from "../account/parts/HelpWithThisStep";
-import { discountTone, MAX_PRICE_BPS, MIN_PRICE_BPS, PAR_PRICE_BPS, PREVIEW_FEE_BPS, previewSellerFee, priceBpsForAmount, priceMinorForBps, SLIDER_STEP_BPS } from "./parts/sellPricing";
+import { discountTone, MAX_PRICE_BPS, MIN_PRICE_BPS, PAR_PRICE_BPS, PREVIEW_FEE_BPS, previewSellerFee, priceBpsForAmount, priceMinorForBps, SLIDER_STEP_BPS, snapPriceBps } from "./parts/sellPricing";
 
 type Pricing = Pick<SecondaryMarketListingPricingPreview, "price_bps" | "transfer_price_minor" | "accrued_interest_minor" | "maker_fee_bps" | "minimum_maker_fee_minor" | "maker_fee_minor" | "seller_net_proceeds_minor">;
 
@@ -140,7 +140,7 @@ export function SellInvestmentDialog({ holding, listing, onClose }: { holding: H
   const isEdit = listing !== null;
   const currency = holding.currency;
   const principal = holding.current_principal_minor;
-  const initialBps = Math.min(MAX_PRICE_BPS, listing?.price_bps ?? PAR_PRICE_BPS);
+  const initialBps = snapPriceBps(listing?.price_bps ?? PAR_PRICE_BPS);
   const [step, setStep] = useState<"price" | "review" | "done">("price");
   const [priceBps, setPriceBps] = useState(initialBps);
   const [priceText, setPriceText] = useState(() => formatMoneyMinor(priceMinorForBps(principal, initialBps), currency));
@@ -182,7 +182,7 @@ export function SellInvestmentDialog({ holding, listing, onClose }: { holding: H
   }, [confirmation, step]);
 
   const choosePrice = (bps: number) => {
-    const clamped = Math.min(MAX_PRICE_BPS, Math.max(MIN_PRICE_BPS, Math.round(bps)));
+    const clamped = snapPriceBps(bps);
     setPriceBps(clamped);
     setPriceError("");
     setAttempt(newAttempt(clamped, isEdit));
@@ -199,8 +199,9 @@ export function SellInvestmentDialog({ holding, listing, onClose }: { holding: H
       setPriceError(t("Maximum selling price: {amount} (2% premium).", { amount: `${currency} ${formatMoneyMinor(maximum, currency)}` }));
       return;
     }
-    if (parsed.amountMinor < 0) {
-      setPriceError(t("Enter a valid price of zero or more."));
+    if (parsed.amountMinor <= 0) {
+      // Register 05.5: a price of 0% is refused.
+      setPriceError(t("Enter a price above zero."));
       return;
     }
     choosePrice(priceBpsForAmount(parsed.amountMinor, principal));
@@ -405,7 +406,7 @@ export function SellInvestmentDialog({ holding, listing, onClose }: { holding: H
             <i aria-hidden="true" className="s106-par" style={{ left: `${(PAR_PRICE_BPS / MAX_PRICE_BPS) * 100}%` }} />
           </div>
           <div className="s106-range-labels">
-            <span>{t("100% discount")}</span>
+            <span>{t("{percent} discount", { percent: formatRateBps(PAR_PRICE_BPS - MIN_PRICE_BPS) })}</span>
             <span>{t("2% premium")}</span>
           </div>
           {priceError ? <p className="s106-error" role="alert">{priceError}</p> : null}
