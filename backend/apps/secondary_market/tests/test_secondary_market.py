@@ -3044,7 +3044,7 @@ def _accept_terms(
             actor=actor,
             category=category,
             expected_template_version_id=str(version.id),
-            accepted_checkbox_labels=["I accept these terms."],
+            accepted_checkbox_labels=list(version.checkbox_labels),
             context_type=context_type,
             context_id=context_id,
             data_snapshot=snapshot,
@@ -3271,7 +3271,7 @@ def test_acceptance_api_answers_409_when_the_reviewed_price_is_stale(
         {
             "category": "secondary_market_purchase",
             "expected_template_version_id": str(version.id),
-            "accepted_checkbox_labels": ["I accept these terms."],
+            "accepted_checkbox_labels": list(version.checkbox_labels),
             "context_type": "secondary_market_purchase",
             "context_id": str(listing.id),
             "data_snapshot": {**review, "buyer_total_cost_minor": stale_total},

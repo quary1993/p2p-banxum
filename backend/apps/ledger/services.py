@@ -6067,7 +6067,7 @@ def _insufficient_investment_balance_error(
             "Insufficient eligible balance for this loan. Only "
             f"{usable} of your {currency_code} balance has enough time left: money that funds "
             "a loan must reach the borrower by day 56 after it arrived, and the payout comes "
-            f"{scheduler.payout_margin_business_days} business days after the funding close. "
+            f"{scheduler.payout_margin_business_days} settlement days after the funding deadline. "
             "Use newer funds or choose a loan that closes sooner."
         )
     return LedgerValidationError(
