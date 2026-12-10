@@ -73,6 +73,24 @@ def test_email_dispatch_keeps_running_with_frozen_business_clock(
 
 
 @pytest.mark.django_db
+def test_recovery_scheduler_uses_wall_time_and_deduplicates_each_minute(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    frozen = _as_of()
+    real_now = frozen + timedelta(days=5)
+    monkeypatch.setattr(scheduled_jobs, "now_utc", lambda: frozen)
+    monkeypatch.setattr(timezone, "now", lambda: real_now)
+    cmd = RunScheduledJobsCommand(job_names=(scheduled_jobs.ASSISTED_RECOVERY_LINKS_JOB,))
+    first = run_scheduled_jobs(cmd).results[0]
+    real_now += timedelta(seconds=1)
+    assert run_scheduled_jobs(cmd).results[0].status == ScheduledJobRunStatus.SKIPPED
+    real_now += timedelta(minutes=5)
+    next_run = run_scheduled_jobs(cmd).results[0]
+    assert first.run_key != next_run.run_key
+    assert ScheduledJobRun.objects.get(pk=next_run.run_id).scheduled_for == real_now
+
+
+@pytest.mark.django_db
 def test_scheduled_jobs_run_once_per_period_and_skip_duplicates() -> None:
     admin = _admin_user()
     first = run_scheduled_jobs(RunScheduledJobsCommand(actor=admin, as_of=_as_of()))
