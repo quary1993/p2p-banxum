@@ -90,6 +90,7 @@ import {
   useOriginatorClaimsAdminLoansCreate,
   useOriginatorClaimsAdminLoansFundingClose,
   useOriginatorClaimsAdminLoansHold,
+  useOriginatorClaimsAdminLoansClaimPurchaseAnnex,
   useOriginatorClaimsAdminLoansPublish,
   useOriginatorClaimsAdminLoansRetrieve,
   useOriginatorClaimsAdminLoansSubscriptionCancel,
@@ -2024,6 +2025,12 @@ function OriginatorSettlementForm({ selected, onSettled }: {
   return (
     <div className="admin-form-panel" style={{ marginTop: 16 }}>
       <div className="admin-context-bar"><strong>{selected.originator_name}</strong><span>{selected.currency}</span><Money amountMinor={selected.amount_minor} currency={selected.currency} /><span>Due {formatDateTime(selected.settlement_due_at)}</span></div>
+      {selected.annex_missing_loan_ids?.length ? (
+        <Banner tone="warn" title="Claim Purchase Annex not confirmed">
+          {/* Register 04.19: no payout to the Loan Originator before the confirmation. */}
+          {selected.annex_missing_loan_ids.length} loan(s) in this batch have no confirmation &quot;Claim Purchase Annex signed, formalities done&quot;. Record it in the loan&apos;s Manage view (reference and date) before you pay the Loan Originator; the settlement is refused until then.
+        </Banner>
+      ) : null}
       <FieldGrid>
         <TextInput label="Booking date" onChange={setBookingDate} required type="date" value={bookingDate} />
         <TextInput label="Value date" onChange={setValueDate} required type="date" value={valueDate} />
@@ -3565,6 +3572,9 @@ function OriginatorLoanCreateForm({
   const [csvContent, setCsvContent] = useState("");
   const [sourceFilename, setSourceFilename] = useState("");
   const [skinBps, setSkinBps] = useState(detail ? String(detail.skin_in_the_game_bps ?? 0) : "0");
+  // Register 07.18: the creditor solidarity particulars, "No" by default and chosen for each loan.
+  const [solidarityOriginatorGaranta, setSolidarityOriginatorGaranta] = useState(Boolean(detail?.solidarity_originator_garanta));
+  const [solidarityOriginatorInvestors, setSolidarityOriginatorInvestors] = useState(Boolean(detail?.solidarity_originator_investors));
   const [borrowerLegalName, setBorrowerLegalName] = useState(String(snapshot.borrower_legal_name ?? ""));
   const [borrowerLegalNamePublic, setBorrowerLegalNamePublic] = useState(snapshot.borrower_legal_name_public === true);
   const [borrowerDisplayName, setBorrowerDisplayName] = useState(String(snapshot.borrower_display_name ?? "Anonymized borrower"));
@@ -3694,7 +3704,9 @@ function OriginatorLoanCreateForm({
           profit_last_year_minor: optionalMinorValue(profitMinor)
         },
         premium_fee_bps: 0,
-        skin_in_the_game_bps: parsedSkinBps
+        skin_in_the_game_bps: parsedSkinBps,
+        solidarity_originator_garanta: solidarityOriginatorGaranta,
+        solidarity_originator_investors: solidarityOriginatorInvestors
       };
       if (isFixturePreview) {
         setPreview(`${title || "Originator claim loan"} would be ${loanId ? "replaced with a new immutable draft revision" : "imported as a draft"} after strict schedule/payment validation.`);
@@ -3772,6 +3784,17 @@ function OriginatorLoanCreateForm({
         <TextInput integer hint="Optional. Enter 0 to disable it, or 1-9,999 basis points. The required retained amount is rounded up to the nearest minor unit and cannot be sold." label="Skin in the game bps" onChange={setSkinBps} required type="number" value={skinBps} />
         <Field label="Schedule and payment CSV"><input accept=".csv,text/csv" onChange={(event) => void chooseCsv(event.target.files?.[0])} required type="file" /></Field>
       </FieldGrid>
+      <fieldset className="check-group" aria-label="Creditor solidarity (particulars)">
+        <legend>Creditor solidarity (particulars of the claim, register 07.18)</legend>
+        <label className="check-row">
+          <input checked={solidarityOriginatorGaranta} onChange={(event) => setSolidarityOriginatorGaranta(event.target.checked)} type="checkbox" />
+          Creditor solidarity between the Loan Originator and Garanta. Default: No.
+        </label>
+        <label className="check-row">
+          <input checked={solidarityOriginatorInvestors} onChange={(event) => setSolidarityOriginatorInvestors(event.target.checked)} type="checkbox" />
+          Direct creditor solidarity between the Loan Originator and the investors. Default: No. The selection is recorded in the loan particulars.
+        </label>
+      </fieldset>
       <TextAreaInput label="Investor summary" onChange={setSummary} required value={summary} />
       {pricingRule === "boundary_installment" ? (
         <Banner tone="neutral" title="Par subscription and delayed entitlement (before 18.7)">
@@ -4019,6 +4042,10 @@ function OriginatorLoanManageModal({
   });
   const detail = detailQuery.data;
   const publishMutation = useOriginatorClaimsAdminLoansPublish({ mutation: { onSuccess: () => { onChanged(); onClose(); } } });
+  // Register 04.19: "Claim Purchase Annex signed, formalities done" (reference and date).
+  const annexMutation = useOriginatorClaimsAdminLoansClaimPurchaseAnnex({ mutation: { onSuccess: () => { void detailQuery.refetch(); onChanged(); } } });
+  const [annexReference, setAnnexReference] = useState("");
+  const [annexSignedOn, setAnnexSignedOn] = useState("");
   const closeRoundMutation = useOriginatorClaimsAdminLoansFundingClose({ mutation: { onSuccess: () => { onChanged(); onClose(); } } });
   const cancellationMutation = useOriginatorClaimsAdminLoansSubscriptionCancel({ mutation: { onSuccess: () => { onChanged(); onClose(); } } });
   // 18.7 (F04): the borrower paid on the claim during the offer; the offer fails.
@@ -4140,9 +4167,34 @@ function OriginatorLoanManageModal({
         {held ? <Chip tone="warn">On hold</Chip> : null}
         <span>Outstanding <Money amountMinor={loan.current_outstanding_principal_minor} currency={loan.currency} /></span>
         <span>Originator owned <Money amountMinor={detail?.unsold_principal_minor ?? loan.unsold_principal_minor ?? 0} currency={loan.currency} /></span>
+        {detail?.annex_confirmed_at ? <Chip tone="ok">{`Annex ${detail.annex_reference} signed ${formatDate(detail.annex_signed_on ?? "")}`}</Chip> : null}
+        {/* Register 07.12: the Assignment Register of this loan, as CSV (same-origin admin session). */}
+        <a className="admin-link" download href={`/api/v1/originator-claims/admin/loans/${loan.id}/assignment-register.csv`}>Assignment Register (CSV)</a>
+        <a className="admin-link" download href={`/api/v1/marketplace/primary/admin/loans/${loan.id}/sandbox-confirmations.csv`}>Sandbox confirmations (CSV)</a>
         {detail ? <><span>Required retained <Money amountMinor={detail.retained_principal_minor} currency={loan.currency} /></span><span>Available <Money amountMinor={detail.sellable_principal_minor} currency={loan.currency} /></span></> : null}
         {isParSubscription && detail && accruedPrice ? <><span>Funding closes {formatDate(detail.funding_deadline)}</span><span>Planned settlement {formatDate(accruedPrice.price_reference_date)}</span><span>Next due date {formatDate(accruedPrice.next_due_date)}</span><span>Price: principal + accrued interest ({accruedPrice.interest_convention_label})</span><span>Interest rights {formatRateBps(detail.investor_interest_participation_bps)}</span><span>Penalty rights {formatRateBps(detail.investor_penalty_participation_bps)}</span></> : isParSubscription && detail ? <><span>Funding closes {formatDate(detail.funding_deadline)}</span><span>Entitlement after {formatDate(detail.entitlement_start_date)}</span><span>Interest rights {formatRateBps(detail.investor_interest_participation_bps)}</span><span>Penalty rights {formatRateBps(detail.investor_penalty_participation_bps)}</span></> : <span>Legacy yield {formatRateBps(loan.yield_bps)}</span>}
       </div>
+      {action === "menu" && isParSubscription && detail && detail.opportunity_status !== "draft" && !detail.annex_confirmed_at ? (
+        <form
+          aria-label="Claim Purchase Annex"
+          className="admin-form-panel"
+          onSubmit={(event) => {
+            event.preventDefault();
+            annexMutation.mutate({ loanId: loan.id, data: { annex_reference: annexReference.trim(), annex_signed_on: annexSignedOn } });
+          }}
+        >
+          {/* Register 04.19 (owner, 10 December 2026): recorded before the Loan Originator is paid. */}
+          <Banner tone="neutral" title="Claim Purchase Annex signed, formalities done">
+            Record the signed Annex for this published loan revision. Until then, investor funds stay reserved and the round cannot create holdings or pay the Loan Originator.
+          </Banner>
+          <FieldGrid>
+            <TextInput label="Annex reference" onChange={setAnnexReference} required value={annexReference} />
+            <TextInput label="Annex signature date" onChange={setAnnexSignedOn} required type="date" value={annexSignedOn} />
+          </FieldGrid>
+          {annexMutation.error ? <Banner tone="bad" title="Not recorded">{errorMessage(annexMutation.error)}</Banner> : null}
+          <Button disabled={annexMutation.isPending || !annexReference.trim() || !annexSignedOn} type="submit">Confirm: Annex signed, formalities done</Button>
+        </form>
+      ) : null}
       {action === "menu" && paused ? (
         <Banner tone="warn" title="Subscription is paused">
           {detail?.hold_reason || "This opportunity is hidden and cannot accept or activate subscriptions."} Investor money stays reserved. The daily job does not close a paused round. Resume the subscription, or on or after the funding deadline close the round or cancel and refund it.
@@ -6220,6 +6272,7 @@ function ManageLoanModal({
         <div className="admin-context-bar">
           <Chip tone={statusTone(loan.status)}>{labelize(loan.status)}</Chip>
           <span>Funding deadline {loan.funding_deadline ? formatDate(loan.funding_deadline) : "-"}</span>
+          <a className="admin-link" download href={`/api/v1/marketplace/primary/admin/loans/${loanId}/sandbox-confirmations.csv`}>Sandbox confirmations (CSV)</a>
           <span>
             Committed <Money amountMinor={loan.committed_principal_minor} currency={loan.currency} /> /{" "}
             financeable <Money amountMinor={loan.principal_minor} currency={loan.currency} />
@@ -6755,7 +6808,7 @@ function ManageDisbursementForm({ loan, onDone }: { loan: Loan; onDone: () => vo
           value={overrideNote}
         />
       ) : null}
-      <TextAreaInput label="Admin notes" onChange={setNotes} value={notes} />
+      <TextAreaInput hint="If the bank value date is after the contractual closing deadline, record the reason here." label="Admin notes" onChange={setNotes} value={notes} />
       {feeOutOfRange ? (
         <Banner tone="bad" title="Fee out of range">
           The BANXUM fee must be between 0 and 10% of the financeable principal.
@@ -10329,6 +10382,7 @@ function DocumentTemplateForm({
   onDone?: () => void;
 }) {
   const readOnlyCategory = READ_ONLY_TEMPLATE_CATEGORIES.includes(category);
+  const fixedConsent = category === CategoryEnum.primary_market_investment || category === CategoryEnum.secondary_market_purchase;
   const [name, setName] = useState("BANXUM Terms Template");
   const [title, setTitle] = useState("BANXUM Terms");
   const [body, setBody] = useState("Advisor-approved body will be inserted here.");
@@ -10362,7 +10416,7 @@ function DocumentTemplateForm({
       name,
       title,
       body,
-      checkbox_labels: checkboxes.split("\n").map((line) => line.trim()).filter(Boolean),
+      checkbox_labels: fixedConsent ? [] : checkboxes.split("\n").map((line) => line.trim()).filter(Boolean),
       publish_now: publishNow,
       legal_review_reference: legalRef || undefined
     };
@@ -10409,6 +10463,8 @@ function DocumentTemplateForm({
         <TextAreaInput label="Body" onChange={setBody} required rows={5} value={body} />
         {readOnlyCategory ? (
           <p className="muted">This document is published for reading only. It has no checkbox.</p>
+        ) : fixedConsent ? (
+          <p className="muted">The investment agreement and risk statements are fixed. BANXUM records both when the investor accepts.</p>
         ) : (
           <TextAreaInput hint="One checkbox label per line." label="Checkbox labels" onChange={setCheckboxes} rows={3} value={checkboxes} />
         )}

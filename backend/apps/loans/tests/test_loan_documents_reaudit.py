@@ -90,6 +90,7 @@ def _originator_offer(admin: Model) -> Any:
             interest_rate_bps=1200,
             target_yield_bps=800,
             distribution_model=models.OriginatorDistributionModel.LEGACY_YIELD_V1,
+            historical_legacy_offer=True,
             minimum_investment_minor=100_000,
             repayment_type="equal_installments",
             interest_only_months=0,

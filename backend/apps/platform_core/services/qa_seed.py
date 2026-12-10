@@ -234,7 +234,11 @@ def _seed(*, actor: Any) -> dict[str, Any]:
         )
         .first()
     )
-    labels = ["I accept these synthetic QA investment terms."]
+    labels = list(
+        import_module("backend.apps.documents.transaction_consent").STATEMENTS[
+            "primary_market_investment"
+        ]
+    )
     if version is None:
         docs.create_document_template_version(
             docs.CreateDocumentTemplateVersionCommand(
@@ -318,6 +322,14 @@ def _seed(*, actor: Any) -> dict[str, Any]:
     order(direct_loans[1], minimum_for(direct_loans[1]), allocate=True)
     order(direct_loans[2], minimum_for(direct_loans[2]), allocate=False)
     if profile.opportunity_status == "open":
+        originators.confirm_claim_purchase_annex(
+            originators.ConfirmClaimPurchaseAnnexCommand(
+                actor=actor,
+                loan_id=str(profile.loan_id),
+                annex_reference=f"SYNTHETIC-QA-{profile.loan_id}",
+                annex_signed_on=business_date(now_utc()),
+            )
+        )
         order(profile.loan, originators.originator_sellable_principal_minor(profile), allocate=True)
     return {
         "investor_email": INVESTOR_EMAIL,

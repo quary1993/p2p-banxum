@@ -426,7 +426,9 @@ def test_import_project_investment_confirmation_command_publishes_primary_templa
     assert current.status == DocumentTemplateVersionStatus.PUBLISHED
     assert current.template.template_key == "default"
     assert current.legal_review_reference == "advisor-approved-test"
-    assert current.checkbox_labels == [INVESTMENT_CONFIRMATION_CHECKBOX_LABEL]
+    from backend.apps.documents.transaction_consent import STATEMENTS
+
+    assert current.checkbox_labels == list(STATEMENTS["primary_market_investment"])
     assert current.metadata["generation_context"] == "one_acceptance_per_primary_investment_order"
     assert current.metadata["unresolved_placeholders"] == ["[to complete]"]
     assert "Commercial fallback note [to complete]." in current.body
@@ -692,6 +694,8 @@ def test_acceptance_uses_server_owned_current_hash(
     assert acceptance.template_hash == version.content_hash
     assert acceptance.template_version_number == version.version_number
     assert acceptance.accepted_checkbox_labels == version.checkbox_labels
+    assert len(acceptance.accepted_checkbox_labels) == 2
+    assert acceptance.data_snapshot["consent_statement_revision"] == "2026-12-10"
     assert idempotent.id == acceptance.id
     assert DocumentAcceptanceEvidence.objects.count() == 1
     assert DocumentEvent.objects.filter(event_type="accepted").count() == 1

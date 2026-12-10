@@ -19,6 +19,7 @@ from django.db.models import Model
 
 from backend.apps.platform_core.domain.access import actor_ref_for_user, is_admin_actor
 from backend.apps.platform_core.domain.actors import ActorRef
+from backend.apps.platform_core.domain.funding import closing_deadline
 from backend.apps.platform_core.domain.settlement_calendar import (
     SETTLEMENT_CURRENCIES,
     SettlementDays,
@@ -27,6 +28,7 @@ from backend.apps.platform_core.domain.settlement_calendar import (
 from backend.apps.platform_core.domain.time import business_date, now_utc
 from backend.apps.platform_core.models import SettlementCalendarYear, SettlementHoliday
 from backend.apps.platform_core.models.settlement_calendar import SettlementHolidaySource
+from backend.apps.platform_core.selectors.settings import payout_margin_business_days
 from backend.apps.platform_core.services.audit import AuditCommand, record_audit_event
 from backend.apps.platform_core.services.events import OutboxCommand, enqueue_outbox_message
 
@@ -78,6 +80,27 @@ def settlement_calendar(currency: str) -> SettlementDays:
         return frozenset(rule_holidays(code, year))
 
     return SettlementDays(holidays_for_year)
+
+
+def loan_closing_deadline(
+    funding_deadline: date | None,
+    currency: str,
+    *,
+    calendars: SettlementCalendars | None = None,
+) -> date | None:
+    """Register 04.17 and 06.4: a loan's Closing deadline (None without a funding deadline).
+
+    Counted in the settlement days of the loan's currency; a currency without a settlement
+    calendar counts weekdays.
+    """
+    if funding_deadline is None:
+        return None
+    calendar = (calendars or SettlementCalendars()).for_currency(currency)
+    return closing_deadline(
+        funding_deadline=funding_deadline,
+        calendar=calendar or SettlementDays.from_dates([]),
+        payout_margin_business_days=payout_margin_business_days(),
+    )
 
 
 class SettlementCalendars:

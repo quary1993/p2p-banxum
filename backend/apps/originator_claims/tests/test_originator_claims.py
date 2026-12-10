@@ -186,7 +186,9 @@ def _primary_acceptance(investor: Model, *, quote_id: str) -> Model:
                 template_key=str(template.template_key),
                 language=str(template.language),
                 expected_template_version_id=str(version.id),
-                accepted_checkbox_labels=["I accept the claim assignment terms."],
+                accepted_checkbox_labels=list(
+                    document_services.STATEMENTS["primary_market_investment"]
+                ),
                 context_type="originator_claim_quote",
                 context_id=quote_id,
                 data_snapshot={
@@ -234,7 +236,11 @@ def _primary_order_acceptance(investor: Model, *, order_id: str, suffix: str) ->
                 expected_template_version_id=str(version.pk),
                 context_type="primary_order",
                 context_id=order_id,
-                accepted_checkbox_labels=["I accept the originator subscription terms."],
+                accepted_checkbox_labels=list(
+                    import_module("backend.apps.documents.transaction_consent").STATEMENTS[
+                        "primary_market_investment"
+                    ]
+                ),
                 data_snapshot={
                     "originator_subscription": {"investor_interest_participation_bps": 9999}
                 },
@@ -488,21 +494,27 @@ def test_par_subscription_supports_fifty_inclusive_dates_not_fifty_one() -> None
         investor_penalty_participation_bps=5_000,
     )
     boundary = SimpleNamespace(
-        installment_number=1, due_date=command.entitlement_start_date,
-        closing_principal_minor=800_000, principal_minor=200_000,
+        installment_number=1,
+        due_date=command.entitlement_start_date,
+        closing_principal_minor=800_000,
+        principal_minor=200_000,
     )
     future = SimpleNamespace(
-        installment_number=2, due_date=today + timedelta(days=90),
-        closing_principal_minor=0, principal_minor=800_000,
+        installment_number=2,
+        due_date=today + timedelta(days=90),
+        closing_principal_minor=0,
+        principal_minor=800_000,
     )
     parsed = SimpleNamespace(schedule_rows=[boundary, future], maturity_date=future.due_date)
     assert _validate_par_subscription_terms(
-        cast(CreateOriginatorLoanCommand, command), parsed=cast(Any, parsed),
+        cast(CreateOriginatorLoanCommand, command),
+        parsed=cast(Any, parsed),
     ) == (boundary, [future])
     command.funding_deadline += timedelta(days=1)
     with pytest.raises(OriginatorClaimsValidationError, match="50 subscription days"):
         _validate_par_subscription_terms(
-            cast(CreateOriginatorLoanCommand, command), parsed=cast(Any, parsed),
+            cast(CreateOriginatorLoanCommand, command),
+            parsed=cast(Any, parsed),
         )
 
 
@@ -513,6 +525,8 @@ def _create_par_subscription_loan(
     suffix: str,
     skin_in_the_game_bps: int = 0,
     borrower_legal_name_public: bool = False,
+    solidarity_originator_investors: bool = False,
+    confirm_annex: bool = True,
 ) -> Any:
     originator = create_loan_originator(
         CreateLoanOriginatorCommand(
@@ -556,6 +570,7 @@ def _create_par_subscription_loan(
                 "borrower_legal_name_public": borrower_legal_name_public,
             },
             skin_in_the_game_bps=skin_in_the_game_bps,
+            solidarity_originator_investors=solidarity_originator_investors,
             funding_deadline=today + timedelta(days=5),
             entitlement_start_date=today + timedelta(days=10),
             activation_outstanding_principal_minor=800_000,
@@ -570,6 +585,20 @@ def _create_par_subscription_loan(
             as_of_date=today,
         )
     )
+    if confirm_annex:
+        from backend.apps.originator_claims.services import (
+            ConfirmClaimPurchaseAnnexCommand,
+            confirm_claim_purchase_annex,
+        )
+
+        confirm_claim_purchase_annex(
+            ConfirmClaimPurchaseAnnexCommand(
+                actor=admin_user,
+                loan_id=str(result.loan.id),
+                annex_reference=f"TEST-{suffix}",
+                annex_signed_on=min(today, business_date(timezone.now())),
+            )
+        )
     return result
 
 
@@ -744,6 +773,7 @@ def _create_dated_originator_loan(
             interest_rate_bps=1200,
             target_yield_bps=800,
             distribution_model=OriginatorDistributionModel.LEGACY_YIELD_V1,
+            historical_legacy_offer=True,
             minimum_investment_minor=100_000,
             repayment_type="equal_installments",
             interest_only_months=0,
@@ -808,6 +838,7 @@ def test_an_originator_loan_cannot_be_unsecured(admin_user: Model) -> None:
         interest_rate_bps=1200,
         target_yield_bps=800,
         distribution_model=OriginatorDistributionModel.LEGACY_YIELD_V1,
+        historical_legacy_offer=True,
         minimum_investment_minor=100_000,
         repayment_type="equal_installments",
         interest_only_months=0,
@@ -822,6 +853,53 @@ def test_an_originator_loan_cannot_be_unsecured(admin_user: Model) -> None:
     )
     with pytest.raises(OriginatorClaimsValidationError, match="collateral or guarantees"):
         create_originator_loan(command)
+
+
+@pytest.mark.django_db
+def test_a_new_legacy_yield_priced_offer_is_refused(admin_user: Model) -> None:
+    """Register 07.6 (owner, 10 December 2026): no new legacy yield-priced offers.
+
+    The model stays readable for the offers created before; only a controlled import of
+    such an older offer (``historical_legacy_offer``) can still create one.
+    """
+    from dataclasses import replace
+
+    today = business_date(timezone.now())
+    result = _create_dated_originator_loan(admin_user=admin_user, today=today, suffix="L76")
+    command = CreateOriginatorLoanCommand(
+        actor=admin_user,
+        originator_id=str(result.profile.originator_id),
+        title="Legacy claim",
+        investor_summary="Not allowed any more.",
+        purpose="working_capital",
+        purpose_description="Working capital",
+        currency="CHF",
+        original_principal_minor=1_000_000,
+        interest_rate_bps=1200,
+        target_yield_bps=800,
+        distribution_model=OriginatorDistributionModel.LEGACY_YIELD_V1,
+        minimum_investment_minor=100_000,
+        repayment_type="equal_installments",
+        interest_only_months=0,
+        collateral_type="receivables",
+        collateral_value_minor=1_500_000,
+        collateral_description="Assigned receivables",
+        risk_rating="BBB",
+        csv_content=_dated_two_period_csv(today=today, include_payment=False),
+        source_filename="legacy-07-6.csv",
+        as_of_date=today,
+        borrower_snapshot={
+            "borrower_legal_name": "Legacy AG",
+            "borrower_display_name": "Swiss SME borrower",
+        },
+    )
+    before = OriginatorLoanProfile.objects.count()
+    with pytest.raises(OriginatorClaimsValidationError, match="legacy yield-priced claim"):
+        create_originator_loan(command)
+    assert OriginatorLoanProfile.objects.count() == before
+
+    historical = create_originator_loan(replace(command, historical_legacy_offer=True))
+    assert historical.profile.distribution_model == OriginatorDistributionModel.LEGACY_YIELD_V1
 
 
 def test_import_parser_accepts_every_documented_example() -> None:
@@ -949,6 +1027,7 @@ def test_admin_creates_and_publishes_originator_loan(admin_user: Model) -> None:
             interest_rate_bps=1200,
             target_yield_bps=800,
             distribution_model=OriginatorDistributionModel.LEGACY_YIELD_V1,
+            historical_legacy_offer=True,
             minimum_investment_minor=100_000,
             repayment_type="equal_installments",
             interest_only_months=0,
@@ -1011,6 +1090,7 @@ def test_admin_creates_and_publishes_originator_loan(admin_user: Model) -> None:
             interest_rate_bps=1200,
             target_yield_bps=825,
             distribution_model=OriginatorDistributionModel.LEGACY_YIELD_V1,
+            historical_legacy_offer=True,
             minimum_investment_minor=100_000,
             repayment_type="equal_installments",
             interest_only_months=0,
@@ -1058,6 +1138,7 @@ def test_admin_creates_and_publishes_originator_loan(admin_user: Model) -> None:
                 interest_rate_bps=1200,
                 target_yield_bps=800,
                 distribution_model=OriginatorDistributionModel.LEGACY_YIELD_V1,
+                historical_legacy_offer=True,
                 minimum_investment_minor=100_000,
                 repayment_type="equal_installments",
                 interest_only_months=0,
@@ -1110,6 +1191,7 @@ def test_investor_purchase_is_immediate_balanced_and_creates_entitlements(
             interest_rate_bps=1200,
             target_yield_bps=800,
             distribution_model=OriginatorDistributionModel.LEGACY_YIELD_V1,
+            historical_legacy_offer=True,
             minimum_investment_minor=100_000,
             repayment_type="equal_installments",
             interest_only_months=0,
@@ -1275,6 +1357,7 @@ def test_originator_repayment_preserves_dated_interest_and_batch_settles(
             interest_rate_bps=1200,
             target_yield_bps=800,
             distribution_model=OriginatorDistributionModel.LEGACY_YIELD_V1,
+            historical_legacy_offer=True,
             minimum_investment_minor=100_000,
             repayment_type="equal_installments",
             interest_only_months=0,
@@ -2550,6 +2633,120 @@ def test_full_par_subscription_closes_automatically_and_creates_a_holding(
 
 
 @pytest.mark.django_db
+def test_the_creditor_solidarity_particulars_default_to_no_and_are_chosen_per_loan(
+    admin_user: Model,
+) -> None:
+    """Register 07.18 (owner, 10 December 2026): two particulars per claim, "No" by default."""
+    today = business_date(timezone.now())
+    default = _create_par_subscription_loan(admin_user=admin_user, today=today, suffix="SOL0")
+    assert default.profile.solidarity_originator_garanta is False
+    assert default.profile.solidarity_originator_investors is False
+    chosen = _create_par_subscription_loan(
+        admin_user=admin_user,
+        today=today,
+        suffix="SOL1",
+        solidarity_originator_investors=True,
+    )
+    chosen.profile.refresh_from_db()
+    assert chosen.profile.solidarity_originator_garanta is False
+    assert chosen.profile.solidarity_originator_investors is True
+    client = Client()
+    client.force_login(cast(Any, admin_user))
+    detail = client.get(f"/api/v1/originator-claims/admin/loans/{chosen.loan.id}/")
+    assert detail.status_code == 200, detail.content
+    assert detail.json()["solidarity_originator_garanta"] is False
+    assert detail.json()["solidarity_originator_investors"] is True
+
+
+@pytest.mark.django_db
+def test_the_assignment_register_lists_each_holder_and_the_originator_part(
+    admin_user: Model,
+    investor: Model,
+) -> None:
+    """Register 07.12 (owner, 10 December 2026): the Assignment Register export (admin CSV)."""
+    today = business_date(timezone.now())
+    result = _create_par_subscription_loan(admin_user=admin_user, today=today, suffix="REG")
+    _allocate_par_subscription(
+        admin_user=admin_user,
+        investor=investor,
+        loan=result.loan,
+        today=today,
+        amount_minor=800_000,
+        suffix="REG",
+    )
+    client = Client()
+    client.force_login(cast(Any, admin_user))
+    response = client.get(
+        f"/api/v1/originator-claims/admin/loans/{result.loan.id}/assignment-register.csv"
+    )
+    assert response.status_code == 200, response.content
+    assert response["Content-Type"].startswith("text/csv")
+    rows = list(csv.DictReader(io.StringIO(response.content.decode())))
+    investors = [row for row in rows if row["holder_type"] == "investor"]
+    originator_rows = [row for row in rows if row["holder_type"] == "loan_originator"]
+    assert len(investors) == 1 and len(originator_rows) == 1
+    holding = investors[0]
+    assert holding["holder_account_id"] == str(cast(Any, investor).investor_reference)
+    assert holding["status"] == "active"
+    assert holding["acquired_by"].startswith("funding round")
+    assert holding["current_principal_minor"] == "800000"
+    assert holding["interest_participation_bps"] == "7000"
+    assert holding["penalty_participation_bps"] == "5000"
+    assert originator_rows[0]["holder_name"] == "Subscription Originator REG AG"
+
+    # Investors cannot export it.
+    client.force_login(cast(Any, investor))
+    refused = client.get(
+        f"/api/v1/originator-claims/admin/loans/{result.loan.id}/assignment-register.csv"
+    )
+    assert refused.status_code == 400
+
+
+@pytest.mark.django_db
+def test_a_rest_below_the_minimum_closes_the_round_and_stays_with_the_originator(
+    admin_user: Model,
+    investor: Model,
+) -> None:
+    """Register 04.11 (owner, 10 December 2026): a rest below the minimum counts as funded.
+
+    CHF 8,000 is for sale with a minimum of CHF 1,000. After CHF 7,500 is allocated, only
+    CHF 500 is left: the round closes at once and the Loan Originator keeps the CHF 500.
+    """
+    today = business_date(timezone.now())
+    result = _create_par_subscription_loan(admin_user=admin_user, today=today, suffix="REST")
+    _allocate_par_subscription(
+        admin_user=admin_user,
+        investor=investor,
+        loan=result.loan,
+        today=today,
+        amount_minor=750_000,
+        suffix="REST",
+    )
+    result.loan.refresh_from_db()
+    result.profile.refresh_from_db()
+    assert result.loan.status == "active"
+    assert result.profile.opportunity_status == OriginatorOpportunityStatus.ACTIVE
+    close = OriginatorFundingRoundClose.objects.get(loan_profile=result.profile)
+    assert close.metadata["fully_subscribed"] is True
+    assert close.metadata["unsold_rest_minor"] == 50_000
+    assert close.close_reason == "Rest below the minimum investment; the Originator keeps it."
+    assert len(close.close_reason) <= 64
+    assert result.loan.committed_principal_minor == 750_000
+    register = import_module("backend.apps.originator_claims.assignment_register")
+    rows = csv.DictReader(
+        io.StringIO(
+            register.export_assignment_register_csv(
+                actor=admin_user,
+                loan_id=str(result.loan.pk),
+            )
+        )
+    )
+    retained = next(row for row in rows if row["holder_type"] == "loan_originator")
+    assert int(retained["current_principal_minor"]) > 0
+    assert retained["ended_at"] == ""
+
+
+@pytest.mark.django_db
 def test_full_par_subscription_idempotent_replay_recovers_missed_auto_close(
     admin_user: Model,
     investor: Model,
@@ -2697,9 +2894,7 @@ def test_subscription_lifecycle_upgrades_legacy_reservations_once(
     assert order.status == "closed_invested"
     assert not OriginatorBorrowerRepayment.objects.exists()
     assert (
-        _scan_originator_at_as_of(
-            actor=admin_user, as_of_date=today + timedelta(days=7), limit=1
-        )
+        _scan_originator_at_as_of(actor=admin_user, as_of_date=today + timedelta(days=7), limit=1)
         == []
     )
     assert OriginatorSubscriptionActivation.objects.count() == 1
@@ -3286,9 +3481,7 @@ def test_expired_subscription_safeguards_escalate_without_being_bypassed_on_retr
     result.profile.originator.status = LoanOriginatorStatus.BLOCKED
     result.profile.originator.save(update_fields=["status"])
     for _attempt in range(2):
-        actions = _scan_originator_at_as_of(
-            actor=admin_user, as_of_date=today + timedelta(days=6)
-        )
+        actions = _scan_originator_at_as_of(actor=admin_user, as_of_date=today + timedelta(days=6))
         assert actions[0]["reason"] == "funding_close_failed"
         result.loan.refresh_from_db()
         result.profile.refresh_from_db()
@@ -3298,11 +3491,14 @@ def test_expired_subscription_safeguards_escalate_without_being_bypassed_on_retr
         assert order.status == "balance_allocated"
         assert not OriginatorSubscriptionActivation.objects.exists()
     task_model = import_module("backend.apps.admin_ops.models").AdminTask
-    assert task_model.objects.filter(
-        related_object_type="LoanFundingCloseFailure",
-        related_object_id=str(result.loan.pk),
-        status="open",
-    ).count() == 1
+    assert (
+        task_model.objects.filter(
+            related_object_type="LoanFundingCloseFailure",
+            related_object_id=str(result.loan.pk),
+            status="open",
+        ).count()
+        == 1
+    )
     assert OutboxMessage.objects.filter(topic="email.originator_funding_close_failed").count() == 1
 
 
@@ -3588,9 +3784,7 @@ def test_qa_clock_lo_resale_lot_is_yours_since_the_purchase_not_activation(
         r87_detail = secondary.get_active_secondary_market_listing_detail(
             actor=other_investor, listing_id=str(listing.id)
         )
-        r87_profile = OriginatorLoanProfile.objects.select_related("loan").get(
-            pk=result.profile.pk
-        )
+        r87_profile = OriginatorLoanProfile.objects.select_related("loan").get(pk=result.profile.pk)
         assert r87_detail["interest_rate_bps"] == r87_profile.target_yield_bps
         assert r87_detail["underlying_interest_rate_bps"] == r87_profile.loan.interest_rate_bps
         assert r87_detail["yield_bps"] == r87_detail["projected_yield_bps"]
@@ -3891,6 +4085,7 @@ def test_originator_claim_purchase_endpoint_needs_the_pin(
             interest_rate_bps=1200,
             target_yield_bps=800,
             distribution_model=OriginatorDistributionModel.LEGACY_YIELD_V1,
+            historical_legacy_offer=True,
             minimum_investment_minor=100_000,
             repayment_type="equal_installments",
             interest_only_months=0,

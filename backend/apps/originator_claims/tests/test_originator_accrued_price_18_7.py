@@ -31,12 +31,14 @@ from backend.apps.originator_claims.models import (
 )
 from backend.apps.originator_claims.services import (
     CloseOriginatorSubscriptionRoundCommand,
+    ConfirmClaimPurchaseAnnexCommand,
     CreateLoanOriginatorCommand,
     CreateOriginatorLoanCommand,
     OriginatorClaimsValidationError,
     PublishOriginatorLoanCommand,
     accrued_interest_for_principal,
     close_originator_subscription_round,
+    confirm_claim_purchase_annex,
     create_loan_originator,
     create_originator_loan,
     publish_originator_loan,
@@ -167,6 +169,14 @@ def _create(
                 actor=admin_user, loan_id=str(result.loan.id), as_of_date=today
             )
         )
+        confirm_claim_purchase_annex(
+            ConfirmClaimPurchaseAnnexCommand(
+                actor=admin_user,
+                loan_id=str(result.loan.id),
+                annex_reference=f"TEST-{suffix}",
+                annex_signed_on=min(today, business_date(now_utc())),
+            )
+        )
     return result
 
 
@@ -273,6 +283,23 @@ def test_an_accrued_offer_has_no_boundary_and_prices_principal_plus_accrued_inte
     assert detail["price"]["accrued_day_units"] == accrued_days
     assert detail["price"]["period_day_units"] == 50
     assert not any(row["is_originator_boundary"] for row in detail["schedule"])
+
+
+@pytest.mark.django_db
+def test_annex_cannot_be_confirmed_for_editable_draft(admin_user: Model) -> None:
+    today = business_date(now_utc())
+    result = _create(admin_user, today=today, suffix="UNSIGNED-DRAFT", publish=False)
+    with pytest.raises(OriginatorClaimsValidationError, match="Publish the final loan revision"):
+        confirm_claim_purchase_annex(
+            ConfirmClaimPurchaseAnnexCommand(
+                actor=admin_user,
+                loan_id=str(result.loan.pk),
+                annex_reference="TEST-UNSIGNED",
+                annex_signed_on=today,
+            )
+        )
+    result.profile.refresh_from_db()
+    assert result.profile.annex_confirmed_at is None
 
 
 @pytest.mark.django_db

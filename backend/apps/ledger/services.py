@@ -91,6 +91,7 @@ from backend.apps.platform_core.services.sensitive_actions import (
     SensitiveActionVerificationError,
     verify_sensitive_action_code,
 )
+from backend.apps.platform_core.services.settlement_calendar import loan_closing_deadline
 
 
 class LedgerError(ValueError):
@@ -3781,6 +3782,18 @@ def finalize_borrower_disbursement(
         currency_code=currency.code,
     )
     funded_principal_minor = int(getattr(loan, "principal_minor", 0))
+    deadline = loan_closing_deadline(getattr(loan, "funding_deadline", None), currency.code)
+    late = deadline is not None and command.value_date > deadline
+    if late and not command.admin_notes.strip():
+        raise LedgerValidationError(
+            f"The bank value date is after the contractual closing deadline ({deadline}). "
+            "To reconcile an actual late transfer, explain the delay in Admin notes."
+        )
+    deadline_evidence = {
+        "closing_deadline": deadline.isoformat() if deadline else None,
+        "payout_after_deadline": late,
+        "late_payout_reason": command.admin_notes.strip() if late else "",
+    }
     fee_bps = int(getattr(loan, "borrower_success_fee_bps", 0))
     default_fee_minor = int(
         (Decimal(funded_principal_minor) * Decimal(fee_bps) / Decimal(10_000)).quantize(
@@ -3830,6 +3843,7 @@ def finalize_borrower_disbursement(
 
     finalized_at = now_utc()
     bank_operation_metadata = {
+        **deadline_evidence,
         REQUEST_FINGERPRINT_METADATA_KEY: request_fingerprint,
         "loan_id": str(command.loan_id),
         "borrower_id": str(command.borrower_id),
@@ -3936,6 +3950,7 @@ def finalize_borrower_disbursement(
             },
             metadata={
                 "bank_operation_type": BankOperationType.BORROWER_LOAN_DISBURSEMENT,
+                **deadline_evidence,
                 "loan_id": str(command.loan_id),
                 "borrower_id": str(command.borrower_id),
                 "payable_balance_before_disbursement_minor": payable_balance,
@@ -3961,6 +3976,7 @@ def finalize_borrower_disbursement(
             target_type="BankOperation",
             target_id=str(bank_operation.id),
             metadata={
+                **deadline_evidence,
                 "loan_id": str(command.loan_id),
                 "borrower_id": str(command.borrower_id),
                 "currency": currency.code,
@@ -6051,7 +6067,7 @@ def _insufficient_investment_balance_error(
             "Insufficient eligible balance for this loan. Only "
             f"{usable} of your {currency_code} balance has enough time left: money that funds "
             "a loan must reach the borrower by day 56 after it arrived, and the payout comes "
-            f"{scheduler.payout_margin_business_days} business days after the funding close. "
+            f"{scheduler.payout_margin_business_days} settlement days after the funding deadline. "
             "Use newer funds or choose a loan that closes sooner."
         )
     return LedgerValidationError(

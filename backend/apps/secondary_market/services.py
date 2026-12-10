@@ -93,11 +93,16 @@ class SecondaryMarketSwissInvestorLimitError(SecondaryMarketValidationError):
 
 
 MAX_IDEMPOTENCY_KEY_LENGTH = 160
-# U33-DEC-06: the principal price is 0-102% of the outstanding principal (discount allowed,
-# premium at most 2%); accrued interest is added separately.
+# U33-DEC-06: the principal price is at most 102% of the outstanding principal (discount allowed,
+# premium at most 2%); accrued interest is added separately. Register 05.5: above 0%.
 PAR_PRICE_BPS = 10_000
 MAX_PRICE_BPS = 10_200
+# Register 05.5 (10 December 2026): prices move in steps of 0.1 points; the lowest is 0.1%.
+PRICE_STEP_BPS = 10
+MIN_PRICE_BPS = PRICE_STEP_BPS
 SALE_PRICE_ABOVE_PAR_MESSAGE = "The sale price can be at most 102% of the outstanding principal."
+SALE_PRICE_ZERO_MESSAGE = "The sale price must be above 0% of the outstanding principal."
+SALE_PRICE_STEP_MESSAGE = "The sale price must be a multiple of 0.1% of the outstanding principal."
 ZERO_TOTAL_SALE_MESSAGE = (
     "Nothing would be paid for this sale: at 0% there is no accrued interest to pay today. "
     "Choose a price above 0%."
@@ -350,17 +355,16 @@ def _is_originator_claim_loan(loan: Model) -> bool:
 
 
 def _validate_loan_listing_price(loan: Model, price_bps: int) -> None:
-    """Every listing sells at par or a discount, Direct and Loan Originator alike.
-
-    Repeated at purchase. U33-DEC-06 allows up to 102% of the outstanding principal.
-    """
-    if price_bps > MAX_PRICE_BPS:
-        raise SecondaryMarketValidationError(SALE_PRICE_ABOVE_PAR_MESSAGE)
+    """Apply the same price grid to existing listings, including at purchase under lock."""
+    _validate_listing_price_bps(price_bps)
 
 
 # C03 (Vlad, 2026-11-17): from the due date of an unpaid installment until the payment is
 # recorded, the loan is closed to new buyers. Listings stay open but leave the market (the
 # seller sees them as "Pending"); they return when the payment is recorded.
+# Register 05.15 (owner, 10 December 2026): no resale of the loan completes in that period.
+# Today a resale completes at purchase, which _require_purchasable_loan_status refuses. When
+# the transfer moves to Garanta's signature (register 05.9), check this again at the transfer.
 DUE_INSTALLMENT_LISTING_MESSAGE = (
     "An installment of this loan is due and not yet paid. "
     "You can list it after the payment is recorded."
@@ -925,13 +929,21 @@ def _apply_current_buyer_pricing(
 
 
 def _validate_listing_price_bps(price_bps: int) -> int:
-    """0% to 102% of the current principal (U33-DEC-06)."""
+    """Above 0% and at most 102% of the current principal, in steps of 0.1 points.
+
+    U33-DEC-06 set the 102% maximum. Register 05.5 (owner, 10 December 2026): a price of 0%
+    is refused and only steps of 0.1 points (10 basis points) are accepted.
+    """
     if type(price_bps) is not int:
         raise SecondaryMarketValidationError("Sale price percentage must be an integer bps value.")
     if price_bps < 0:
         raise SecondaryMarketValidationError("Sale price percentage cannot be negative.")
     if price_bps > MAX_PRICE_BPS:
         raise SecondaryMarketValidationError(SALE_PRICE_ABOVE_PAR_MESSAGE)
+    if price_bps % PRICE_STEP_BPS:
+        raise SecondaryMarketValidationError(SALE_PRICE_STEP_MESSAGE)
+    if price_bps < MIN_PRICE_BPS:
+        raise SecondaryMarketValidationError(SALE_PRICE_ZERO_MESSAGE)
     return price_bps
 
 
@@ -2023,6 +2035,21 @@ def _create_secondary_market_listing_after_sensitive_code(
     return listing
 
 
+def _require_unused_listing_acceptance(holding_id: Any, acceptance_id: uuid.UUID) -> None:
+    if (
+        SecondaryMarketListing.objects.filter(
+            holding_id=holding_id, document_acceptance_id=acceptance_id
+        ).exists()
+        or SecondaryMarketListingEvent.objects.filter(
+            listing__holding_id=holding_id,
+            metadata__previous__document_acceptance_id=str(acceptance_id),
+        ).exists()
+    ):
+        raise SecondaryMarketValidationError(
+            "A fresh terms acceptance is required to edit a listing."
+        )
+
+
 def edit_secondary_market_listing(
     command: EditSecondaryMarketListingCommand,
 ) -> SecondaryMarketListing:
@@ -2061,10 +2088,7 @@ def edit_secondary_market_listing(
         holding=cast(Model, listing.holding),
         price_bps=command.price_bps,
     )
-    if str(cast(Any, acceptance).pk) == str(listing.document_acceptance_id):
-        raise SecondaryMarketValidationError(
-            "A fresh terms acceptance is required to edit a listing."
-        )
+    _require_unused_listing_acceptance(listing.holding_id, cast(Any, acceptance).pk)
     try:
         verify_sensitive_action_code(
             SensitiveActionVerificationCommand(
@@ -2170,10 +2194,7 @@ def _edit_secondary_market_listing_after_sensitive_code(
         holding=holding,
         price_bps=price_bps,
     )
-    if str(cast(Any, acceptance).pk) == str(listing.document_acceptance_id):
-        raise SecondaryMarketValidationError(
-            "A fresh terms acceptance is required to edit a listing."
-        )
+    _require_unused_listing_acceptance(holding.pk, cast(Any, acceptance).pk)
 
     snapshot_date = business_date(now_utc())
     pricing = _pricing_snapshot(
@@ -3367,12 +3388,18 @@ def list_active_secondary_market_listings(
 ) -> list[SecondaryMarketListing]:
     _require_investor_financial_access(actor)
     safe_limit = min(max(int(limit), 1), 250)
-    offered = SecondaryMarketListing.objects.filter(
-        status=SecondaryMarketListingStatus.ACTIVE,
-        loan__status=F("loan_status_at_listing"),
-    ).filter(
-        # Rule C18: only performing loans are offered, Direct and Loan Originator alike.
-        loan__status=PERFORMING_LOAN_STATUS
+    offered = (
+        SecondaryMarketListing.objects.filter(
+            status=SecondaryMarketListingStatus.ACTIVE,
+            loan__status=F("loan_status_at_listing"),
+        )
+        .alias(price_remainder=F("price_bps") % PRICE_STEP_BPS)
+        .filter(
+            Q(seller_user_id=actor.pk)
+            | Q(price_bps__gte=MIN_PRICE_BPS, price_bps__lte=MAX_PRICE_BPS, price_remainder=0),
+            # Rule C18: only performing loans are offered, Direct and Loan Originator alike.
+            loan__status=PERFORMING_LOAN_STATUS,
+        )
     )
     # Audit S2-4: C03 is applied before the limit, so hidden listings do not use up the page.
     as_of_date = business_date(now_utc())
@@ -3383,7 +3410,7 @@ def list_active_secondary_market_listings(
         ),
         as_of_date=as_of_date,
     )
-    listings = list(
+    listings: list[SecondaryMarketListing] = list(
         offered.select_related(
             "holding",
             "loan",
@@ -3528,6 +3555,8 @@ def get_active_secondary_market_listing_detail(
     as_of = now_utc()
     as_of_date = business_date(as_of)
     is_own_listing = str(listing.seller_user_id) == str(actor.pk)
+    if not is_own_listing:
+        _validate_listing_price_bps(int(listing.price_bps))
     paused_for_due_installment = bool(
         loan_ids_closed_to_new_buyers(loans=[cast(Model, loan)], as_of_date=as_of_date)
     )

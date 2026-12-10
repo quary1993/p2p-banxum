@@ -334,6 +334,7 @@ function PurchaseDialog({ detail, onClose, refetch, refreshing }: { detail: Seco
   const queryClient = useQueryClient();
   const [ack, setAck] = useState(false);
   const [riskAck, setRiskAck] = useState(false);
+  const [buyerRiskAck, setBuyerRiskAck] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [priceChanged, setPriceChanged] = useState("");
@@ -356,11 +357,17 @@ function PurchaseDialog({ detail, onClose, refetch, refreshing }: { detail: Seco
   const currency = detail.currency;
   const money = (amount: number) => `${currency} ${formatMoneyMinor(amount, currency)}`;
   const needsRiskAck = detail.risk_acknowledgement_required;
+  const published = templateLabels(termsQuery.data);
+  const labels = published.length === 2 ? published : [
+    t("I accept the Resale & Assignment Agreement, including the mandate and special powers that I give to Garanta, the agreement on creditor solidarity where the loan has it and, for Swiss loans, collection in Garanta's name."),
+    t("I have read the risks in Clause 7.2, and I understand that I can lose part or all of my investment.")
+  ];
   useEffect(() => {
     if (priceChanged) noticeRef.current?.scrollIntoView({ block: "center" });
   }, [priceChanged]);
 
   const submit = async () => {
+    if (!ack || !buyerRiskAck || (needsRiskAck && !riskAck)) return;
     setError("");
     setPriceChanged("");
     if (detail.is_own_listing) {
@@ -371,8 +378,7 @@ function PurchaseDialog({ detail, onClose, refetch, refreshing }: { detail: Seco
       if (confirmation.pin.previewAccepts()) setDone(true);
       return;
     }
-    const labels = templateLabels(termsQuery.data);
-    if (!termsQuery.data || labels.length === 0) {
+    if (!termsQuery.data) {
       setError(t("The current buyer terms are not available. Try again later."));
       return;
     }
@@ -435,6 +441,7 @@ function PurchaseDialog({ detail, onClose, refetch, refreshing }: { detail: Seco
         setPurchaseKey(idempotencyKey("secondary-purchase"));
         setAck(false);
         setRiskAck(false);
+        setBuyerRiskAck(false);
         refetch();
         void queryClient.invalidateQueries({ queryKey: getV1MarketplaceSecondaryListingsListQueryKey() });
         return;
@@ -486,9 +493,17 @@ function PurchaseDialog({ detail, onClose, refetch, refreshing }: { detail: Seco
           </label>
         </>
       ) : null}
+      {/* Register 05.11 (owner, 10 December 2026): the same two boxes as for the IAA. Box 1 names
+          the RAA with the mandate and special powers, creditor solidarity and Swiss collection;
+          box 2 the risks. */}
       <label className="u33-check u33-acceptance">
         <input checked={ack} onChange={(event) => setAck(event.target.checked)} type="checkbox" />
-        <span>{t("I accept the")} <TermsLink category="secondary_market_purchase">{t("buyer terms and the assignment of this investment")}</TermsLink>.</span>
+        <span>{labels[0]}</span>
+      </label>
+      <p className="u33-terms-link"><TermsLink category="secondary_market_purchase">{t("Resale & Assignment Agreement")}</TermsLink></p>
+      <label className="u33-check u33-acceptance">
+        <input checked={buyerRiskAck} onChange={(event) => setBuyerRiskAck(event.target.checked)} type="checkbox" />
+        <span>{labels[1]}</span>
       </label>
       {!isFixturePreview && termsQuery.data ? <p className="u33-terms-version">{t("Version {version} of {title}.", { version: termsQuery.data.version_number, title: termsQuery.data.title })}</p> : null}
       <ConfirmFields code={code} confirmation={confirmation} onCodeChange={setCode} onContinue={() => void submit()} />
@@ -496,7 +511,7 @@ function PurchaseDialog({ detail, onClose, refetch, refreshing }: { detail: Seco
       {confirmation.error || error ? <p className="s106-error" role="alert">{confirmation.error || error}</p> : null}
       <div className="s106-actions">
         <button className="s106-secondary" disabled={busy} onClick={onClose} type="button">{t("Cancel")}</button>
-        <button className="s106-confirm" disabled={!ack || (needsRiskAck && !riskAck) || busy || refreshing || !confirmationReady(confirmation, code)} onClick={() => void submit()} type="button">
+        <button className="s106-confirm" disabled={!ack || !buyerRiskAck || (needsRiskAck && !riskAck) || busy || refreshing || !confirmationReady(confirmation, code)} onClick={() => void submit()} type="button">
           {busy ? t("Confirming...") : t("Confirm purchase")}
         </button>
       </div>

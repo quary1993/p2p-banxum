@@ -131,6 +131,8 @@ test("one footer on every public page: the design's columns, the kept pages and 
       "Guides",
       "For borrowers",
       "For loan originators",
+      // Register 01.2: the Terms of Use notice line above the legal row.
+      "Terms of Use",
       "Risk information",
       "Terms of use",
       "Investor terms",
@@ -1368,6 +1370,9 @@ test("the closing countdown uses the platform as-of date", () => {
     expect(within(card).getByText(/2 days left/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: "View details of Helvetia Logistik AG" }));
     expect(screen.getByText("2 days left")).toBeInTheDocument();
+    // Register 04.17 and 06.4: the expiry time and zone, and the Closing deadline.
+    expect(screen.getByText(/^Funding closes 19 Jun 2026, 23:59 \(Zurich time\)$/)).toBeInTheDocument();
+    expect(screen.getByText("Closing deadline").nextElementSibling).toHaveTextContent("24 Jun 2026");
   } finally {
     balancesFixture.as_of = previousAsOf;
   }

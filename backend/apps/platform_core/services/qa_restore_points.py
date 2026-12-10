@@ -62,7 +62,9 @@ def register_restore_point(
             temporary.unlink(missing_ok=True)
 
 
-def validate_snapshot_file(path: str | Path, *, migrations: list[str]) -> bytes:
+def validate_snapshot_file(
+    path: str | Path, *, migrations: list[str], missing_migrations: set[str] | None = None
+) -> bytes:
     """Validate one private snapshot without changing database state."""
     snapshot = Path(path).resolve()
     if snapshot.parent != _registry_path().parent.resolve():
@@ -81,6 +83,15 @@ def validate_snapshot_file(path: str | Path, *, migrations: list[str]) -> bytes:
     # latter restores as NULL; no existing legal version or acceptance is rewritten.
     compatible_pairs = (
         (
+            "originator_claims.0020_creditor_solidarity_particulars",
+            "originator_claims.0019_underlying_financing_id",
+        ),
+        (
+            "originator_claims.0021_claim_purchase_annex_confirmation",
+            "originator_claims.0020_creditor_solidarity_particulars",
+        ),
+        ("platform_core.0014_contract_payout_margin", "platform_core.0013_calendar_revision"),
+        (
             "communications.0007_notification_clear_mark",
             "communications.0006_support_request_key_per_investor",
         ),
@@ -92,7 +103,12 @@ def validate_snapshot_file(path: str | Path, *, migrations: list[str]) -> bytes:
     if not isinstance(recorded, list) or not all(isinstance(item, str) for item in recorded):
         raise ValueError("Database schema changed since the snapshot was created.")
     missing = set(migrations).difference(recorded)
-    allowed = {addition for addition, parent in compatible_pairs if parent in recorded}
+    allowed = set(recorded)
+    for addition, parent in compatible_pairs:
+        if parent in allowed:
+            allowed.add(addition)
     if not missing <= allowed or recorded != [name for name in migrations if name not in missing]:
         raise ValueError("Database schema changed since the snapshot was created.")
+    if missing_migrations is not None:
+        missing_migrations.update(missing)
     return content

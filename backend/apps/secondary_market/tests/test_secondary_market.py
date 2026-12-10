@@ -62,7 +62,6 @@ from backend.apps.secondary_market.services import (
 pytestmark = pytest.mark.usefixtures("pre_cutover_loans")
 
 
-
 @pytest.fixture
 def admin_user() -> Model:
     user_model: Any = get_user_model()
@@ -537,10 +536,13 @@ def test_automatic_listing_refresh_preserves_price_and_recomputes_or_cancels(
     assert refreshes[0].principal_before_minor == 10_000_00
     assert refreshes[0].principal_after_minor == 8_000_00
     assert refreshes[0].transfer_price_after_minor == 7_920_00
-    assert SecondaryMarketListingEvent.objects.filter(
-        listing=listing,
-        event_type=SecondaryMarketListingEventType.REPRICED,
-    ).count() == 1
+    assert (
+        SecondaryMarketListingEvent.objects.filter(
+            listing=listing,
+            event_type=SecondaryMarketListingEventType.REPRICED,
+        ).count()
+        == 1
+    )
 
     replay = refresh_open_secondary_market_listings_for_loan(
         actor=admin_user,
@@ -566,10 +568,13 @@ def test_automatic_listing_refresh_preserves_price_and_recomputes_or_cancels(
     assert len(cancellations) == 1
     assert cancellations[0].automatically_cancelled is True
     assert listing.status == SecondaryMarketListingStatus.CANCELLED
-    assert SecondaryMarketListingEvent.objects.filter(
-        listing=listing,
-        event_type=SecondaryMarketListingEventType.AUTO_CANCELLED,
-    ).count() == 1
+    assert (
+        SecondaryMarketListingEvent.objects.filter(
+            listing=listing,
+            event_type=SecondaryMarketListingEventType.AUTO_CANCELLED,
+        ).count()
+        == 1
+    )
 
 
 @pytest.mark.django_db
@@ -697,6 +702,17 @@ def test_seller_edit_reprices_open_listing_with_fresh_evidence_and_idempotency(
         listing=listing,
         event_type=SecondaryMarketListingEventType.EDITED,
     )
+    with pytest.raises(SecondaryMarketValidationError, match="fresh terms acceptance"):
+        edit_secondary_market_listing(
+            EditSecondaryMarketListingCommand(
+                actor=investor,
+                listing_id=str(listing.id),
+                price_bps=9500,
+                document_acceptance_id=str(original_acceptance.pk),
+                idempotency_key="secondary-return-to-old-price",
+                **_sensitive_code_payload(investor, "secondary_market_listing"),
+            )
+        )
     assert event.idempotency_key == "secondary-edit-listing"
     assert event.metadata["previous"]["price_bps"] == 9500
     assert event.metadata["price_bps"] == 9800
@@ -954,11 +970,14 @@ def test_open_listing_is_cancelled_and_seller_told_when_loan_turns_non_performin
         listing=listing,
         event_type=SecondaryMarketListingEventType.APPROVAL_REQUESTED,
     ).exists()
-    assert SecondaryMarketListingEvent.objects.filter(
-        listing=listing,
-        event_type=SecondaryMarketListingEventType.AUTO_CANCELLED,
-        new_status=SecondaryMarketListingStatus.CANCELLED,
-    ).count() == 1
+    assert (
+        SecondaryMarketListingEvent.objects.filter(
+            listing=listing,
+            event_type=SecondaryMarketListingEventType.AUTO_CANCELLED,
+            new_status=SecondaryMarketListingStatus.CANCELLED,
+        ).count()
+        == 1
+    )
     notices = OutboxMessage.objects.filter(
         topic="email.secondary_market_listing_status",
         idempotency_key__contains=f"{listing.id}:auto-cancelled",
@@ -1028,11 +1047,14 @@ def test_servicing_status_scan_cancels_open_listing_of_a_loan_that_turns_late(
     assert cast(Any, loan).status == "late"
     assert listing.status == SecondaryMarketListingStatus.CANCELLED
     assert "the loan is late" in listing.cancellation_reason
-    assert OutboxMessage.objects.filter(
-        topic="email.secondary_market_listing_status",
-        payload__user_id=str(cast(Any, investor).pk),
-        payload__metadata__reason="loan_not_performing",
-    ).count() == 1
+    assert (
+        OutboxMessage.objects.filter(
+            topic="email.secondary_market_listing_status",
+            payload__user_id=str(cast(Any, investor).pk),
+            payload__metadata__reason="loan_not_performing",
+        ).count()
+        == 1
+    )
 
 
 @pytest.mark.django_db
@@ -1386,9 +1408,7 @@ def test_secondary_market_buyer_detail_exposes_loan_schedules_without_seller_dat
 
     client = Client()
     client.force_login(cast(Any, other_investor))
-    response = client.get(
-        f"/api/v1/marketplace/secondary/listings/{listing.pk}/"
-    )
+    response = client.get(f"/api/v1/marketplace/secondary/listings/{listing.pk}/")
 
     assert response.status_code == 200
     payload = response.json()
@@ -1411,17 +1431,17 @@ def test_secondary_market_buyer_detail_exposes_loan_schedules_without_seller_dat
             "outstanding_principal_minor": 2_000_00,
             "outstanding_interest_minor": 300_00,
             "outstanding_total_minor": 2_300_00,
-                "is_paid": False,
-                "days_past_due": 0,
-                "status": "upcoming",
-                "row_type": "scheduled_installment",
-                "label": "Installment 1",
-                "payment_date": None,
-                # 18.6: the unadjusted due date and the interest start (engine schedules only).
-                "original_due_date": None,
-                "interest_start": None,
-            }
-        ]
+            "is_paid": False,
+            "days_past_due": 0,
+            "status": "upcoming",
+            "row_type": "scheduled_installment",
+            "label": "Installment 1",
+            "payment_date": None,
+            # 18.6: the unadjusted due date and the interest start (engine schedules only).
+            "original_due_date": None,
+            "interest_start": None,
+        }
+    ]
     assert payload["investment_schedule"] == [
         {
             "loan_installment_id": str(cast(Any, loan).installments.get().pk),
@@ -1490,9 +1510,7 @@ def test_buyer_list_and_detail_use_current_accrued_interest_projection(
     assert buyer_listing["buyer_total_cost_minor"] > listing_day_cost
     assert buyer_listing["accrued_interest_to_date"] == "2026-01-17"
 
-    detail_response = client.get(
-        f"/api/v1/marketplace/secondary/listings/{listing.pk}/"
-    )
+    detail_response = client.get(f"/api/v1/marketplace/secondary/listings/{listing.pk}/")
     assert detail_response.status_code == 200
     detail = detail_response.json()
     assert detail["buyer_total_cost_minor"] == buyer_listing["buyer_total_cost_minor"]
@@ -1535,9 +1553,7 @@ def test_admin_secondary_listing_table_lists_and_filters(
     assert row["seller_full_name"]
     assert "created_at" in row
 
-    filtered = client.get(
-        "/api/v1/marketplace/secondary/admin/listings/?status=approval_requested"
-    )
+    filtered = client.get("/api/v1/marketplace/secondary/admin/listings/?status=approval_requested")
     assert filtered.status_code == 200
     assert filtered.json() == []
 
@@ -1794,9 +1810,7 @@ def test_purchase_listing_settles_ledger_transfers_holding_and_is_idempotent(
         ]
     ).order_by("idempotency_key")
     assert purchase_emails.count() == 2
-    assert {
-        (message.topic, message.payload["user_id"]) for message in purchase_emails
-    } == {
+    assert {(message.topic, message.payload["user_id"]) for message in purchase_emails} == {
         ("email.secondary_market_sale_confirmation", str(investor.pk)),
         ("email.secondary_market_purchase_confirmation", str(other_investor.pk)),
     }
@@ -2138,8 +2152,7 @@ def test_secondary_market_listing_event_has_app_and_db_append_only_guards(
     with pytest.raises(DatabaseError) as update_error, transaction.atomic():
         with connection.cursor() as cursor:
             cursor.execute(
-                "UPDATE secondary_market_secondarymarketlistingevent "
-                "SET note = %s WHERE id = %s",
+                "UPDATE secondary_market_secondarymarketlistingevent SET note = %s WHERE id = %s",
                 ["mutated", db_record_id],
             )
     assert "append-only" in str(update_error.value)
@@ -2903,8 +2916,7 @@ def test_direct_resale_chain_charges_the_next_buyer_accrued_interest_from_the_in
         )
     # C, the holder on the due date, receives the whole installment interest.
     assert [
-        (str(line.investor_user_id), line.interest_minor)
-        for line in repayment.distribution_lines
+        (str(line.investor_user_id), line.interest_minor) for line in repayment.distribution_lines
     ] == [(str(buyer_c.pk), 100_00)]
     # Interest for the period splits by holding days: A 10, B 10, C 11 days.
     a_interest = a_to_b.accrued_interest_minor
@@ -2980,9 +2992,7 @@ def test_c18_migration_cancels_approval_requests_and_non_performing_open_listing
     assert sorted(cast(Any, notice).payload["metadata"]["listing_id"] for notice in notices) == (
         sorted([str(requested.id), str(approved.id)])
     )
-    assert all(
-        "No money was moved" in cast(Any, notice).payload["body_text"] for notice in notices
-    )
+    assert all("No money was moved" in cast(Any, notice).payload["body_text"] for notice in notices)
 
 
 @pytest.fixture
@@ -3034,7 +3044,7 @@ def _accept_terms(
             actor=actor,
             category=category,
             expected_template_version_id=str(version.id),
-            accepted_checkbox_labels=["I accept these terms."],
+            accepted_checkbox_labels=list(version.checkbox_labels),
             context_type=context_type,
             context_id=context_id,
             data_snapshot=snapshot,
@@ -3261,7 +3271,7 @@ def test_acceptance_api_answers_409_when_the_reviewed_price_is_stale(
         {
             "category": "secondary_market_purchase",
             "expected_template_version_id": str(version.id),
-            "accepted_checkbox_labels": ["I accept these terms."],
+            "accepted_checkbox_labels": list(version.checkbox_labels),
             "context_type": "secondary_market_purchase",
             "context_id": str(listing.id),
             "data_snapshot": {**review, "buyer_total_cost_minor": stale_total},
@@ -3300,9 +3310,7 @@ def test_purchase_without_money_names_the_missing_balance_not_the_60_day_rule(
             )
         )
 
-    assert str(error.value) == (
-        "You have no available CHF balance. Add funds first."
-    )
+    assert str(error.value) == ("You have no available CHF balance. Add funds first.")
     assert not SecondaryMarketPurchase.objects.exists()
 
 
@@ -3354,9 +3362,9 @@ def test_seller_pricing_preview_matches_listing_and_same_day_sale_credit(
             **_sensitive_code_payload(other_investor, "secondary_market_purchase"),
         )
     )
-    assert purchase.seller_balance_lot.available_amount_minor == preview[
-        "seller_net_proceeds_minor"
-    ]
+    assert (
+        purchase.seller_balance_lot.available_amount_minor == preview["seller_net_proceeds_minor"]
+    )
 
     client.force_login(cast(Any, other_investor))
     not_owner = client.get(

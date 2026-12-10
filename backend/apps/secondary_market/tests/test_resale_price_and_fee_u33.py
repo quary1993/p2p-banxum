@@ -1,8 +1,8 @@
-"""IP of Webby-Soft SRL. U33-DEC-06/07: resale price 0-102% and the capped seller fee.
+"""IP of Webby-Soft SRL. U33-DEC-06/07: resale price up to 102% and the capped seller fee.
 
 Seller fee = min(rate x sale price of the principal, rate x outstanding principal), with no
-minimum fee and no fee on accrued interest. A principal price of zero is allowed when the
-buyer still pays the accrued interest.
+minimum fee and no fee on accrued interest. Register 05.5 (owner, 10 December 2026): a price
+of 0% is refused and prices move in steps of 0.1 points (10 basis points).
 """
 
 from __future__ import annotations
@@ -18,9 +18,13 @@ from django.test import Client
 
 from backend.apps.secondary_market.models import SecondaryMarketListing
 from backend.apps.secondary_market.services import (
+    SALE_PRICE_STEP_MESSAGE,
+    SALE_PRICE_ZERO_MESSAGE,
     ZERO_TOTAL_SALE_MESSAGE,
     SecondaryMarketValidationError,
     _pricing_snapshot,
+    get_active_secondary_market_listing_detail,
+    list_active_secondary_market_listings,
 )
 from backend.apps.secondary_market.tests.test_market_rules_2026_10_16 import (
     _buy,
@@ -34,6 +38,7 @@ from backend.apps.secondary_market.tests.test_secondary_market import (
     _create_funded_loan,
     _create_holding,
     _declare_deposit,
+    _edit_listing_price,
     _list_holding_for_sale,
 )
 
@@ -95,24 +100,49 @@ def test_discount_sale_charges_two_percent_of_the_price_and_nothing_on_interest(
 
 
 @pytest.mark.django_db
-def test_principal_price_zero_has_no_fee_and_the_buyer_pays_the_interest(
+def test_a_price_of_zero_and_prices_between_steps_are_refused(
     ops_admin: Model, seller: Model, buyer: Model
 ) -> None:
+    """Register 05.5: above 0%, in steps of 0.1 points; the lowest price is 0.1%."""
     _approve_financial_access(seller)
     _approve_financial_access(buyer)
     loan = _create_funded_loan(ops_admin)
     holding = _create_holding(ops_admin, seller, loan)
-    listing = _list_holding_for_sale(seller, holding, price_bps=0, key="u33-zero")
-    assert listing.transfer_price_minor == 0
-    assert listing.maker_fee_minor == 0
-    assert listing.buyer_total_cost_minor == ACCRUED
+    with pytest.raises(SecondaryMarketValidationError) as zero:
+        _list_holding_for_sale(seller, holding, price_bps=0, key="05-5-zero")
+    assert str(zero.value) == SALE_PRICE_ZERO_MESSAGE
+    for between_steps in (5, 9_995, 10_001):
+        with pytest.raises(SecondaryMarketValidationError) as step:
+            _list_holding_for_sale(
+                seller, holding, price_bps=between_steps, key=f"05-5-{between_steps}"
+            )
+        assert str(step.value) == SALE_PRICE_STEP_MESSAGE
+    assert not SecondaryMarketListing.objects.filter(holding_id=holding.pk).exists()
 
-    _declare_deposit(ops_admin, buyer, idempotency_key="u33-zero-deposit")
-    purchase = _buy(buyer, listing, "u33-zero-buy")
-    assert purchase.transfer_price_minor == 0
-    assert purchase.maker_fee_minor == 0
-    assert purchase.buyer_total_cost_minor == ACCRUED
-    assert purchase.seller_net_proceeds_minor == ACCRUED
+    listing = _list_holding_for_sale(seller, holding, price_bps=10, key="05-5-lowest")
+    assert listing.transfer_price_minor == 10_00
+    assert listing.maker_fee_minor == 20
+    assert listing.buyer_total_cost_minor == 10_00 + ACCRUED
+
+    # An edit between two steps is refused and changes nothing.
+    with pytest.raises(SecondaryMarketValidationError) as edit:
+        _edit_listing_price(seller, listing, price_bps=9_955, key="05-5-edit")
+    assert str(edit.value) == SALE_PRICE_STEP_MESSAGE
+    listing.refresh_from_db()
+    assert listing.price_bps == 10
+
+    # Legacy prices remain visible to the seller, but are not executable by buyers.
+    SecondaryMarketListing.objects.filter(pk=listing.pk).update(price_bps=9995)
+    assert list_active_secondary_market_listings(actor=buyer) == []
+    with pytest.raises(SecondaryMarketValidationError, match="0.1"):
+        get_active_secondary_market_listing_detail(actor=buyer, listing_id=str(listing.pk))
+    assert get_active_secondary_market_listing_detail(actor=seller, listing_id=str(listing.pk))
+    listing = _edit_listing_price(seller, listing, price_bps=10, key="correct-legacy-price")
+    _declare_deposit(ops_admin, buyer, idempotency_key="05-5-deposit")
+    purchase = _buy(buyer, listing, "05-5-buy")
+    assert purchase.transfer_price_minor == 10_00
+    assert purchase.maker_fee_minor == 20
+    assert purchase.seller_net_proceeds_minor == 10_00 + ACCRUED - 20
 
 
 @pytest.mark.django_db

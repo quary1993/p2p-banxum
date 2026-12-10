@@ -129,7 +129,13 @@ def test_previous_schema_seed_clears_inbox_but_manual_snapshot_keeps_it(
     for point in read_restore_points().values():
         path = Path(point["path"]).with_suffix(".manifest.json")
         manifest = json.loads(path.read_bytes())
-        manifest["migrations"].remove("communications.0007_notification_clear_mark")
+        for name in (
+            "communications.0007_notification_clear_mark",
+            "originator_claims.0020_creditor_solidarity_particulars",
+            "originator_claims.0021_claim_purchase_annex_confirmation",
+            "platform_core.0014_contract_payout_margin",
+        ):
+            manifest["migrations"].remove(name)
         path.write_text(json.dumps(manifest))
     call_command("check_qa_restore_points", require_seed=True)
     for target, expected in (("seed", True), ("snapshot", False), ("seed", True)):

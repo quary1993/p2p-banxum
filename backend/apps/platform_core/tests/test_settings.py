@@ -79,7 +79,7 @@ def test_balance_return_settings_seed_the_56_day_rule_and_read_back_safely() -> 
 
     assert get_platform_setting_value("balance.auto_return_after_days") == 56
     assert get_platform_setting_value("balance.return_notice_days_before") == [14, 10, 3]
-    assert get_platform_setting_value("funding.payout_margin_business_days") == 3
+    assert get_platform_setting_value("funding.payout_margin_business_days") == 5
     actor = ActorRef("superadmin", "sa-1")
     for key, value in (
         ("balance.auto_return_after_days", 50),
@@ -97,6 +97,21 @@ def test_balance_return_settings_seed_the_56_day_rule_and_read_back_safely() -> 
         SetPlatformSettingCommand(actor=actor, key="balance.auto_return_after_days", value=58)
     )
     assert balance_auto_return_after_days() == 56
+
+
+@pytest.mark.django_db
+def test_existing_payout_margin_moves_to_five_once_with_history() -> None:
+    key = "funding.payout_margin_business_days"
+    set_platform_setting(SetPlatformSettingCommand(actor=ActorRef.system(), key=key, value=3))
+    migration = import_module("backend.apps.platform_core.migrations.0014_contract_payout_margin")
+    for _ in range(2):
+        migration.set_contract_margin(django_apps, "default")
+    assert get_platform_setting_value(key) == 5
+    assert [row.value for row in platform_setting_versions(key)] == [3, 5]
+    assert (
+        AuditEvent.objects.filter(target_id=key, actor_id="migration:platform_core.0014").count()
+        == 1
+    )
 
 
 def _return_rule_migration() -> Any:

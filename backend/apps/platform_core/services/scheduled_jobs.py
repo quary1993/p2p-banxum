@@ -84,10 +84,8 @@ SYSTEM_JOB_NAMES = frozenset(
 # Audit S2-3: monthly statements are generated with system authority, but a failure opens an
 # operations task, so that job runs with the scheduled-job admin as the task's author.
 ADMIN_ACTOR_JOB_NAMES = frozenset(DEFAULT_SCHEDULED_JOB_NAMES) - SYSTEM_JOB_NAMES
-DAILY_JOB_NAMES = frozenset(DEFAULT_SCHEDULED_JOB_NAMES) - {
-    EMAIL_OUTBOX_DISPATCH_JOB,
-    ASSISTED_RECOVERY_LINKS_JOB,
-}
+REAL_TIME_JOB_NAMES = frozenset({EMAIL_OUTBOX_DISPATCH_JOB, ASSISTED_RECOVERY_LINKS_JOB})
+DAILY_JOB_NAMES = frozenset(DEFAULT_SCHEDULED_JOB_NAMES) - REAL_TIME_JOB_NAMES
 
 
 class ScheduledJobError(RuntimeError):
@@ -198,7 +196,7 @@ def _resolve_scheduled_job_actor(
 
 def _scheduled_job_run_key(job_name: str, *, as_of: datetime, force: bool) -> str:
     local_time = to_business_time(as_of)
-    if job_name == EMAIL_OUTBOX_DISPATCH_JOB:
+    if job_name in REAL_TIME_JOB_NAMES:
         bucket = local_time.replace(second=0, microsecond=0).isoformat()
     elif job_name in DAILY_JOB_NAMES:
         bucket = business_date(as_of).isoformat()
@@ -625,7 +623,7 @@ def _run_scheduled_jobs(command: RunScheduledJobsCommand) -> ScheduledJobsResult
         # Delivery/retries keep running while the financial QA clock is frozen.
         job_as_of = (
             timezone.now()
-            if job_name == EMAIL_OUTBOX_DISPATCH_JOB and command.as_of is None
+            if job_name in REAL_TIME_JOB_NAMES and command.as_of is None
             else as_of
         )
         run_key = _scheduled_job_run_key(job_name, as_of=job_as_of, force=command.force)

@@ -121,7 +121,7 @@ function primaryOrderHandlers(
       const result = allocate(order, calls.allocate.length);
       if (result instanceof Response) return result;
       // As the server: the order reserved its allocated principal plus the accrued interest (18.7).
-      const placed: Record<string, unknown> = { ...getV1MarketplacePrimaryOrdersCreateResponseMock(), id: order.id, requested_amount_minor: order.amount, currency: "CHF", closed_reason: "", accrued_interest_minor: 0, ...result };
+      const placed: Record<string, unknown> = { ...getV1MarketplacePrimaryOrdersCreateResponseMock(), id: order.id, requested_amount_minor: order.amount, currency: "CHF", closed_reason: "", accrued_interest_minor: 0, open_amount_minor: null, ...result };
       return HttpResponse.json({ ...placed, reserved_amount_minor: Number(placed.allocated_amount_minor) + Number(placed.accrued_interest_minor) });
     })
   ];
@@ -141,6 +141,12 @@ async function applyAmount(amount: string) {
 }
 
 function acceptBoth() {
+  if (!screen.queryByText(/immediate assignment of the claim/)) {
+    // Register 04.22 (primary orders): box 1 names the IAA with its mandate and special powers;
+    // box 2 the risks. The legacy claim purchase keeps its own label.
+    expect(screen.getByRole("checkbox", { name: /^I accept the Investment & Assignment Agreement, including the mandate and special powers/ })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "I have read the risks in Clause 8.1, and I understand that I can lose part or all of my investment." })).toBeInTheDocument();
+  }
   for (const box of screen.getAllByRole("checkbox") as HTMLInputElement[]) if (!box.checked) fireEvent.click(box);
 }
 
@@ -231,7 +237,7 @@ test("A-15: a retry of the same amount reuses the same order, acceptance and key
   expect(calls.allocate.map((call) => call.idempotency_key)).toEqual([calls.allocate[0].idempotency_key, calls.allocate[0].idempotency_key]);
 }, 30_000);
 
-test("A-33: the done screen says when only part of the amount, or nothing, was invested", async () => {
+test("A-33: the done screen says when only part of the amount was invested (orders allocated before register 04.11)", async () => {
   server.use(
     ...investorShellHandlers(calls),
     ...primaryOrderHandlers(directLoan(), () => ({ status: "partially_allocated", allocated_amount_minor: 150_000 }))
@@ -270,6 +276,26 @@ test("QA 2026-12-04 (18.7): the result shows the price that the order reserved, 
   expect(result).toHaveTextContent(
     "This is CHF 4.000,00 of principal and CHF 11,32 of accrued interest in the price. The accrued interest comes back with the next payment; it is not earnings."
   );
+}, 30_000);
+
+test("Register 04.11: an order larger than the open amount is refused and the open amount is stated", async () => {
+  server.use(
+    ...investorShellHandlers(calls),
+    ...primaryOrderHandlers(directLoan(), () => ({
+      status: "closed_not_invested",
+      allocated_amount_minor: 0,
+      closed_reason: "The order was larger than the amount still open in this loan.",
+      open_amount_minor: 150_000
+    }))
+  );
+  renderLiveApp(App, `/marketplace/${LOAN_ID}/invest`);
+  await reviewAndConfirm("5000", "111111");
+  await screen.findByRole("heading", { name: "Investment not placed" }, { timeout: 5000 });
+  expect(
+    screen.getByText(/Other investors took part of this loan first\. Only CHF 1\.500,00 is still open\. Nothing was invested and no money moved\. You can place a new order for at most CHF 1\.500,00\./)
+  ).toBeInTheDocument();
+  expect(screen.getByText("Amount invested").parentElement).toHaveTextContent(/CHF\s*0,00/);
+  expect(screen.queryByRole("heading", { name: "Investment partly reserved" })).not.toBeInTheDocument();
 }, 30_000);
 
 test("A-33: an order closed below the minimum is shown as not placed, with no money moved", async () => {

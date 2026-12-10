@@ -99,7 +99,8 @@ test("help: How it works follows the current rules (Q24, D-1, D-12, U33-DEC-06/0
   renderSite("/help");
   const how = document.getElementById("how-it-works") as HTMLElement;
   expect(how).toHaveTextContent("confirm with the code we email you and your PIN (or your authenticator code)");
-  expect(how).toHaveTextContent("from 0% to 102% of the outstanding principal");
+  // Register 05.5: above 0%, in steps of 0.1 points.
+  expect(how).toHaveTextContent("above 0% and up to 102% of the outstanding principal, in steps of 0.1 points");
   expect(how).not.toHaveTextContent(/qualified electronic signature/);
   const answers = document.querySelector(".bxp-help-document") as HTMLElement;
   expect(answers).not.toHaveTextContent(/magic link/);
@@ -201,6 +202,9 @@ test("legal pages: the real documents in the U33 layout and the backend template
   expect(footer.getByRole("link", { name: "Terms of use" })).toHaveAttribute("href", "/legal/terms");
   expect(footer.getByRole("link", { name: "Investor terms" })).toHaveAttribute("href", "/legal/investor-terms");
   expect(footer.getByRole("link", { name: "Fee schedule" })).toHaveAttribute("href", "/legal/fees");
+  // Register 01.2: the permanent notice that use of the website is subject to the Terms of Use.
+  const notice = screen.getByText(/Use of this website is subject to the/);
+  expect(within(notice).getByRole("link", { name: "Terms of Use" })).toHaveAttribute("href", "/legal/terms");
   footerLinks.unmount();
 
   const riskDisclosure = renderSite("/legal/risk-disclosure");

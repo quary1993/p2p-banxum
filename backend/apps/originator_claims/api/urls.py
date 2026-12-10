@@ -9,6 +9,16 @@ urlpatterns = [
     path("admin/originators/<uuid:originator_id>/", views.OriginatorDetailView.as_view()),
     path("admin/loans/", views.OriginatorLoanCreateView.as_view()),
     path("admin/loans/<uuid:loan_id>/", views.OriginatorLoanDetailView.as_view()),
+    # Register 04.19: "Claim Purchase Annex signed, formalities done".
+    path(
+        "admin/loans/<uuid:loan_id>/claim-purchase-annex/",
+        views.OriginatorClaimPurchaseAnnexView.as_view(),
+    ),
+    # Register 07.12: the Assignment Register export (admin CSV).
+    path(
+        "admin/loans/<uuid:loan_id>/assignment-register.csv",
+        views.OriginatorAssignmentRegisterExportView.as_view(),
+    ),
     path("admin/loans/<uuid:loan_id>/publish/", views.OriginatorLoanPublishView.as_view()),
     path(
         "admin/loans/<uuid:loan_id>/funding-close/",

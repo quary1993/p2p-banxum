@@ -1,16 +1,19 @@
 // IP of Webby-Soft SRL.
-// Listing price rules of the Sell investment dialog (U33-DEC-06/07): the price of the principal is 0-102%
-// of the outstanding principal (a premium of at most 2%), in whole basis points; the seller fee is
-// min(2% x price, 2% x outstanding principal), with no minimum and no fee on accrued interest.
+// Listing price rules of the Sell investment dialog (U33-DEC-06/07, register 05.5): the price of the
+// principal is above 0% and at most 102% of the outstanding principal (a premium of at most 2%), in
+// steps of 0.1 points; the seller fee is min(2% x price, 2% x outstanding principal), with no minimum
+// and no fee on accrued interest.
 
 /** Par: 100% of the outstanding principal (backend PAR_PRICE_BPS). */
 export const PAR_PRICE_BPS = 10_000;
 /** The highest listing price: a 2% premium (backend MAX_PRICE_BPS). */
 export const MAX_PRICE_BPS = 10_200;
-/** A principal price of zero is allowed; the buyer still pays the accrued interest. */
-export const MIN_PRICE_BPS = 0;
-/** The slider moves in 0.5-point steps; a typed amount can be any whole basis point. */
-export const SLIDER_STEP_BPS = 50;
+/** Register 05.5: prices move in steps of 0.1 points (backend PRICE_STEP_BPS). */
+export const PRICE_STEP_BPS = 10;
+/** Register 05.5: a price of 0% is refused, so the lowest price is one step (backend MIN_PRICE_BPS). */
+export const MIN_PRICE_BPS = PRICE_STEP_BPS;
+/** The slider and a typed amount both land on a 0.1-point step. */
+export const SLIDER_STEP_BPS = PRICE_STEP_BPS;
 /** Preview mode only (no server quote): the default seller fee rate of 2%. */
 export const PREVIEW_FEE_BPS = 200;
 
@@ -19,10 +22,16 @@ export function priceMinorForBps(principalMinor: number, priceBps: number) {
   return Math.round((principalMinor * priceBps) / 10_000);
 }
 
-/** Price in whole basis points for a typed amount (the backend prices listings in basis points). */
+/** The nearest allowed price for a number of basis points: a 0.1-point step between the limits. */
+export function snapPriceBps(bps: number) {
+  const stepped = Math.round(bps / PRICE_STEP_BPS) * PRICE_STEP_BPS;
+  return Math.min(MAX_PRICE_BPS, Math.max(MIN_PRICE_BPS, stepped));
+}
+
+/** The nearest allowed price for a typed amount (the backend prices listings in basis points). */
 export function priceBpsForAmount(amountMinor: number, principalMinor: number) {
   if (principalMinor <= 0) return MIN_PRICE_BPS;
-  return Math.min(MAX_PRICE_BPS, Math.max(MIN_PRICE_BPS, Math.round((amountMinor * 10_000) / principalMinor)));
+  return snapPriceBps((amountMinor * 10_000) / principalMinor);
 }
 
 /** Preview mode only: the capped seller fee, min(rate x price, rate x outstanding principal). */

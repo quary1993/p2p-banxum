@@ -71,6 +71,14 @@ import { ScheduleTable } from "./parts/ScheduleTable";
 import type { SensitiveActionKit } from "./parts/sensitiveAction";
 import "./invest.css";
 
+function orderStatements(values: string[], t: ReturnType<typeof useT>): [string, string] {
+  if (values.length === 2) return [values[0], values[1]];
+  return [
+    t("I accept the Investment & Assignment Agreement, including the mandate and special powers that I give to Garanta, the agreement on creditor solidarity where the loan has it and, for Swiss loans, collection in Garanta's name."),
+    t("I have read the risks in Clause 8.1, and I understand that I can lose part or all of my investment.")
+  ];
+}
+
 type Props = {
   loanId: string;
   initialAmount?: string;
@@ -248,6 +256,7 @@ function OrderReview({ loan, initialAmount, kit, onAddFunds }: { loan: Marketpla
     { category: CategoryEnum.primary_market_investment },
     { query: { enabled: !isFixturePreview, retry: false } }
   );
+  const labels = orderStatements(templateLabels(termsQuery.data), t);
   const submitting = orderMutation.isPending || acceptanceMutation.isPending || allocateMutation.isPending;
   const share = amountMinor > 0 ? scheduleShare(loan, amountMinor) : null;
   const places = placesInfo(loan);
@@ -264,8 +273,8 @@ function OrderReview({ loan, initialAmount, kit, onAddFunds }: { loan: Marketpla
       }
       return;
     }
-    const labels = templateLabels(termsQuery.data);
-    if (!termsQuery.data || labels.length === 0) {
+    if (!terms || !risks) return;
+    if (!termsQuery.data) {
       setError(t("Current investment terms are not available. Retry after the document template is published."));
       return;
     }
@@ -366,7 +375,10 @@ function OrderReview({ loan, initialAmount, kit, onAddFunds }: { loan: Marketpla
                 ? t("Documents open in a new tab. Your acceptance is recorded against {title}, the time, the amount and the loan.", { title: termsQuery.data.title })
                 : undefined}
               terms={terms}
-              termsLabel={t("I accept the investment terms and the assignment of my share of the loan claim.")}
+              // Register 04.22 (owner, 10 December 2026): box 1 names the IAA with the mandate and
+              // special powers, creditor solidarity and Swiss collection; box 2 the risks.
+              risksLabel={labels[1]}
+              termsLabel={labels[0]}
             />
             {sandboxNotice ? (
               <div className="u33-sandbox-notice" role="group" aria-label={t("Swiss sandbox notice")}>
@@ -569,6 +581,7 @@ function ClaimPurchaseReview({ loan, initialAmount, kit, onAddFunds }: { loan: M
   );
   const places = placesInfo(loan);
   const busy = quoteMutation.isPending || acceptanceMutation.isPending || purchaseMutation.isPending;
+  const labels = orderStatements(templateLabels(termsQuery.data), t);
 
   const applyQuote = (next: OriginatorClaimQuoteResponse) => {
     setQuote(next);
@@ -634,8 +647,8 @@ function ClaimPurchaseReview({ loan, initialAmount, kit, onAddFunds }: { loan: M
       }
       return;
     }
-    const labels = templateLabels(termsQuery.data);
-    if (!termsQuery.data || labels.length === 0) {
+    if (!terms || !risks) return;
+    if (!termsQuery.data) {
       setError(t("Current investment terms are not available. Retry after the document template is published."));
       return;
     }
@@ -732,7 +745,8 @@ function ClaimPurchaseReview({ loan, initialAmount, kit, onAddFunds }: { loan: M
                 onTerms={setTerms}
                 risks={risks}
                 terms={terms}
-                termsLabel={t("I accept the investment terms and the immediate assignment of the claim.")}
+                termsLabel={labels[0]}
+                risksLabel={labels[1]}
               />
               {!isFixturePreview && termsQuery.isError ? <div className="alert alert-danger" role="alert">{t("The current investment terms could not be loaded.")}</div> : null}
               <ComplianceBlockNotice block={complianceBlock} />

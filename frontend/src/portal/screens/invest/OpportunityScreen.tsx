@@ -572,8 +572,16 @@ function FundingCard({
           ) : null}
           {days !== null && !usesImmediateClaimAssignment(loan) ? (
             <div className="pd-threshold u33-invest-deadline">
-              <span>{loan.funding_deadline ? t("Funding closes {date}", { date: formatDate(loan.funding_deadline) }) : ""}</span>
+              {/* Register 04.17 (owner, 10 December 2026): the campaign expires at 23:59 Zurich time. */}
+              <span>{loan.funding_deadline ? t("Funding closes {date}, 23:59 (Zurich time)", { date: formatDate(loan.funding_deadline) }) : ""}</span>
               <strong>{daysLeftLabel(days)}</strong>
+            </div>
+          ) : null}
+          {days !== null && !usesImmediateClaimAssignment(loan) && loan.closing_deadline ? (
+            <div className="pd-threshold u33-invest-closing">
+              {/* Register 04.17 and 06.4: the Closing deadline is also the final disbursement deadline. */}
+              <span>{t("Closing deadline")}</span>
+              <strong>{formatDate(loan.closing_deadline)}</strong>
             </div>
           ) : null}
           {usesImmediateClaimAssignment(loan) && loan.maturity_date ? (

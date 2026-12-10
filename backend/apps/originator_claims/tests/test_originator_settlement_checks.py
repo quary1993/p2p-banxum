@@ -22,8 +22,10 @@ from backend.apps.originator_claims.domain.imports import (
 from backend.apps.originator_claims.models import OriginatorSettlement
 from backend.apps.originator_claims.services import (
     CloseOriginatorSubscriptionRoundCommand,
+    ConfirmClaimPurchaseAnnexCommand,
     FinalizeOriginatorSettlementCommand,
     OriginatorClaimsValidationError,
+    confirm_claim_purchase_annex,
     finalize_originator_settlement,
     list_outstanding_originator_settlements,
 )
@@ -75,6 +77,7 @@ def _two_purchases(admin: Model, first: Model, second: Model) -> tuple[Any, list
         queue = list_outstanding_originator_settlements(actor=admin)
     assert len(queue) == 1
     assert len(queue[0]["purchase_ids"]) == 2
+    assert queue[0]["annex_missing_loan_ids"] == []
     return queue[0], list(queue[0]["purchase_ids"])
 
 
@@ -154,3 +157,86 @@ def test_receipt_recorded_before_its_due_date_explains_what_to_do() -> None:
         as_of_date=first_due,
     )
     assert parsed.current_outstanding_principal_minor == 500_000
+
+
+@pytest.mark.django_db
+def test_the_originator_is_not_paid_before_the_claim_purchase_annex_is_confirmed(
+    admin_user: Model,  # noqa: F811
+    investor: Model,  # noqa: F811
+) -> None:
+    """Register 04.19 (owner, 10 December 2026): the admin confirms "Claim Purchase Annex
+    signed, formalities done" with its reference and date before the round's payout."""
+    with freeze_time(datetime.combine(T0, time(10), UTC)):
+        result = _create_par_subscription_loan(
+            admin_user=admin_user, today=T0, suffix="ANNEX", confirm_annex=False
+        )
+        _allocate_par_subscription(
+            admin_user=admin_user,
+            investor=investor,
+            loan=result.loan,
+            today=T0,
+            amount_minor=160_000,
+            suffix="ANNEX-A",
+        )
+    day = T0 + timedelta(days=6)
+    with freeze_time(datetime.combine(day, time(10), UTC)):
+        close = CloseOriginatorSubscriptionRoundCommand(
+            actor=admin_user,
+            loan_id=str(result.loan.id),
+            as_of_date=day,
+            close_reason="Funding deadline reached.",
+            idempotency_key="annex-close",
+        )
+        with pytest.raises(OriginatorClaimsValidationError, match="Claim Purchase Annex"):
+            _close_originator_at_as_of(close)
+        result.loan.refresh_from_db()
+        assert result.loan.status == "published"
+        assert not result.profile.purchases.exists()
+        assert not list_outstanding_originator_settlements(actor=admin_user)
+        assert not OriginatorSettlement.objects.exists()
+
+        # A future signature date is refused; then the confirmation is recorded once.
+        with pytest.raises(OriginatorClaimsValidationError, match="cannot be in the future"):
+            confirm_claim_purchase_annex(
+                ConfirmClaimPurchaseAnnexCommand(
+                    actor=admin_user,
+                    loan_id=str(result.loan.id),
+                    annex_reference="CPA-2026-001",
+                    annex_signed_on=day + timedelta(days=1),
+                )
+            )
+        confirm = ConfirmClaimPurchaseAnnexCommand(
+            actor=admin_user,
+            loan_id=str(result.loan.id),
+            annex_reference="CPA-2026-001",
+            annex_signed_on=day,
+        )
+        profile = confirm_claim_purchase_annex(confirm)
+        assert profile.annex_reference == "CPA-2026-001"
+        assert profile.annex_confirmed_by_admin_id == admin_user.pk
+        # The same confirmation again is answered; a different one is refused.
+        assert (
+            confirm_claim_purchase_annex(confirm).annex_confirmed_at == profile.annex_confirmed_at
+        )
+        with pytest.raises(OriginatorClaimsValidationError, match="already confirmed"):
+            confirm_claim_purchase_annex(replace(confirm, annex_reference="CPA-OTHER"))
+
+        _close_originator_at_as_of(close)
+        row = list_outstanding_originator_settlements(actor=admin_user)[0]
+        command = FinalizeOriginatorSettlementCommand(
+            actor=admin_user,
+            originator_id=row["originator_id"],
+            currency=row["currency"],
+            purchase_ids=list(row["purchase_ids"]),
+            repayment_ids=[],
+            booking_date=day,
+            value_date=day,
+            collection_account_identifier="CH11 83019 GARANTAFI001",
+            bank_reference="LO-ANNEX-1",
+            payment_reference="LO-ANNEX-1",
+            evidence_reference="BANK-STMT-LO-ANNEX-1",
+            notes="LO settlement batch.",
+            idempotency_key="lo-annex-settlement-1",
+        )
+        settlement = finalize_originator_settlement(command)
+    assert settlement.purchase_amount_minor > 0

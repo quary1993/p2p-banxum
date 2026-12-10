@@ -3,7 +3,9 @@ from __future__ import annotations
 from typing import Any, cast
 
 from django.db.models import Model
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -18,6 +20,7 @@ from backend.apps.originator_claims.api.serializers import (
     OriginatorAdminLoanDetailResponseSerializer,
     OriginatorBorrowerRepaymentRequestSerializer,
     OriginatorBorrowerRepaymentResponseSerializer,
+    OriginatorClaimPurchaseAnnexRequestSerializer,
     OriginatorClaimPurchaseRequestSerializer,
     OriginatorClaimPurchaseResponseSerializer,
     OriginatorClaimQuoteRequestSerializer,
@@ -36,11 +39,16 @@ from backend.apps.originator_claims.api.serializers import (
     OriginatorSubscriptionCancellationRequestSerializer,
     OriginatorSubscriptionResumeSerializer,
 )
+from backend.apps.originator_claims.assignment_register import (
+    AssignmentRegisterError,
+    export_assignment_register_csv,
+)
 from backend.apps.originator_claims.services import (
     OFFER_FAILED_PAYMENT,
     ActivateOriginatorSubscriptionCommand,
     CancelOriginatorSubscriptionCommand,
     CloseOriginatorSubscriptionRoundCommand,
+    ConfirmClaimPurchaseAnnexCommand,
     CreateLoanOriginatorCommand,
     CreateOriginatorClaimQuoteCommand,
     CreateOriginatorLoanCommand,
@@ -57,6 +65,7 @@ from backend.apps.originator_claims.services import (
     activate_originator_subscription,
     cancel_originator_subscription,
     close_originator_subscription_round,
+    confirm_claim_purchase_annex,
     create_loan_originator,
     create_originator_claim_quote,
     create_originator_loan,
@@ -244,6 +253,56 @@ class OriginatorLoanCreateView(APIView):
         payload = _profile_payload(result.profile)
         payload["import_id"] = str(result.loan_import.id)
         return Response(payload, status=status.HTTP_201_CREATED)
+
+
+class OriginatorClaimPurchaseAnnexView(APIView):
+    """Register 04.19: "Claim Purchase Annex signed, formalities done" (admin)."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        operation_id="originator_claims_admin_loans_claim_purchase_annex",
+        request=OriginatorClaimPurchaseAnnexRequestSerializer,
+        responses={200: OriginatorAdminLoanDetailResponseSerializer},
+    )
+    def post(self, request: Request, loan_id: Any) -> Response:
+        serializer = OriginatorClaimPurchaseAnnexRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data: dict[str, Any] = serializer.validated_data
+        try:
+            confirm_claim_purchase_annex(
+                ConfirmClaimPurchaseAnnexCommand(
+                    actor=_actor(request),
+                    loan_id=str(loan_id),
+                    annex_reference=str(data["annex_reference"]),
+                    annex_signed_on=data["annex_signed_on"],
+                )
+            )
+            payload = get_originator_admin_loan_payload(actor=_actor(request), loan_id=str(loan_id))
+        except (OriginatorClaimsAuthorizationError, OriginatorClaimsValidationError) as exc:
+            return _error_response(exc)
+        return Response(payload)
+
+
+class OriginatorAssignmentRegisterExportView(APIView):
+    """Register 07.12: the Assignment Register of one Loan Originator loan (admin CSV)."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        operation_id="originator_claims_admin_loans_assignment_register",
+        responses={(200, "text/csv"): OpenApiTypes.STR},
+    )
+    def get(self, request: Request, loan_id: Any) -> HttpResponse | Response:
+        try:
+            content = export_assignment_register_csv(actor=_actor(request), loan_id=str(loan_id))
+        except AssignmentRegisterError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        response = HttpResponse(content, content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = (
+            f'attachment; filename="assignment-register-{loan_id}.csv"'
+        )
+        return response
 
 
 class OriginatorLoanDetailView(APIView):

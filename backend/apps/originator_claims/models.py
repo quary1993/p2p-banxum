@@ -73,6 +73,11 @@ class OriginatorClaimEventType(models.TextChoices):
     SERVICING_STATUS_CHANGED = "servicing_status_changed", "Servicing status changed"
     SETTLEMENT_RECORDED = "settlement_recorded", "Settlement recorded"
     OFFER_FAILED = "offer_failed", "Offer failed (payment or due date before settlement)"
+    # Register 04.19 (owner, 10 December 2026).
+    CLAIM_PURCHASE_ANNEX_CONFIRMED = (
+        "claim_purchase_annex_confirmed",
+        "Claim Purchase Annex signed, formalities done",
+    )
 
 
 class LoanOriginator(TimestampedModel):
@@ -223,6 +228,23 @@ class OriginatorLoanProfile(TimestampedModel):
     close_reason = models.CharField(max_length=128, blank=True)
     is_on_hold = models.BooleanField(default=False)
     hold_reason = models.CharField(max_length=255, blank=True)
+    # Register 04.19 (owner, 10 December 2026): before the Originator is paid for the claims of
+    # a funding round, an admin confirms "Claim Purchase Annex signed, formalities done" with
+    # the Annex reference and date. The Annex itself is signed outside the platform.
+    annex_reference = models.CharField(max_length=128, blank=True)
+    annex_signed_on = models.DateField(null=True, blank=True)
+    annex_confirmed_at = models.DateTimeField(null=True, blank=True)
+    annex_confirmed_by_admin_id = models.UUIDField(null=True, blank=True)
+    # Register 07.18 (owner, 10 December 2026): the two creditor solidarity choices are
+    # particulars of each claim, "No" by default and chosen for each loan.
+    solidarity_originator_garanta = models.BooleanField(
+        default=False,
+        help_text="Creditor solidarity between the Loan Originator and Garanta (particulars).",
+    )
+    solidarity_originator_investors = models.BooleanField(
+        default=False,
+        help_text="Direct creditor solidarity between the originator and the investors.",
+    )
     held_at = models.DateTimeField(null=True, blank=True)
     held_by_admin_id = models.UUIDField(null=True, blank=True)
 

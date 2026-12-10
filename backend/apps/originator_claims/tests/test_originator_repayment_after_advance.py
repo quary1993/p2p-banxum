@@ -28,12 +28,14 @@ from backend.apps.originator_claims.models import (
 )
 from backend.apps.originator_claims.services import (
     CloseOriginatorSubscriptionRoundCommand,
+    ConfirmClaimPurchaseAnnexCommand,
     CreateLoanOriginatorCommand,
     CreateOriginatorLoanCommand,
     OriginatorClaimsValidationError,
     PublishOriginatorLoanCommand,
     RecordOriginatorBorrowerRepaymentCommand,
     _originator_payment_waterfall,
+    confirm_claim_purchase_annex,
     create_loan_originator,
     create_originator_loan,
     publish_originator_loan,
@@ -270,6 +272,14 @@ def _create_lo_loan(*, admin_user: Model, today: date, shape: Shape, suffix: str
     publish_originator_loan(
         PublishOriginatorLoanCommand(
             actor=admin_user, loan_id=str(result.loan.id), as_of_date=today
+        )
+    )
+    confirm_claim_purchase_annex(
+        ConfirmClaimPurchaseAnnexCommand(
+            actor=admin_user,
+            loan_id=str(result.loan.id),
+            annex_reference=f"TEST-{suffix}",
+            annex_signed_on=min(today, business_date(timezone.now())),
         )
     )
     return result

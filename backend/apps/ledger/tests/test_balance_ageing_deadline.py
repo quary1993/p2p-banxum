@@ -478,12 +478,11 @@ def test_on_its_last_day_money_cannot_be_invested_or_exchanged(
         plan(LAST_DAY, _at(date(2026, 2, 1)))
     with pytest.raises(LedgerValidationError, match="reached its last day"):
         plan(LAST_DAY, _at(LAST_DAY))
-    # F01, direct loans: close + 3 business days by day 56 (03-02). A deadline on Tuesday 02-24
-    # closes on 02-25 and pays out on Monday 03-02; one day later is too late.
-    direct = plan(date(2026, 2, 24), _at(date(2026, 2, 1)), direct=True)
+    # The five settlement days after Monday 02-23 end on day 56, Monday 03-02.
+    direct = plan(date(2026, 2, 23), _at(date(2026, 2, 1)), direct=True)
     assert [line.amount_minor for line in direct] == [500_00]
     with pytest.raises(LedgerValidationError, match="must reach the borrower by day 56"):
-        plan(date(2026, 2, 25), _at(date(2026, 2, 1)), direct=True)
+        plan(date(2026, 2, 24), _at(date(2026, 2, 1)), direct=True)
 
     def exchange(as_of: datetime, key: str) -> Any:
         return execute_investor_fx_exchange_ledger(
@@ -646,23 +645,24 @@ def test_borrower_disbursement_refuses_future_value_and_booking_dates(
             idempotency_key=f"disbursement-{booking}-{value}",
         )
 
-    with freeze_time("2026-03-23T11:00:00Z"):
+    # Isolate the future-date check: today is before the 02-06 payout deadline.
+    with freeze_time("2026-02-05T11:00:00Z"):
         with pytest.raises(LedgerValidationError, match="Value date cannot be in the future"):
             finalize_borrower_disbursement(
-                command(booking=date(2026, 3, 23), value=date(2026, 5, 22))
+                command(booking=date(2026, 2, 5), value=date(2026, 2, 6))
             )
         with pytest.raises(LedgerValidationError, match="Booking date cannot be in the future"):
             finalize_borrower_disbursement(
-                command(booking=date(2026, 3, 24), value=date(2026, 3, 23))
+                command(booking=date(2026, 2, 6), value=date(2026, 2, 5))
             )
         assert not BankOperation.objects.filter(
             operation_type="borrower_loan_disbursement"
         ).exists()
         result = finalize_borrower_disbursement(
-            command(booking=date(2026, 3, 23), value=date(2026, 3, 23))
+            command(booking=date(2026, 2, 5), value=date(2026, 2, 5))
         )
 
-    assert result.bank_operation.value_date == date(2026, 3, 23)
+    assert result.bank_operation.value_date == date(2026, 2, 5)
 
 
 @pytest.mark.django_db

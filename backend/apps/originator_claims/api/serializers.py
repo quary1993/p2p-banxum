@@ -169,6 +169,17 @@ class OriginatorLoanCreateSerializer(serializers.Serializer[dict[str, object]]):
     skin_in_the_game_bps = serializers.IntegerField(
         min_value=0, max_value=9_999, required=False, default=0
     )
+    # Register 07.18 (owner, 10 December 2026): creditor solidarity particulars, "No" by default.
+    solidarity_originator_garanta = serializers.BooleanField(
+        required=False,
+        default=False,
+        help_text="Creditor solidarity between the Loan Originator and Garanta.",
+    )
+    solidarity_originator_investors = serializers.BooleanField(
+        required=False,
+        default=False,
+        help_text="Direct creditor solidarity between the Loan Originator and the investors.",
+    )
 
     def validate(self, attrs: dict[str, object]) -> dict[str, object]:
         premium_fee_bps = attrs.get("premium_fee_bps")
@@ -296,6 +307,12 @@ class OriginatorAdminLoanDetailResponseSerializer(serializers.Serializer[dict[st
     collateral_type = serializers.CharField()
     collateral_value_minor = serializers.IntegerField()
     collateral_description = serializers.CharField(allow_blank=True)
+    solidarity_originator_garanta = serializers.BooleanField()
+    solidarity_originator_investors = serializers.BooleanField()
+    # Register 04.19: "Claim Purchase Annex signed, formalities done".
+    annex_reference = serializers.CharField(allow_blank=True)
+    annex_signed_on = serializers.DateField(allow_null=True)
+    annex_confirmed_at = serializers.DateTimeField(allow_null=True)
     risk_rating = serializers.CharField()
     maturity_date = serializers.DateField()
     schedule_revision = serializers.IntegerField()
@@ -369,6 +386,13 @@ class OriginatorClaimPurchaseRequestSerializer(serializers.Serializer[dict[str, 
     sensitive_action_code = serializers.RegexField(r"^\d{6}$")
     pin = sensitive_action_pin_field()
     idempotency_key = serializers.CharField(max_length=160)
+
+
+class OriginatorClaimPurchaseAnnexRequestSerializer(serializers.Serializer[dict[str, object]]):
+    """Register 04.19: the admin confirms the Claim Purchase Annex of a funding round."""
+
+    annex_reference = serializers.CharField(max_length=128)
+    annex_signed_on = serializers.DateField()
 
 
 class OriginatorSettlementRequestSerializer(serializers.Serializer[dict[str, object]]):
@@ -523,6 +547,8 @@ class OriginatorSettlementQueueRowSerializer(serializers.Serializer[dict[str, ob
     oldest_purchased_at = serializers.DateTimeField()
     settlement_due_at = serializers.DateTimeField()
     task_due_at = serializers.DateTimeField()
+    # Register 04.19: loans whose Claim Purchase Annex is not confirmed (no payout until it is).
+    annex_missing_loan_ids = serializers.ListField(child=serializers.UUIDField())
 
 
 class OriginatorBorrowerRepaymentResponseSerializer(serializers.Serializer[dict[str, object]]):

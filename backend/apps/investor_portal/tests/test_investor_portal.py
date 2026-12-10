@@ -444,9 +444,8 @@ def test_day_56_is_the_last_withdraw_only_day_and_the_money_is_due_back_on_day_5
 
     assert last_day["auto_return_after_days"] == 56
     assert last_day["return_failures"] == []
-    # F01: a direct loan must pay out by day 56 (03-11) with 3 business days after the close;
-    # a close on Sunday 03-08 pays out on Wednesday 03-11, so Saturday 03-07 still fits.
-    assert early["lots"][0]["direct_funding_until"] == date(2026, 3, 7)
+    # The five CHF settlement days after Wednesday 03-04 end on day 56, Wednesday 03-11.
+    assert early["lots"][0]["direct_funding_until"] == date(2026, 3, 4)
     assert day_55["lots"][0]["bucket"] == "investable"
     assert day_55["lots"][0]["direct_funding_until"] is None
     lot = last_day["lots"][0]

@@ -13,6 +13,7 @@ from backend.apps.documents.models import (
     DocumentTemplateVersion,
 )
 from backend.apps.documents.services import acceptance_disclosure_snapshot
+from backend.apps.documents.transaction_consent import STATEMENTS
 
 
 class DocumentTemplateSerializer(serializers.Serializer[Any]):
@@ -201,7 +202,10 @@ def serialize_template_version(version: DocumentTemplateVersion) -> dict[str, An
 
 
 def serialize_public_template_version(version: DocumentTemplateVersion) -> dict[str, Any]:
-    return dict(PublicDocumentTemplateVersionSerializer(version).data)
+    payload = dict(PublicDocumentTemplateVersionSerializer(version).data)
+    if statements := STATEMENTS.get(version.template.category):
+        payload["checkbox_labels"] = list(statements)
+    return payload
 
 
 def serialize_acceptance(acceptance: DocumentAcceptanceEvidence) -> dict[str, Any]:

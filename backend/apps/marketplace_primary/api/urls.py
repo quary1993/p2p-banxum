@@ -14,6 +14,7 @@ from backend.apps.marketplace_primary.api.views import (
     PrimaryLoanCancellationView,
     PrimaryLoanCloseView,
     PrimaryLoanExpiryScanView,
+    PrimaryLoanSandboxConfirmationsExportView,
     PublicOriginatorListView,
     PublicProjectDetailView,
     PublicProjectListView,
@@ -102,6 +103,12 @@ urlpatterns = [
         "admin/loans/<uuid:loan_id>/cancel-funding/",
         PrimaryLoanCancellationView.as_view(),
         name="marketplace-primary-loan-cancel-funding",
+    ),
+    path(
+        # Register 06.12: the sandbox confirmations of one loan (admin CSV).
+        "admin/loans/<uuid:loan_id>/sandbox-confirmations.csv",
+        PrimaryLoanSandboxConfirmationsExportView.as_view(),
+        name="marketplace-primary-loan-sandbox-confirmations",
     ),
     path(
         "admin/loans/expiry-scan/",

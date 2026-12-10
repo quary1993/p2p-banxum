@@ -11,6 +11,7 @@ import { Dialog, NiIcon } from "../../../components";
 
 const EXAMPLE_VALUE_MINOR = 100_000; // EUR 1.000, an illustration only
 const MAX_PREMIUM = 2; // U33-DEC-06: a premium of at most 2%
+const MAX_DISCOUNT = -99.9; // Register 05.5: a price of 0% is refused, so the lowest price is 0.1%
 
 /** One sentence per line, as the design shows its explanations (u104-explanation). */
 function Sentences({ texts }: { texts: string[] }) {
@@ -28,7 +29,7 @@ export function ResaleHelpDialog({ onClose }: { onClose: () => void }) {
   // The price adjustment in percent: below zero a discount, above zero a premium.
   const [adjustment, setAdjustment] = useState(-1);
   const [typed, setTyped] = useState<string | null>(null);
-  const clamp = (value: number) => Math.round(Math.max(-100, Math.min(MAX_PREMIUM, value)) * 10) / 10;
+  const clamp = (value: number) => Math.round(Math.max(MAX_DISCOUNT, Math.min(MAX_PREMIUM, value)) * 10) / 10;
   const priceMinor = Math.round(EXAMPLE_VALUE_MINOR * (100 + adjustment) / 100);
   const size = Math.abs(adjustment);
   const percent = formatDecimal(size, size % 1 === 0 ? 0 : 1);
@@ -79,7 +80,7 @@ export function ResaleHelpDialog({ onClose }: { onClose: () => void }) {
           </label>
         </div>
         <div className="p99-range-wrap">
-          <input aria-label={t("Discount or premium")} aria-valuetext={label} max={MAX_PREMIUM} min="-100" onChange={(event) => setAdjustment(clamp(Number(event.target.value)))} step="0.1" type="range" value={adjustment} />
+          <input aria-label={t("Discount or premium")} aria-valuetext={label} max={MAX_PREMIUM} min={MAX_DISCOUNT} onChange={(event) => setAdjustment(clamp(Number(event.target.value)))} step="0.1" type="range" value={adjustment} />
           <i aria-hidden="true" style={{ left: `${(100 / (100 + MAX_PREMIUM)) * 100}%` }} />
         </div>
         <div className="p99-range-labels">

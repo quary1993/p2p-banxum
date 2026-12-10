@@ -51,6 +51,16 @@ const listRow = {
   is_own_listing: false
 };
 
+
+/** Register 05.11: the buyer ticks both boxes (the RAA, then the risks). */
+function tickBoxes(dialog: HTMLElement) {
+  const boxes = within(dialog).getAllByRole("checkbox") as HTMLInputElement[];
+  expect(boxes.length).toBeGreaterThanOrEqual(2);
+  expect(within(dialog).getByRole("checkbox", { name: /^I accept the Resale & Assignment Agreement, including the mandate and special powers/ })).toBeInTheDocument();
+  expect(within(dialog).getByRole("checkbox", { name: "I have read the risks in Clause 7.2, and I understand that I can lose part or all of my investment." })).toBeInTheDocument();
+  for (const box of boxes) if (!box.checked) fireEvent.click(box);
+}
+
 function detailAt(priceBps: number, takerFeeBps = 75) {
   const transfer = (1_000_000 * priceBps) / 10_000;
   const takerFee = Math.round((transfer * takerFeeBps) / 10_000);
@@ -223,7 +233,7 @@ test("no buyer fee (owner decision 2026-10-16): the review has no taker fee line
   expect(within(dialog).queryByText("Buyer fee")).not.toBeInTheDocument();
   expect(totalPrice(dialog)).toMatch(/9\.800,00/);
 
-  fireEvent.click(within(dialog).getByRole("checkbox"));
+  tickBoxes(dialog);
   fireEvent.click(within(dialog).getByRole("button", { name: "Send email code" }));
   fireEvent.change(within(dialog).getByRole("textbox", { name: "Email confirmation code" }), { target: { value: "123456" } });
   enterPin();
@@ -243,7 +253,7 @@ test("buy modal shows, accepts and sends the fresh listing price, not the stale 
   // A configured buyer fee is still shown.
   expect(reviewValue(dialog, "Buyer fee")).toMatch(/CHF 90,00/);
 
-  fireEvent.click(within(dialog).getByRole("checkbox"));
+  tickBoxes(dialog);
   fireEvent.click(within(dialog).getByRole("button", { name: "Send email code" }));
   fireEvent.change(within(dialog).getByRole("textbox", { name: "Email confirmation code" }), { target: { value: "123456" } });
   enterPin();
@@ -286,8 +296,7 @@ test("a price change at confirm reloads the new price and asks for a fresh revie
   const dialog = await openBuyDialog();
   expect(totalPrice(dialog)).toMatch(/10\.075,00/);
 
-  const ack = within(dialog).getByRole("checkbox");
-  fireEvent.click(ack);
+  tickBoxes(dialog);
   fireEvent.click(within(dialog).getByRole("button", { name: "Send email code" }));
   fireEvent.change(within(dialog).getByRole("textbox", { name: "Email confirmation code" }), { target: { value: "123456" } });
   enterPin();
@@ -299,10 +308,10 @@ test("a price change at confirm reloads the new price and asks for a fresh revie
   await waitFor(() => expect(totalPrice(dialog)).toMatch(/11\.082,50/));
   expect(priceAdjustment(dialog)).toBe("10,0% premium");
   // The buyer must accept the terms again for the new price.
-  expect(within(dialog).getByRole("checkbox")).not.toBeChecked();
+  within(dialog).getAllByRole("checkbox").forEach((box) => expect(box).not.toBeChecked());
   expect(within(dialog).getByRole("button", { name: "Confirm purchase" })).toBeDisabled();
 
-  fireEvent.click(within(dialog).getByRole("checkbox"));
+  tickBoxes(dialog);
   // 18.5: the email code was for the old total; the new price needs a new code at once.
   expect(within(dialog).getByRole("button", { name: "Confirm purchase" })).toBeDisabled();
   fireEvent.click(within(dialog).getByRole("button", { name: "Send email code" }));
@@ -349,7 +358,7 @@ test("a price change found when the terms are accepted reloads the price before 
   const api = useInvestorApi(state);
   const dialog = await openBuyDialog();
 
-  fireEvent.click(within(dialog).getByRole("checkbox"));
+  tickBoxes(dialog);
   fireEvent.click(within(dialog).getByRole("button", { name: "Send email code" }));
   fireEvent.change(within(dialog).getByRole("textbox", { name: "Email confirmation code" }), { target: { value: "123456" } });
   enterPin();
@@ -358,6 +367,6 @@ test("a price change found when the terms are accepted reloads the price before 
 
   await within(dialog).findByText("Price changed", {}, { timeout: 5000 });
   await waitFor(() => expect(totalPrice(dialog)).toMatch(/11\.082,50/));
-  expect(within(dialog).getByRole("checkbox")).not.toBeChecked();
+  within(dialog).getAllByRole("checkbox").forEach((box) => expect(box).not.toBeChecked());
   expect(api.purchases).toHaveLength(0);
 }, 30_000);
